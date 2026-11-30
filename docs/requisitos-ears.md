@@ -75,6 +75,14 @@ Formato EARS, como na Aula 07 de Construção de Assistentes (EARS → BDD → T
 - **REQ-42** Quando o contador escolhe um cliente, o sistema deve mostrar só as análises desse cliente e o resumo dele (análises, produtos e data da última análise).
 - **REQ-43** Quando o contador abre uma análise do histórico, o sistema deve reabri-la na revisão com as decisões gravadas.
 
+## Conector Omie (issue #9)
+
+- **REQ-44** Quando o contador informa a App Key e o App Secret do Omie de um cliente, o sistema deve buscar os produtos página a página (100 por página, uma página por vez) e trazer código, descrição e NCM para a análise, sem gravar as chaves.
+- **REQ-45** Onde o produto do Omie estiver inativo ou for de um tipo que a empresa não vende (uso e consumo, imobilizado, serviço, insumos), o sistema deve deixá-lo fora e dizer quantos ficaram de fora e por quê.
+- **REQ-46** Se o Omie recusar a chamada (chave inválida, limite de uso, aplicativo sem API) ou não responder, o sistema deve mostrar a mensagem do Omie, sem criar a análise.
+- **REQ-47** Se o cliente tiver mais produtos que o limite por análise, o sistema deve analisar os primeiros até o limite e avisar quantos ficaram de fora.
+- **REQ-48** O banco deve aceitar a origem OMIE, inclusive num banco criado antes do conector, sem perder as análises gravadas.
+
 ## Requisito → teste
 
 | Requisito | Testes (pytest) |
@@ -100,6 +108,8 @@ Formato EARS, como na Aula 07 de Construção de Assistentes (EARS → BDD → T
 | REQ-34 a REQ-38 | `test_banco.py::test_REQ34_*` a `test_REQ38_*` |
 | REQ-39, REQ-40 | `test_lote.py::test_REQ39_*`, `test_banco.py::test_REQ40_*` |
 | REQ-41 a REQ-43 | `test_banco.py::test_REQ41_*` a `test_REQ43_*` |
+| REQ-44 a REQ-47 | `test_omie.py::test_REQ44_*` a `test_REQ47_*` |
+| REQ-48 | `test_banco.py::test_REQ48_*` |
 | REQ-18 | `test_lote.py::test_REQ18_*` (contagem de pendentes; o botão desabilitado foi conferido na tela) |
 
 ## Teste de mutação

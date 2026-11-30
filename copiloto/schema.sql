@@ -25,7 +25,7 @@ CREATE TABLE IF NOT EXISTS cadastro (
     id            INTEGER PRIMARY KEY,
     empresa_id    INTEGER NOT NULL REFERENCES empresa(id),
     chave         TEXT NOT NULL UNIQUE,         -- identificador usado na API (uuid)
-    origem        TEXT NOT NULL CHECK (origem IN ('PLANILHA', 'SPED', 'XML', 'EXEMPLO')),
+    origem        TEXT NOT NULL CHECK (origem IN ('PLANILHA', 'SPED', 'XML', 'EXEMPLO', 'OMIE')),
     nome_arquivo  TEXT,
     ia            TEXT NOT NULL CHECK (ia IN ('gemini', 'gravada')),
     avisos        TEXT NOT NULL DEFAULT '[]',   -- JSON: avisos da leitura e da IA

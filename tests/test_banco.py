@@ -167,3 +167,38 @@ def test_REQ43_analise_do_historico_reabre_com_decisoes(tmp_path):
 def test_REQ41_banco_vazio(tmp_path):
     con = banco.conectar(tmp_path / "c.db")
     assert banco.listar_analises(con) == [] and banco.listar_clientes(con) == []
+
+
+# ---------------------------------------------------------------- origem OMIE (REQ-48)
+
+def test_REQ48_banco_novo_aceita_origem_omie(tmp_path):
+    con = banco.conectar(tmp_path / "c.db")
+    itens, avisos = exemplo()
+    banco.salvar_cadastro(con, banco.obter_empresa(con, "Cliente Omie"), "om1", "OMIE", "Omie", "gemini", avisos, itens)
+    assert banco.listar_analises(con)[0]["origem"] == "OMIE"
+
+
+def test_REQ48_banco_antigo_reconstruido_sem_perder_analises(tmp_path):
+    import sqlite3
+    arquivo = tmp_path / "antigo.db"
+    con = banco.conectar(arquivo)
+    gravar(con, "velha")
+    banco.registrar_conferencia(con, "velha", True)
+    # volta a regra antiga (sem OMIE), como num banco criado antes do conector
+    sql = con.execute("SELECT sql FROM sqlite_master WHERE name = 'cadastro'").fetchone()[0]
+    con.execute("PRAGMA writable_schema = ON")
+    con.execute("UPDATE sqlite_master SET sql = ? WHERE name = 'cadastro'", (sql.replace(", 'OMIE'", ""),))
+    con.commit()
+    con.close()
+    velho = sqlite3.connect(arquivo)
+    assert "'OMIE'" not in velho.execute("SELECT sql FROM sqlite_master WHERE name = 'cadastro'").fetchone()[0]
+    velho.close()
+
+    con = banco.conectar(arquivo)
+    assert "'OMIE'" in con.execute("SELECT sql FROM sqlite_master WHERE name = 'cadastro'").fetchone()[0]
+    reaberta = banco.carregar_cadastro(con, "velha")
+    assert len(reaberta["itens"]) == 34 and reaberta["automaticos_conferidos"] is True
+    assert con.execute("PRAGMA foreign_key_check").fetchall() == []
+    itens, avisos = exemplo()
+    banco.salvar_cadastro(con, banco.obter_empresa(con, "Cliente Omie"), "om1", "OMIE", "Omie", "gemini", avisos, itens)
+    assert [a["origem"] for a in banco.listar_analises(con)] == ["OMIE", "EXEMPLO"]

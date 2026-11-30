@@ -99,9 +99,11 @@ input[type=text], select, textarea { width: 100%; border: 1px solid var(--line);
 input[type=text]:focus, select:focus, textarea:focus { border-color: var(--accent); outline: none; box-shadow: 0 0 0 3px var(--accent-soft); }
 .field-err { color: var(--danger); font-size: 0.86rem; }
 .row2 { display: grid; grid-template-columns: 1fr 180px; gap: 12px; align-items: start; }
+.row2.row2-igual { grid-template-columns: 1fr 1fr; }
 .msg { padding: 10px 14px; border-radius: 8px; font-size: 0.92rem; }
 .msg.err { background: var(--danger-soft); color: var(--danger); }
 .msg.warn { background: var(--warn-soft); color: var(--warn); }
+.msg.ok { background: var(--ok-soft); color: var(--ok); }
 .note { font-size: 0.84rem; color: var(--muted); }
 
 /* resultado de um produto e cartões da fila */
@@ -263,6 +265,28 @@ td.data { white-space: nowrap; font-variant-numeric: tabular-nums; }
           <button class="btn" id="usar-sped" type="button">SPED de exemplo</button>
         </div>
       </div>
+    </section>
+
+    <section class="panel stack" aria-labelledby="t-omie">
+      <div>
+        <h2 id="t-omie">Importar do Omie</h2>
+        <p class="note">Para clientes que usam o Omie: o Copiloto busca os produtos direto do ERP, sem planilha. Use o campo Cliente acima para dar o apelido.</p>
+      </div>
+      <div class="row2 row2-igual">
+        <label class="f" for="omie-key">App Key <small>número da chave de integração</small>
+          <input type="text" id="omie-key" inputmode="numeric" autocomplete="off" spellcheck="false">
+        </label>
+        <label class="f" for="omie-secret">App Secret <small>fica oculto na tela</small>
+          <input type="password" id="omie-secret" autocomplete="off" spellcheck="false">
+        </label>
+      </div>
+      <p class="note"><a href="https://ajuda.omie.com.br/pt-BR/articles/499061-obtendo-a-chave-de-acesso-para-integracoes-de-api" target="_blank" rel="noopener">Onde acho as chaves?</a> No Omie, só o administrador vê: Meus Aplicativos → engrenagem do aplicativo → Resumo do App → Chave de Integração (API).</p>
+      <div class="actions">
+        <button class="btn" id="omie-testar" type="button">Testar conexão</button>
+        <button class="btn primary" id="omie-importar" type="button">Importar do Omie e analisar</button>
+      </div>
+      <div id="omie-msg" hidden></div>
+      <p class="note">As chaves são usadas só nesta importação e não ficam gravadas. Com o Omie entram dados reais do cliente: código, descrição e NCM dos produtos vão para a IA e ficam no histórico deste cliente. Use com a autorização dele.</p>
     </section>
 
     <section class="panel stack" aria-labelledby="t-um">
@@ -480,8 +504,8 @@ function msgEnvio(texto, tipo) {
   el.hidden = !texto; el.className = "msg " + (tipo || "err"); el.textContent = texto || "";
 }
 
-async function enviar(fd, botao, rotulo) {
-  msgEnvio("");
+async function enviar(fd, botao, rotulo, mostrarErro = msgEnvio) {
+  mostrarErro("");
   const original = botao.innerHTML;
   document.querySelectorAll("#v-inicio button").forEach((b) => (b.disabled = true));
   botao.innerHTML = `<span class="spin" aria-hidden="true"></span>${rotulo}`;
@@ -489,7 +513,7 @@ async function enviar(fd, botao, rotulo) {
     LOTE = await api("api/lotes", { method: "POST", body: fd });
     abertos.clear();
     location.hash = "#analise-" + LOTE.id;
-  } catch (e) { msgEnvio(e.message); }
+  } catch (e) { mostrarErro(e.message); }
   finally {
     botao.innerHTML = original;
     document.querySelectorAll("#v-inicio button").forEach((b) => (b.disabled = false));
@@ -512,6 +536,32 @@ const drop = $("drop");
 ["dragenter", "dragover"].forEach((t) => drop.addEventListener(t, (e) => { e.preventDefault(); drop.classList.add("over"); }));
 ["dragleave", "drop"].forEach((t) => drop.addEventListener(t, (e) => { e.preventDefault(); drop.classList.remove("over"); }));
 drop.addEventListener("drop", (e) => enviarArquivos(e.dataTransfer.files));
+
+/* ------------------------------------------------ Omie (REQ-44 a 47) */
+function msgOmie(texto, tipo) {
+  const el = $("omie-msg");
+  el.hidden = !texto; el.className = "msg " + (tipo || "err"); el.textContent = texto || "";
+}
+$("omie-testar").onclick = async () => {
+  const b = $("omie-testar");
+  msgOmie(""); b.disabled = true; b.innerHTML = '<span class="spin" aria-hidden="true"></span>Testando…';
+  try {
+    const d = await api("api/omie/testar", { method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ app_key: $("omie-key").value, app_secret: $("omie-secret").value }) });
+    msgOmie(`Conexão ok: ${d.total_de_produtos} ${d.total_de_produtos === 1 ? "produto cadastrado" : "produtos cadastrados"} no Omie (ativos e inativos).`, "ok");
+  } catch (e) { msgOmie(e.message); }
+  finally { b.disabled = false; b.textContent = "Testar conexão"; }
+};
+$("omie-importar").onclick = () => {
+  msgOmie("");
+  const fd = new FormData();
+  fd.append("omie", "1");
+  fd.append("empresa", $("empresa").value.trim());
+  fd.append("omie_app_key", $("omie-key").value);
+  fd.append("omie_app_secret", $("omie-secret").value);
+  enviar(fd, $("omie-importar"), "Buscando no Omie e analisando… pode levar alguns minutos", msgOmie)
+    .then(() => { if (location.hash.startsWith("#analise-")) $("omie-secret").value = ""; });
+};
 
 /* ------------------------------------------------ um produto */
 $("form-um").addEventListener("submit", async (e) => {
@@ -728,7 +778,7 @@ document.addEventListener("click", async (e) => {
 
 function integracoes(ia) {
   const linhas = [
-    ["Cadastro do cliente (ERP)", "Planilha CSV ou Excel, SPED (registro 0200) ou XMLs das notas", "Produtos com código, descrição e NCM", "A cada envio", "Contador", "Manual: o contador exporta do ERP e envia aqui"],
+    ["Cadastro do cliente (ERP)", "Planilha CSV ou Excel, SPED (registro 0200), XMLs das notas ou chaves do Omie", "Produtos com código, descrição e NCM", "A cada envio", "Contador", "Manual (arquivo) ou automático pela API do Omie, com as chaves informadas a cada importação"],
     ["IA (Gemini)", "Descrição e NCM de cada produto", "Enquadramento sugerido, confiança e justificativa", "Logo após o envio", "Sistema", ia === "gemini" ? "Automática. Nos exemplos, usa a resposta real do Gemini gravada" : "Simulada neste servidor: só os exemplos têm resposta (do Gemini, gravada)"],
     ["Tabela oficial da Receita", "NCM do produto", "Tratamentos e cClassTrib possíveis", "Em cada produto", "Grupo 4 (atualiza o arquivo)", "Arquivo local extraído da calculadora oficial em 25/11/2026; atualização manual"],
     ["Banco de dados", "Envio, sugestões e decisões", "Histórico para reabrir e conferir depois", "A cada envio e decisão", "Sistema", "Automático (SQLite)"],

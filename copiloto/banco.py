@@ -7,6 +7,7 @@ sugestão da IA, a conferência da tabela oficial e a decisão do contador, e po
 from __future__ import annotations
 
 import json
+import re
 import sqlite3
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
@@ -29,6 +30,7 @@ def conectar(caminho: str | Path) -> sqlite3.Connection:
     colunas = {c[1] for c in con.execute("PRAGMA table_info(cadastro)")}
     if "automaticos_conferidos_em" not in colunas:          # banco criado antes de 30/11 (REQ-40)
         con.execute("ALTER TABLE cadastro ADD COLUMN automaticos_conferidos_em TEXT")
+    _migrar_origem_omie(con)
     with con:
         for c in cenarios.carregar():
             con.execute(
@@ -37,6 +39,28 @@ def conectar(caminho: str | Path) -> sqlite3.Connection:
                 "ibs=excluded.ibs, indicativo=excluded.indicativo, fonte=excluded.fonte",
                 (c.id, c.ano, c.nome, str(c.cbs), str(c.ibs), int(c.indicativo), c.fonte))
     return con
+
+
+def _migrar_origem_omie(con: sqlite3.Connection) -> None:
+    """Banco criado antes do conector Omie: a regra (CHECK) da origem não aceita OMIE. O SQLite não altera CHECK,
+    então a tabela cadastro é refeita numa transação, com todas as linhas copiadas (REQ-48)."""
+    atual = con.execute("SELECT sql FROM sqlite_master WHERE type = 'table' AND name = 'cadastro'").fetchone()[0]
+    if "'OMIE'" in atual:
+        return
+    ddl = re.search(r"CREATE TABLE IF NOT EXISTS cadastro \(.*?\n\);", SCHEMA.read_text(encoding="utf-8"), re.S).group(0)
+    novo = ddl.replace("CREATE TABLE IF NOT EXISTS cadastro (", "CREATE TABLE cadastro_novo (")
+    antigas = [c[1] for c in con.execute("PRAGMA table_info(cadastro)")]
+    novas = re.findall(r"^\s{4}(\w+)\s", ddl, re.M)
+    colunas = ", ".join(c for c in antigas if c in novas)
+    con.commit()
+    con.executescript(f"""PRAGMA foreign_keys = OFF;
+BEGIN;
+{novo}
+INSERT INTO cadastro_novo ({colunas}) SELECT {colunas} FROM cadastro;
+DROP TABLE cadastro;
+ALTER TABLE cadastro_novo RENAME TO cadastro;
+COMMIT;
+PRAGMA foreign_keys = ON;""")
 
 
 def obter_empresa(con: sqlite3.Connection, apelido: str, regime: str = "LUCRO_PRESUMIDO") -> int:

@@ -17,12 +17,13 @@ import uuid
 from pathlib import Path
 
 from starlette.applications import Starlette
+from starlette.concurrency import run_in_threadpool
 from starlette.requests import Request
 from starlette.responses import FileResponse, JSONResponse, Response
 from starlette.routing import Mount, Route
 from starlette.staticfiles import StaticFiles
 
-from copiloto import banco
+from copiloto import banco, omie
 from copiloto import lote as lt
 from copiloto.enquadramento import ROTULOS, IAIndisponivel, chamar_gemini, formatar_ncm
 
@@ -142,6 +143,17 @@ async def info(_: Request) -> JSONResponse:
                          "rotulos": ROTULOS, "decisoes": list(lt.DECISOES)})
 
 
+async def omie_testar(request: Request) -> JSONResponse:
+    """Confere as chaves do Omie com uma chamada leve, sem importar nada (REQ-44, REQ-46)."""
+    corpo = await request.json()
+    try:
+        total = await run_in_threadpool(omie.testar_conexao, str(corpo.get("app_key") or ""),
+                                        str(corpo.get("app_secret") or ""))
+    except omie.OmieErro as e:
+        return erro(str(e))
+    return JSONResponse({"ok": True, "total_de_produtos": total})
+
+
 async def historico(request: Request) -> JSONResponse:
     """Homepage: clientes e análises gravadas (REQ-41, REQ-42). ?empresa=<id> filtra por cliente."""
     try:
@@ -173,6 +185,18 @@ async def criar_lote(request: Request) -> JSONResponse:
         linhas = lt.ler_planilha(lt.CADASTRO_EXEMPLO.read_bytes(), lt.CADASTRO_EXEMPLO.name)
         modo = "SIMULADA"
         empresa = empresa or "Distribuidora fictícia (exemplo)"
+    elif form.get("omie"):
+        # REQ-44: as chaves vêm do formulário, vão só para o Omie e não são gravadas nem registradas em log
+        origem, nome = "OMIE", "Cadastro de produtos do Omie"
+        try:
+            linhas, leitura = await run_in_threadpool(omie.listar_produtos, str(form.get("omie_app_key") or ""),
+                                                      str(form.get("omie_app_secret") or ""), MAX_ITENS)
+        except omie.OmieErro as e:
+            return erro(str(e))
+        if not linhas:
+            return erro("O Omie não devolveu nenhum produto ativo para analisar." +
+                        (" " + " ".join(leitura) if leitura else ""))
+        modo = "INTEGRADA" if tem_ia() else "SIMULADA"
     else:
         arquivos = [a for a in form.getlist("arquivos") if hasattr(a, "read")]
         if not arquivos:
@@ -294,6 +318,7 @@ app = Starlette(routes=[
     Route("/", pagina),
     Route("/api/info", info),
     Route("/api/historico", historico),
+    Route("/api/omie/testar", omie_testar, methods=["POST"]),
     Route("/api/modelo.csv", modelo),
     Route("/api/consulta", consultar, methods=["POST"]),
     Route("/api/lotes", criar_lote, methods=["POST"]),
