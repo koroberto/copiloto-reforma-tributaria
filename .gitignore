@@ -5,4 +5,5 @@ __pycache__/
 dados/*
 !dados/.gitkeep
 !dados/receita/
+!dados/cenarios-aliquotas.json
 mutants/

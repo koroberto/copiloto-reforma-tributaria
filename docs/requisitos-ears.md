@@ -50,6 +50,12 @@ Formato EARS, como na Aula 07 de Construção de Assistentes (EARS → BDD → T
 - **REQ-29** Onde a compra e a venda de um produto tiverem o mesmo código de barras (GTIN) e a mesma unidade, o sistema deve calcular o custo médio de compra (valor do produto + IPI, por unidade) e a margem bruta estimada sobre o preço médio.
 - **REQ-30** Se o produto vendido não tiver compra com o mesmo GTIN, ou a unidade da compra for diferente da unidade da venda, o sistema deve deixar o custo e a margem em branco e dizer o motivo.
 
+## Cenários de alíquota (aprovados em 30/11/2026, `docs/cenarios-aliquotas.md`)
+
+- **REQ-31** O sistema deve oferecer só os cenários aprovados (Base, Baixo e Alto de 2027; os de 2033 marcados como indicativos), cada um com a fonte escrita.
+- **REQ-32** Quando o produto tem enquadramento decidido, o sistema deve aplicar a alíquota de CBS e de IBS do cenário conforme o enquadramento: alíquota zero → 0; redução de 60% → 40% da alíquota; alíquota cheia → alíquota do cenário.
+- **REQ-33** Se o enquadramento for regime específico, estiver em revisão ou ainda não tiver sido decidido, o sistema não deve calcular a alíquota e deve dizer o motivo.
+
 ## Requisito → teste
 
 | Requisito | Testes (pytest) |
@@ -71,6 +77,7 @@ Formato EARS, como na Aula 07 de Construção de Assistentes (EARS → BDD → T
 | REQ-20, REQ-21 | `test_lote.py::test_REQ20_*`, `test_lote.py::test_REQ21_*` |
 | REQ-22 a REQ-25 | `test_lote.py::test_REQ22_*` a `test_REQ25_*` |
 | REQ-26 a REQ-30 | `test_precos.py::test_REQ26_*` a `test_REQ30_*` |
+| REQ-31 a REQ-33 | `test_cenarios.py::test_REQ31_*` a `test_REQ33_*` |
 | REQ-18 | `test_lote.py::test_REQ18_*` (contagem de pendentes; o botão desabilitado foi conferido na tela) |
 
 ## Teste de mutação

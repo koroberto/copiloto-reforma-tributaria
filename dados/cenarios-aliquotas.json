@@ -1,0 +1,53 @@
+{
+  "aprovado_em": "2026-11-30",
+  "aprovado_por": "Caio Roberto (Grupo 4)",
+  "documento": "docs/cenarios-aliquotas.md",
+  "observacao": "Alíquotas em %, como texto para não perder casas no Decimal. Trocar o cenário base pela resolução do Senado quando ela sair (prazo: 15/12/2026).",
+  "cenarios": [
+    {
+      "id": "2027-base",
+      "ano": 2027,
+      "nome": "2027 · Base (cálculo do TCU)",
+      "cbs": "11.2",
+      "ibs": "0.1",
+      "indicativo": false,
+      "fonte": "CBS de referência 11,3% calculada pelo TCU (TC 006.529/2026-7, sessão de 28/10/2026), menos 0,1 p.p. (ADCT, art. 127, parágrafo único). IBS 0,05% estadual + 0,05% municipal (ADCT, art. 127, caput)."
+    },
+    {
+      "id": "2027-baixo",
+      "ano": 2027,
+      "nome": "2027 · Baixo (IFI)",
+      "cbs": "10.68",
+      "ibs": "0.1",
+      "indicativo": false,
+      "fonte": "CBS de referência 10,78% no contrafactual da Tese do Século (IFI/Senado, Nota Técnica nº 62, nov/2026), menos 0,1 p.p. (ADCT, art. 127). IBS 0,1% (ADCT, art. 127)."
+    },
+    {
+      "id": "2027-alto",
+      "ano": 2027,
+      "nome": "2027 · Alto (IFI)",
+      "cbs": "11.32",
+      "ibs": "0.1",
+      "indicativo": false,
+      "fonte": "CBS de referência 11,42%, limite superior da banda de conformidade (IFI/Senado, Nota Técnica nº 62, nov/2026), menos 0,1 p.p. (ADCT, art. 127). IBS 0,1% (ADCT, art. 127)."
+    },
+    {
+      "id": "2033-cgibs",
+      "ano": 2033,
+      "nome": "2033 · Estimativa do CGIBS (indicativa)",
+      "cbs": "9.21",
+      "ibs": "18.7",
+      "indicativo": true,
+      "fonte": "Resolução CGIBS nº 14/2026, Quadro 2: IBS 18,7% e CBS 9,21% (27,91% no total). O próprio CGIBS diz que o IBS de 18,7% é metodológico, não a alíquota oficial."
+    },
+    {
+      "id": "2033-conservador",
+      "ano": 2033,
+      "nome": "2033 · CBS do TCU + IBS do CGIBS (indicativa)",
+      "cbs": "11.3",
+      "ibs": "18.7",
+      "indicativo": true,
+      "fonte": "Combinação de duas fontes que não batem entre si: CBS de referência do TCU (11,3%) e IBS metodológico do CGIBS (18,7%). Sem fonte única."
+    }
+  ]
+}
