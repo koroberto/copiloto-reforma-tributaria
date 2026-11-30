@@ -303,3 +303,49 @@ def test_REQ20_lista_de_produtos_de_demonstracao_tem_exemplo_e_casos_de_teste():
     produtos = lote.produtos_simulados()
     assert len(produtos) == 6 + 34
     assert ("MARGARINA COM SAL 500G", "1517.10.00") in produtos
+
+
+# ---------------------------------------------------------------- SPED (registro 0200)
+
+SPED_EXEMPLO = Path(__file__).resolve().parent.parent / "exemplos" / "efd-distribuidora-ficticia.txt"
+
+
+def test_REQ22_sped_traz_codigo_descricao_e_ncm_do_0200():
+    linhas, avisos = lote.ler_sped(SPED_EXEMPLO.read_bytes())
+    assert linhas[0] == {"codigo": "1001", "descricao": "ARROZ BRANCO TIPO 1 5KG", "ncm": "10063021"}
+    assert len(linhas) == 34
+
+
+def test_REQ22_sped_reconhecido_pelo_conteudo_e_em_cp1252():
+    texto = "|0000|017|0|01102026|31102026|EMPRESA|\r\n|0200|7|AÇÚCAR CRISTAL 1KG|||UN|00|17019900||||||\r\n"
+    conteudo = texto.encode("cp1252")
+    assert lote.eh_sped(conteudo) and not lote.eh_sped("codigo;descricao;ncm\n".encode())
+    linhas, _ = lote.ler_sped(conteudo)
+    assert linhas == [{"codigo": "7", "descricao": "AÇÚCAR CRISTAL 1KG", "ncm": "17019900"}]
+
+
+def test_REQ23_sped_deixa_fora_o_que_a_empresa_nao_vende_e_avisa():
+    linhas, avisos = lote.ler_sped(SPED_EXEMPLO.read_bytes())
+    codigos = {l["codigo"] for l in linhas}
+    assert not codigos & {"9001", "9002", "9003"}
+    assert len(avisos) == 1 and "3 itens" in avisos[0]
+    assert "uso e consumo" in avisos[0] and "ativo imobilizado" in avisos[0] and "serviço" in avisos[0]
+
+
+@pytest.mark.parametrize("tipo, entra", [("00", True), ("04", True), ("05", True), ("99", True), ("", True),
+                                         ("01", False), ("02", False), ("03", False), ("06", False),
+                                         ("07", False), ("08", False), ("09", False), ("10", False)])
+def test_REQ23_tipos_de_item(tipo, entra):
+    texto = f"|0000|017|0|\n|0200|1|PRODUTO|||UN|{tipo}|10063021|\n"
+    linhas, avisos = lote.ler_sped(texto.encode())
+    assert (len(linhas) == 1) is entra and (len(avisos) == 0) is entra
+
+
+def test_REQ24_sped_com_item_repetido_conta_uma_vez():
+    linhas, _ = lote.ler_sped(SPED_EXEMPLO.read_bytes())
+    assert [l["codigo"] for l in linhas].count("1001") == 1
+
+
+def test_REQ25_sped_sem_0200_recusa():
+    with pytest.raises(ValueError, match="cadastro de itens"):
+        lote.ler_sped(b"|0000|017|0|01102026|31102026|EMPRESA|\n|9999|2|\n")

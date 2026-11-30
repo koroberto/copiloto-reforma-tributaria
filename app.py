@@ -59,13 +59,18 @@ aba_lote, aba_produto = st.tabs(["📦 Cadastro do cliente (lote)", "🔎 Um pro
 
 # =========================================================================== LOTE
 def _carregar_lote(arquivos, usar_exemplo):
-    linhas, falhas = [], []
+    linhas, falhas, leitura = [], [], []
     if arquivos:
         xmls = [(a.name, a.getvalue()) for a in arquivos if a.name.lower().endswith(".xml")]
         for a in arquivos:
             if a.name.lower().endswith(".xml"):
                 continue
             try:
+                if lt.eh_sped(a.getvalue()):            # SPED (EFD): cadastro de itens do registro 0200
+                    de_sped, avisos = lt.ler_sped(a.getvalue())
+                    linhas += de_sped
+                    leitura += [f"{a.name}: {av}" for av in avisos]
+                    continue
                 linhas += lt.ler_planilha(a.getvalue(), a.name)
             except Exception as erro:  # noqa: BLE001 - planilha ruim vira mensagem, o resto segue
                 falhas.append(f"{a.name}: {erro}")
@@ -75,7 +80,7 @@ def _carregar_lote(arquivos, usar_exemplo):
             falhas += f
     elif usar_exemplo:
         linhas = lt.ler_planilha(lt.CADASTRO_EXEMPLO.read_bytes(), lt.CADASTRO_EXEMPLO.name)
-    return linhas, falhas
+    return linhas, falhas, leitura
 
 
 def _classificar(itens, modo, resposta=None):
@@ -112,10 +117,10 @@ COLUNAS_EDITAVEIS = {
 
 with aba_lote:
     st.markdown("Envie o **cadastro de produtos** exportado do ERP (CSV ou Excel, com as colunas código, descrição "
-                "e NCM) ou os **XMLs das notas**. O que a tabela oficial e a IA confirmam é aprovado sozinho; "
+                "e NCM), o **arquivo SPED** (EFD, registro 0200) ou os **XMLs das notas**. O que a tabela oficial e a IA confirmam é aprovado sozinho; "
                 "você revisa só a fila e baixa a planilha com o cClassTrib de cada produto.")
     c1, c2 = st.columns([3, 2])
-    arquivos = c1.file_uploader("Cadastro (CSV/XLSX) ou XMLs de NF-e", type=["csv", "xlsx", "xml"],
+    arquivos = c1.file_uploader("Cadastro (CSV/XLSX), SPED (EFD) ou XMLs de NF-e", type=["csv", "xlsx", "xml", "txt"],
                                 accept_multiple_files=True)
     usar_exemplo = c2.checkbox("Usar o cadastro de exemplo (distribuidora fictícia, 34 produtos)",
                                value=True, disabled=bool(arquivos))
@@ -124,10 +129,11 @@ with aba_lote:
                            file_name="cadastro-exemplo.csv", mime="text/csv")
 
     if st.button("Sugerir enquadramento do cadastro", type="primary"):
-        linhas, falhas = _carregar_lote(arquivos, usar_exemplo)
+        linhas, falhas, leitura = _carregar_lote(arquivos, usar_exemplo)
         itens = lt.preparar(linhas)
         st.session_state.lote = itens
         st.session_state.lote_falhas = falhas
+        st.session_state.lote_leitura = leitura
         st.session_state.lote_avisos = []
         st.session_state.lote_classificado = False
         st.session_state.lote_versao += 1
@@ -137,6 +143,8 @@ with aba_lote:
     itens = st.session_state.get("lote")
     for f in st.session_state.get("lote_falhas", []):
         st.error(f"Arquivo não lido: {f}")
+    for f in st.session_state.get("lote_leitura", []):
+        st.info(f)
 
     if itens is not None and not itens:
         st.warning("Nenhum produto encontrado nos arquivos enviados.")

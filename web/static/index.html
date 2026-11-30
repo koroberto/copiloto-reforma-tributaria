@@ -168,7 +168,7 @@ footer { margin-top: 36px; font-size: 0.84rem; color: var(--muted); display: gri
   </header>
 
   <ol class="steps" id="steps">
-    <li data-s="1"><b>Enviar o cadastro</b>Planilha do ERP ou XMLs das notas</li>
+    <li data-s="1"><b>Enviar o cadastro</b>Planilha do ERP, SPED ou XMLs</li>
     <li data-s="2"><b>Revisar o que ficou em dúvida</b>O resto é confirmado sozinho</li>
     <li data-s="3"><b>Baixar a planilha</b>Com o cClassTrib de cada produto</li>
   </ol>
@@ -184,8 +184,8 @@ footer { margin-top: 36px; font-size: 0.84rem; color: var(--muted); display: gri
       <h2 id="t-enviar">Enviar o cadastro de produtos</h2>
       <div class="drop" id="drop">
         <p><b>Arraste o arquivo para cá</b> ou escolha no computador.</p>
-        <p class="note">Planilha CSV ou Excel com as colunas <span class="mono">código</span>, <span class="mono">descrição</span> e <span class="mono">NCM</span>, ou os XMLs das notas fiscais (pode selecionar vários).</p>
-        <input type="file" id="arquivo" accept=".csv,.xlsx,.xml,text/csv,text/xml,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" multiple hidden>
+        <p class="note">O <b>arquivo SPED</b> do cliente (EFD ICMS/IPI ou Contribuições, o mesmo que o escritório já transmite), uma planilha CSV ou Excel com as colunas <span class="mono">código</span>, <span class="mono">descrição</span> e <span class="mono">NCM</span>, ou os XMLs das notas fiscais (pode selecionar vários).</p>
+        <input type="file" id="arquivo" accept=".txt,.csv,.xlsx,.xml,text/plain,text/csv,text/xml,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" multiple hidden>
         <button class="btn primary" id="escolher" type="button">Escolher arquivo</button>
         <a href="api/modelo.csv" class="note">Baixar uma planilha modelo</a>
       </div>
@@ -196,7 +196,10 @@ footer { margin-top: 36px; font-size: 0.84rem; color: var(--muted); display: gri
           <b>Testar com um cadastro de exemplo</b>
           <p class="note">34 produtos de uma distribuidora fictícia: arroz, margarina, sabonete, fralda, shampoo…</p>
         </div>
-        <button class="btn" id="usar-exemplo" type="button">Usar o exemplo</button>
+        <div class="actions">
+          <button class="btn" id="usar-exemplo" type="button">Planilha de exemplo</button>
+          <button class="btn" id="usar-sped" type="button">SPED de exemplo</button>
+        </div>
       </div>
     </section>
 
@@ -352,6 +355,7 @@ function enviarArquivos(files) {
 $("escolher").onclick = () => $("arquivo").click();
 $("arquivo").onchange = (e) => { enviarArquivos(e.target.files); e.target.value = ""; };
 $("usar-exemplo").onclick = () => { const fd = new FormData(); fd.append("exemplo", "1"); enviar(fd, $("usar-exemplo"), "Analisando 34 produtos…"); };
+$("usar-sped").onclick = () => { const fd = new FormData(); fd.append("exemplo", "sped"); enviar(fd, $("usar-sped"), "Lendo o SPED…"); };
 const drop = $("drop");
 ["dragenter", "dragover"].forEach((t) => drop.addEventListener(t, (e) => { e.preventDefault(); drop.classList.add("over"); }));
 ["dragleave", "drop"].forEach((t) => drop.addEventListener(t, (e) => { e.preventDefault(); drop.classList.remove("over"); }));

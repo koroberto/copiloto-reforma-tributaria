@@ -31,6 +31,7 @@ TAMANHO_BLOCO = 40  # itens por chamada no modo integrado
 EXEMPLOS = Path(__file__).resolve().parent.parent / "exemplos"
 CADASTRO_EXEMPLO = EXEMPLOS / "cadastro-distribuidora-ficticia.csv"
 RESPOSTA_EXEMPLO = EXEMPLOS / "resposta-gemini-cadastro-exemplo.txt"
+SPED_EXEMPLO = EXEMPLOS / "efd-distribuidora-ficticia.txt"
 
 FORMATO_LOTE = """
 Você vai receber uma lista numerada de produtos. Responda com uma linha por produto, na mesma ordem, sem nenhum texto antes ou depois, sem tabela e sem markdown, neste formato:
@@ -150,6 +151,44 @@ def ler_xmls(arquivos: list[tuple[str, bytes]]) -> tuple[list[dict], list[str]]:
                 vistos.add(chave)
                 itens.append({"codigo": it.codigo, "descricao": it.descricao, "ncm": it.ncm})
     return itens, falhas
+
+
+# Tipos de item do registro 0200 (Guia Prático da EFD) que a empresa não vende: ficam fora do enquadramento.
+TIPOS_FORA = {"01": "matéria-prima", "02": "embalagem", "03": "produto em processo", "06": "produto intermediário",
+              "07": "uso e consumo", "08": "ativo imobilizado", "09": "serviço", "10": "outros insumos"}
+
+
+def eh_sped(conteudo: bytes) -> bool:
+    """Arquivo da EFD (SPED Fiscal ou Contribuições): começa pelo registro 0000, seja qual for a extensão."""
+    return conteudo.lstrip(b"\xef\xbb\xbf \r\n\t").startswith(b"|0000|")
+
+
+def ler_sped(conteudo: bytes) -> tuple[list[dict], list[str]]:
+    """Cadastro de itens do SPED (registro 0200): |0200|COD_ITEM|DESCR_ITEM|COD_BARRA|COD_ANT_ITEM|UNID_INV|
+    TIPO_ITEM|COD_NCM|... Devolve as linhas no mesmo formato da planilha e os avisos do que ficou de fora."""
+    linhas, vistos, fora = [], set(), {}
+    for registro in _decodificar(conteudo).splitlines():
+        campos = registro.strip().split("|")
+        if len(campos) < 3 or campos[1] != "0200":
+            continue
+        campos += [""] * (9 - len(campos))
+        codigo, descricao, tipo, ncm = campos[2].strip(), campos[3].strip(), campos[7].strip(), campos[8].strip()
+        if codigo in vistos:
+            continue
+        vistos.add(codigo)
+        if tipo in TIPOS_FORA:
+            fora[tipo] = fora.get(tipo, 0) + 1
+            continue
+        linhas.append({"codigo": codigo, "descricao": descricao, "ncm": ncm})
+    if not vistos:
+        raise ValueError("O arquivo SPED não tem o cadastro de itens (registro 0200). Gere a EFD com o bloco 0 completo.")
+    avisos = []
+    if fora:
+        total = sum(fora.values())
+        partes = ", ".join(f"{n} de {TIPOS_FORA[t]}" for t, n in sorted(fora.items()))
+        avisos.append(f"{total} {'item ficou' if total == 1 else 'itens ficaram'} fora do enquadramento porque a "
+                      f"empresa não os vende ({partes}).")
+    return linhas, avisos
 
 
 def preparar(linhas: list[dict]) -> list[ItemLote]:

@@ -36,6 +36,24 @@ O enquadramento do cadastro é a implantação: para um cliente, acontece uma ve
 3. [ ] Aviso quando a regra muda: nova versão da tabela da Receita → lista dos produtos já aprovados, de todos os clientes, que precisam de revisão.
 4. [ ] Produto novo no cadastro: classificar só o que mudou desde o último envio.
 
+### Três frentes decididas em 30/11/2026 (pedido do Caio)
+
+**Frente 1, até a Aula 6 (07/12): importação sem planilha manual + relatório de margem**
+- [x] (30/11, REQ-22 a REQ-25) Importar o cadastro pelo arquivo SPED (EFD ICMS/IPI ou EFD Contribuições), registro 0200: código, descrição, tipo do item e NCM. O escritório já tem o arquivo de cada cliente; não depende de ERP nem de senha. Limitação: a maioria das empresas do Simples não entrega EFD.
+- [ ] Custo e preço médio por produto a partir dos XMLs de entrada e de saída.
+- [ ] Relatório v1: carga atual × carga CBS/IBS no ano-alvo por produto, margem e preço para manter a margem, com cenários de alíquota (as alíquotas de referência ainda não são definitivas). A IA só explica e prioriza; o cálculo é do código.
+
+**Frente 2, depois: rotina mensal e conector**
+- [ ] Conferência mensal das notas emitidas (item 1 acima).
+- [ ] Conector com um ERP de API aberta (Omie primeiro; Bling, Tiny/Olist e Conta Azul depois).
+- [ ] Captura das notas de entrada pela SEFAZ (Distribuição DF-e), com o certificado A1 do cliente.
+
+**Frente 3, módulo à parte: Simples Nacional**
+- [ ] Recuperação de PIS/Cofins monofásico pago de novo no DAS (revenda de medicamentos, higiene e perfumaria, autopeças, bebidas frias, combustíveis, pneus), identificada pelo NCM e valorizada pelas notas de saída.
+- [ ] Receita com ICMS por substituição tributária não separada no PGDAS-D.
+- [ ] Decisão na Reforma: IBS/CBS dentro do DAS ou por fora, pela mistura de clientes empresa × consumidor final das notas de saída.
+- Antes de mostrar qualquer valor: montar a tabela de NCM monofásico e de ST com a fonte legal conferida (federal e do estado) e conferir na LC 214 as regras e os prazos da opção do Simples.
+
 ## Limitações (para o artigo)
 - Não substitui o contador: o enquadramento é sugestão.
 - Alíquotas de referência do IBS e da CBS ainda dependem de definição oficial; o simulador trabalha com cenários.

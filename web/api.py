@@ -27,6 +27,7 @@ from copiloto.enquadramento import ROTULOS, IAIndisponivel, chamar_gemini, forma
 PASTA = Path(__file__).resolve().parent
 MAX_ITENS = int(os.environ.get("COPILOTO_MAX_ITENS", "300"))   # teto por envio (custo do Gemini)
 MAX_BYTES = 5 * 1024 * 1024
+MAX_BYTES_SPED = 60 * 1024 * 1024                              # a EFD inteira vem junto do 0200
 MAX_LOTES = 200                                                # lotes guardados em memória
 LOTES: dict[str, dict] = {}
 
@@ -106,43 +107,54 @@ async def info(_: Request) -> JSONResponse:
 async def criar_lote(request: Request) -> JSONResponse:
     form = await request.form()
     falhas: list[str] = []
-    if form.get("exemplo"):
+    leitura: list[str] = []      # avisos da leitura (ex.: itens do SPED que a empresa não vende)
+    exemplo = form.get("exemplo")
+    if exemplo == "sped":
+        nome = "SPED da distribuidora fictícia (exemplo)"
+        linhas, leitura = lt.ler_sped(lt.SPED_EXEMPLO.read_bytes())
+        modo = "SIMULADA"
+    elif exemplo:
         nome = "Distribuidora fictícia (exemplo)"
         linhas = lt.ler_planilha(lt.CADASTRO_EXEMPLO.read_bytes(), lt.CADASTRO_EXEMPLO.name)
         modo = "SIMULADA"
     else:
         arquivos = [a for a in form.getlist("arquivos") if hasattr(a, "read")]
         if not arquivos:
-            return erro("Escolha o arquivo do cadastro (CSV ou Excel) ou os XMLs das notas.")
+            return erro("Escolha o arquivo do cadastro (planilha ou SPED) ou os XMLs das notas.")
         conteudos = []
         for a in arquivos:
             dados = await a.read()
-            if len(dados) > MAX_BYTES:
-                return erro(f"O arquivo {a.filename} passa de 5 MB. Envie o cadastro em partes.")
+            limite = MAX_BYTES_SPED if lt.eh_sped(dados) else MAX_BYTES
+            if len(dados) > limite:
+                return erro(f"O arquivo {a.filename} passa de {limite // (1024 * 1024)} MB. Envie o cadastro em partes.")
             conteudos.append((a.filename or "arquivo", dados))
         nome = conteudos[0][0] if len(conteudos) == 1 else f"{len(conteudos)} arquivos"
         xmls = [c for c in conteudos if c[0].lower().endswith(".xml")]
-        planilhas = [c for c in conteudos if not c[0].lower().endswith(".xml")]
-        if planilhas and xmls:
-            return erro("Envie só a planilha do cadastro ou só os XMLs das notas, não os dois juntos.")
+        outros = [c for c in conteudos if not c[0].lower().endswith(".xml")]
+        if outros and xmls:
+            return erro("Envie só o cadastro (planilha ou SPED) ou só os XMLs das notas, não os dois juntos.")
         try:
             if xmls:
                 linhas, falhas = lt.ler_xmls(xmls)
             else:
-                if len(planilhas) > 1:
-                    return erro("Envie uma planilha por vez.")
-                linhas = lt.ler_planilha(planilhas[0][1], planilhas[0][0])
+                if len(outros) > 1:
+                    return erro("Envie um arquivo de cadastro por vez.")
+                nome_arq, dados = outros[0]
+                if lt.eh_sped(dados):
+                    linhas, leitura = lt.ler_sped(dados)
+                else:
+                    linhas = lt.ler_planilha(dados, nome_arq)
         except ValueError as e:
             return erro(str(e))
         if not linhas:
-            return erro("Não encontrei produtos no arquivo. Confira se a planilha tem as colunas código, "
-                        "descrição e NCM, ou baixe o modelo.")
+            return erro("Não encontrei produtos para enquadrar no arquivo. Confira se a planilha tem as colunas "
+                        "código, descrição e NCM, ou baixe o modelo.")
         if len(linhas) > MAX_ITENS:
             return erro(f"O arquivo tem {len(linhas)} produtos. Nesta versão o limite é {MAX_ITENS} por envio: "
                         "divida o cadastro em partes.")
         modo = "INTEGRADA" if tem_ia() else "SIMULADA"
     itens = lt.preparar(linhas)
-    avisos = lt.classificar_lote(itens, modo, chamar=chamar_com_reserva)
+    avisos = leitura + lt.classificar_lote(itens, modo, chamar=chamar_com_reserva)
     lid = guardar(itens, nome, "gemini" if modo == "INTEGRADA" else "gravada", avisos, falhas)
     return JSONResponse(lote_json(lid))
 

@@ -6,6 +6,10 @@ Formato EARS, como na Aula 07 de Construção de Assistentes (EARS → BDD → T
 
 - **REQ-01** Quando o contador envia um cadastro em CSV ou XLSX, o sistema deve achar as colunas de código, descrição e NCM pelo nome, em qualquer ordem e com ou sem acento.
 - **REQ-02** Se a planilha não tiver uma coluna de descrição, o sistema deve recusar o arquivo e dizer qual cabeçalho usar.
+- **REQ-22** Quando o contador envia um arquivo SPED (EFD ICMS/IPI ou EFD Contribuições), o sistema deve ler o registro 0200 e trazer código, descrição e NCM de cada item, sem exigir cabeçalho de planilha nem extensão específica.
+- **REQ-23** Onde o item do registro 0200 for de uso e consumo (tipo 07), ativo imobilizado (08) ou serviço (09), ou insumo que a empresa não revende (01, 02, 03, 06 e 10), o sistema deve deixá-lo fora do enquadramento e informar quantos ficaram de fora e por quê.
+- **REQ-24** Se o mesmo código de item aparecer mais de uma vez no SPED, o sistema deve considerá-lo uma vez só.
+- **REQ-25** Se o arquivo SPED não tiver nenhum registro 0200, o sistema deve recusar o arquivo e dizer que falta o cadastro de itens.
 - **REQ-03** Quando o contador envia XMLs de NF-e, o sistema deve listar cada produto uma vez só, mesmo que ele apareça em várias notas.
 - **REQ-04** Se um XML estiver com defeito, o sistema deve listar o arquivo como não lido e seguir com os outros.
 
@@ -57,6 +61,7 @@ Formato EARS, como na Aula 07 de Construção de Assistentes (EARS → BDD → T
 | REQ-15, REQ-16, REQ-19 | `test_lote.py::test_REQ15_REQ16_REQ19_*` |
 | REQ-17 | `test_lote.py::test_REQ17_*` |
 | REQ-20, REQ-21 | `test_lote.py::test_REQ20_*`, `test_lote.py::test_REQ21_*` |
+| REQ-22 a REQ-25 | `test_lote.py::test_REQ22_*` a `test_REQ25_*` |
 | REQ-18 | `test_lote.py::test_REQ18_*` (contagem de pendentes; o botão desabilitado foi conferido na tela) |
 
 ## Teste de mutação
