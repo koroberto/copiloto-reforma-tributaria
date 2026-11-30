@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import json
 import sqlite3
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 from copiloto import cenarios
@@ -16,6 +17,7 @@ from copiloto.enquadramento import Sugestao
 from copiloto.tabela_oficial import Conferencia, candidatos
 
 SCHEMA = Path(__file__).resolve().parent / "schema.sql"
+BRASILIA = timezone(timedelta(hours=-3))      # sem horário de verão desde 2019
 
 
 def conectar(caminho: str | Path) -> sqlite3.Connection:
@@ -119,3 +121,42 @@ def carregar_cadastro(con: sqlite3.Connection, chave: str) -> dict | None:
         item.observacao = observacao or ""
     return {"nome": cab[1], "ia": cab[2], "avisos": json.loads(cab[3]), "itens": itens,
             "automaticos_conferidos": cab[4] is not None}
+
+
+# ---------------------------------------------------------------- homepage: histórico e clientes (REQ-41 a 43)
+
+def para_brasilia(utc: str | None) -> str:
+    """'2026-12-01 01:30:00' (UTC, como o SQLite grava) → '30/11/2026 22:30' (Brasília)."""
+    if not utc:
+        return ""
+    momento = datetime.strptime(utc, "%Y-%m-%d %H:%M:%S").replace(tzinfo=timezone.utc)
+    return momento.astimezone(BRASILIA).strftime("%d/%m/%Y %H:%M")
+
+
+def listar_analises(con: sqlite3.Connection, empresa_id: int | None = None, limite: int = 200) -> list[dict]:
+    """Análises (envios) da mais recente para a mais antiga, com as contagens e a situação."""
+    linhas = con.execute(
+        "SELECT c.chave, e.id, e.apelido, c.origem, c.nome_arquivo, c.ia, c.criado_em, c.automaticos_conferidos_em, "
+        "COUNT(q.id), COALESCE(SUM(q.decidido_por = 'automático'), 0), COALESCE(SUM(q.decidido_por = 'contador'), 0), "
+        "COALESCE(SUM(COALESCE(q.decisao, '') = ''), 0) "
+        "FROM cadastro c JOIN empresa e ON e.id = c.empresa_id LEFT JOIN enquadramento q ON q.cadastro_id = c.id "
+        "WHERE (? IS NULL OR c.empresa_id = ?) GROUP BY c.id ORDER BY c.criado_em DESC, c.id DESC LIMIT ?",
+        (empresa_id, empresa_id, limite)).fetchall()
+    analises = []
+    for (chave, eid, apelido, origem, arquivo, ia, criado, conferido, produtos, regra, contador, pendentes) in linhas:
+        situacao = ("EM_REVISAO" if pendentes else "FALTA_CONFERIR" if regra and not conferido else "PRONTA")
+        analises.append({"chave": chave, "empresa_id": eid, "cliente": apelido, "origem": origem, "arquivo": arquivo,
+                         "ia": ia, "data": para_brasilia(criado), "produtos": produtos, "pela_regra": regra,
+                         "pelo_contador": contador, "pendentes": pendentes, "conferido": conferido is not None,
+                         "situacao": situacao})
+    return analises
+
+
+def listar_clientes(con: sqlite3.Connection) -> list[dict]:
+    """Clientes com pelo menos uma análise, do que teve análise mais recente para o mais antigo."""
+    linhas = con.execute(
+        "SELECT e.id, e.apelido, e.regime, COUNT(c.id), "
+        "(SELECT COUNT(*) FROM produto p WHERE p.empresa_id = e.id), MAX(c.criado_em) "
+        "FROM empresa e JOIN cadastro c ON c.empresa_id = e.id GROUP BY e.id ORDER BY MAX(c.criado_em) DESC").fetchall()
+    return [{"id": i, "apelido": a, "regime": r, "analises": n, "produtos": p, "ultima": para_brasilia(u)}
+            for i, a, r, n, p, u in linhas]

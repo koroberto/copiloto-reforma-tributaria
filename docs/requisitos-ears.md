@@ -69,6 +69,12 @@ Formato EARS, como na Aula 07 de Construção de Assistentes (EARS → BDD → T
 - **REQ-39** Enquanto houver itens aprovados pela regra (tabela oficial e IA de acordo) que o contador ainda não conferiu, o sistema não deve liberar a planilha e deve dizer quantos faltam conferir.
 - **REQ-40** Quando o contador confirma os aprovados pela regra, o sistema deve gravar a confirmação e a data; quando ele desfaz, a planilha volta a ficar bloqueada.
 
+## Homepage: histórico das análises e visão por cliente
+
+- **REQ-41** Quando o contador abre o Copiloto, o sistema deve mostrar o histórico das análises, da mais recente para a mais antiga, com cliente, data e hora de Brasília, origem do cadastro, número de produtos e situação (em revisão, falta conferir ou pronta para baixar).
+- **REQ-42** Quando o contador escolhe um cliente, o sistema deve mostrar só as análises desse cliente e o resumo dele (análises, produtos e data da última análise).
+- **REQ-43** Quando o contador abre uma análise do histórico, o sistema deve reabri-la na revisão com as decisões gravadas.
+
 ## Requisito → teste
 
 | Requisito | Testes (pytest) |
@@ -93,6 +99,7 @@ Formato EARS, como na Aula 07 de Construção de Assistentes (EARS → BDD → T
 | REQ-31 a REQ-33 | `test_cenarios.py::test_REQ31_*` a `test_REQ33_*` |
 | REQ-34 a REQ-38 | `test_banco.py::test_REQ34_*` a `test_REQ38_*` |
 | REQ-39, REQ-40 | `test_lote.py::test_REQ39_*`, `test_banco.py::test_REQ40_*` |
+| REQ-41 a REQ-43 | `test_banco.py::test_REQ41_*` a `test_REQ43_*` |
 | REQ-18 | `test_lote.py::test_REQ18_*` (contagem de pendentes; o botão desabilitado foi conferido na tela) |
 
 ## Teste de mutação

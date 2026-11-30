@@ -142,6 +142,20 @@ async def info(_: Request) -> JSONResponse:
                          "rotulos": ROTULOS, "decisoes": list(lt.DECISOES)})
 
 
+async def historico(request: Request) -> JSONResponse:
+    """Homepage: clientes e análises gravadas (REQ-41, REQ-42). ?empresa=<id> filtra por cliente."""
+    try:
+        empresa = int(request.query_params["empresa"]) if request.query_params.get("empresa") else None
+    except ValueError:
+        return erro("Cliente inválido.")
+    clientes = no_banco(banco.listar_clientes)
+    analises = no_banco(banco.listar_analises, empresa)
+    if clientes is None or analises is None:
+        return JSONResponse({"clientes": [], "analises": [], "erro_banco":
+                             "O histórico está indisponível agora. Dá para fazer uma nova análise normalmente."})
+    return JSONResponse({"clientes": clientes, "analises": analises})
+
+
 async def criar_lote(request: Request) -> JSONResponse:
     form = await request.form()
     falhas: list[str] = []
@@ -279,6 +293,7 @@ async def pagina(_: Request) -> FileResponse:
 app = Starlette(routes=[
     Route("/", pagina),
     Route("/api/info", info),
+    Route("/api/historico", historico),
     Route("/api/modelo.csv", modelo),
     Route("/api/consulta", consultar, methods=["POST"]),
     Route("/api/lotes", criar_lote, methods=["POST"]),

@@ -82,7 +82,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .example { display: flex; gap: 14px; align-items: center; justify-content: space-between; flex-wrap: wrap; }
 .example > div { min-width: 0; }
 
-.btn { border: 1px solid var(--line); background: var(--surface); padding: 9px 16px; border-radius: 8px; cursor: pointer; font-weight: 500; line-height: 1.3; }
+.btn { text-decoration: none; display: inline-block; border: 1px solid var(--line); background: var(--surface); padding: 9px 16px; border-radius: 8px; cursor: pointer; font-weight: 500; line-height: 1.3; }
 .btn:hover { border-color: var(--accent); }
 .btn.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
 .btn.primary:hover { filter: brightness(1.08); }
@@ -149,6 +149,25 @@ td.ed { padding: 0 12px 12px; }
 
 footer { margin-top: 36px; font-size: 0.84rem; color: var(--muted); display: grid; gap: 6px; }
 
+
+/* homepage */
+.home-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; flex-wrap: wrap; }
+.home-head > div { min-width: 0; }
+.sec-head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; flex-wrap: wrap; }
+.clientes { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 10px; }
+.cliente { display: grid; gap: 3px; text-align: left; text-decoration: none; color: var(--ink); background: var(--surface);
+  border: 1px solid var(--line); border-radius: var(--r); padding: 12px 14px; }
+.cliente:hover { border-color: var(--accent); }
+.cliente[aria-current="true"] { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); background: var(--accent-soft); }
+.cliente b { font-weight: 600; overflow-wrap: anywhere; }
+.cliente span { font-size: 0.84rem; color: var(--muted); font-variant-numeric: tabular-nums; }
+.tbl-card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); }
+.tbl-card table tr:last-child td { border-bottom: 0; }
+td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
+td.data { white-space: nowrap; font-variant-numeric: tabular-nums; }
+.voltar { font-size: 0.9rem; }
+.vazio { text-align: left; }
+
 @media (max-width: 560px) {
   .row2, .editor .row2 { grid-template-columns: 1fr; }
   .steps li { font-size: 0.8rem; padding-inline: 6px; }
@@ -160,7 +179,7 @@ footer { margin-top: 36px; font-size: 0.84rem; color: var(--muted); display: gri
 <body>
 <div class="wrap">
   <header class="top">
-    <a class="brand" href="./" id="home-link">
+    <a class="brand" href="#analises" id="home-link">
       <span class="brand-mark" aria-hidden="true">IBS</span>
       <span><b>Copiloto da Reforma Tributária</b><small>Enquadramento de produtos no IBS e na CBS</small></span>
     </a>
@@ -173,8 +192,46 @@ footer { margin-top: 36px; font-size: 0.84rem; color: var(--muted); display: gri
     <li data-s="3"><b>Baixar a planilha</b>Com o cClassTrib de cada produto</li>
   </ol>
 
-  <!-- ===================== passo 1 ===================== -->
-  <main id="v-inicio" class="stack">
+  <!-- ===================== homepage: histórico e clientes ===================== -->
+  <main id="v-home" class="stack" hidden>
+    <div class="home-head">
+      <div>
+        <h1 id="h-titulo">Análises</h1>
+        <p class="lead" id="h-sub">Cada cadastro enviado vira uma análise. Abra uma para continuar a revisão ou baixar a planilha.</p>
+      </div>
+      <a class="btn primary" href="#nova" id="h-nova">Nova análise</a>
+    </div>
+    <div id="h-erro"></div>
+
+    <section class="stack" id="h-clientes-sec" aria-labelledby="t-clientes">
+      <h2 id="t-clientes">Clientes</h2>
+      <div class="clientes" id="h-clientes"></div>
+    </section>
+
+    <section class="stack" aria-labelledby="t-analises">
+      <div class="sec-head">
+        <h2 id="t-analises">Histórico de análises</h2>
+        <a href="#analises" id="h-todos" hidden>Ver todos os clientes</a>
+      </div>
+      <div class="tbl-wrap tbl-card" id="h-tabela"><table>
+        <thead><tr><th>Data</th><th>Cliente e arquivo</th><th class="num">Produtos</th><th>Situação</th><th></th></tr></thead>
+        <tbody id="h-analises"></tbody>
+      </table></div>
+      <div class="panel stack vazio" id="h-vazio" hidden>
+        <h3>Nenhuma análise ainda</h3>
+        <p class="muted">Envie o cadastro de um cliente, ou teste com o exemplo de uma distribuidora fictícia. A análise fica gravada aqui.</p>
+        <div class="actions"><a class="btn primary" href="#nova">Nova análise</a></div>
+      </div>
+    </section>
+
+    <footer>
+      <p><b>A IA sugere, a tabela oficial confere e o contador decide.</b> As datas estão no horário de Brasília.</p>
+    </footer>
+  </main>
+
+  <!-- ===================== nova análise ===================== -->
+  <main id="v-inicio" class="stack" hidden>
+    <p><a href="#analises" class="voltar">← Voltar para as análises</a></p>
     <div>
       <h1>Deixe o cadastro do seu cliente pronto para emitir nota com IBS e CBS</h1>
       <p class="lead">Envie a lista de produtos. A <strong>tabela oficial da Receita</strong> e a <strong>IA</strong> sugerem o enquadramento e o código cClassTrib de cada item. Quando as duas concordam, o produto é aprovado pela regra e você só confere a lista. <strong>Os casos em dúvida você revisa um a um</strong> e, no fim, baixa a planilha para importar no ERP.</p>
@@ -285,7 +342,7 @@ footer { margin-top: 36px; font-size: 0.84rem; color: var(--muted); display: gri
     </details>
 
     <footer>
-      <p><button class="btn link" id="recomecar" type="button">Enviar outro cadastro</button></p>
+      <p><a href="#analises" class="voltar">← Voltar para as análises</a> · <a href="#nova" class="voltar">Nova análise</a></p>
     </footer>
   </main>
 </div>
@@ -344,12 +401,79 @@ async function iniciar() {
     if (info.ia === "gemini") { chip.classList.add("on"); chip.lastChild.textContent = "IA ligada (Gemini)"; }
     else { chip.lastChild.textContent = "Modo demonstração"; chip.title = "Sem chave do Gemini: só o exemplo tem resposta da IA."; }
   } catch (e) { $("ia-chip").lastChild.textContent = "Servidor fora do ar"; }
-  const salvo = load("lote");
-  if (salvo) {
-    try { LOTE = await api("api/lotes/" + salvo); mostrarRevisao(); return; } catch (e) { store("lote", null); }
-  }
-  passo(1);
+  rota();
 }
+
+/* ------------------------------------------------ navegação: #analises, #cliente-ID, #nova, #analise-CHAVE */
+function mostrar(vista) {
+  ["v-home", "v-inicio", "v-revisao"].forEach((v) => ($(v).hidden = v !== vista));
+  $("steps").hidden = vista === "v-home";
+  $("dock").hidden = vista !== "v-revisao";
+}
+
+async function rota() {
+  const h = decodeURIComponent(location.hash.slice(1));
+  if (h === "nova") { mostrar("v-inicio"); passo(1); }
+  else if (h.startsWith("analise-")) {
+    const chave = h.slice(8);
+    if (!LOTE || LOTE.id !== chave) {
+      try { LOTE = await api("api/lotes/" + encodeURIComponent(chave)); abertos.clear(); }
+      catch (e) { location.hash = "#analises"; return; }
+    }
+    mostrarRevisao();
+  } else {
+    const m = h.match(/^cliente-(\d+)$/);
+    await carregarHome(m ? +m[1] : null);
+  }
+  window.scrollTo(0, 0);
+}
+window.addEventListener("hashchange", rota);
+
+const SITUACAO = {
+  EM_REVISAO: (a) => `<span class="pill rev">Em revisão · ${a.pendentes} ${a.pendentes === 1 ? "pendente" : "pendentes"}</span>`,
+  FALTA_CONFERIR: () => `<span class="pill rev">Falta conferir os aprovados</span>`,
+  PRONTA: () => `<span class="pill zero">Pronta para baixar</span>`,
+};
+const ORIGEM = { EXEMPLO: "Exemplo", SPED: "SPED", PLANILHA: "Planilha", XML: "XMLs das notas" };
+const REGIME = { LUCRO_PRESUMIDO: "Lucro Presumido", LUCRO_REAL: "Lucro Real", SIMPLES: "Simples Nacional" };
+
+async function carregarHome(empresaId) {
+  mostrar("v-home");
+  let d;
+  try { d = await api("api/historico" + (empresaId ? "?empresa=" + empresaId : "")); }
+  catch (e) { d = { clientes: [], analises: [], erro_banco: e.message }; }
+  $("h-erro").innerHTML = d.erro_banco ? `<div class="msg warn">${esc(d.erro_banco)}</div>` : "";
+  const cli = d.clientes.find((c) => c.id === empresaId);
+  if (empresaId && !cli) { location.hash = "#analises"; return; }
+  const total = d.clientes.reduce((n, c) => n + c.analises, 0);
+  $("h-titulo").textContent = cli ? cli.apelido : "Análises";
+  $("h-sub").textContent = cli
+    ? `${REGIME[cli.regime] || cli.regime} · ${cli.analises} ${cli.analises === 1 ? "análise" : "análises"} · ${cli.produtos} produtos · última em ${cli.ultima}`
+    : "Cada cadastro enviado vira uma análise. Abra uma para continuar a revisão ou baixar a planilha.";
+  $("h-nova").textContent = cli ? "Nova análise deste cliente" : "Nova análise";
+  $("h-nova").dataset.cliente = cli ? cli.apelido : "";
+  $("h-todos").hidden = !cli;
+  $("h-clientes-sec").hidden = !d.clientes.length;
+  $("h-clientes").innerHTML =
+    `<a class="cliente" href="#analises" aria-current="${!cli}"><b>Todos os clientes</b><span>${total} ${total === 1 ? "análise" : "análises"}</span></a>` +
+    d.clientes.map((c) => `<a class="cliente" href="#cliente-${c.id}" aria-current="${cli && cli.id === c.id}">
+      <b>${esc(c.apelido)}</b><span>${c.analises} ${c.analises === 1 ? "análise" : "análises"} · ${c.produtos} produtos</span>
+      <span>Última: ${esc(c.ultima)}</span></a>`).join("");
+  $("h-tabela").hidden = !d.analises.length;
+  $("h-vazio").hidden = !!d.analises.length || !!d.erro_banco;
+  $("h-analises").innerHTML = d.analises.map((a) => `<tr>
+      <td class="data">${esc(a.data)}</td>
+      <td>${cli ? `<b>${esc(a.cliente)}</b>` : `<a href="#cliente-${a.empresa_id}"><b>${esc(a.cliente)}</b></a>`}
+        <br><span class="note">${esc(a.arquivo || "")} · ${esc(ORIGEM[a.origem] || a.origem)}${a.ia === "gemini" ? " · IA: Gemini" : " · IA: resposta gravada"}</span></td>
+      <td class="num">${a.produtos}</td>
+      <td>${(SITUACAO[a.situacao] || (() => ""))(a)}</td>
+      <td><a class="btn small" href="#analise-${encodeURIComponent(a.chave)}">Abrir</a></td></tr>`).join("");
+}
+
+document.addEventListener("click", (e) => {
+  const nova = e.target.closest("#h-nova");
+  if (nova && nova.dataset.cliente) $("empresa").value = nova.dataset.cliente;
+});
 
 function msgEnvio(texto, tipo) {
   const el = $("envio-msg");
@@ -363,10 +487,8 @@ async function enviar(fd, botao, rotulo) {
   botao.innerHTML = `<span class="spin" aria-hidden="true"></span>${rotulo}`;
   try {
     LOTE = await api("api/lotes", { method: "POST", body: fd });
-    store("lote", LOTE.id);
     abertos.clear();
-    mostrarRevisao();
-    window.scrollTo(0, 0);
+    location.hash = "#analise-" + LOTE.id;
   } catch (e) { msgEnvio(e.message); }
   finally {
     botao.innerHTML = original;
@@ -435,7 +557,7 @@ function resultadoUm(it, ia) {
 
 /* ------------------------------------------------ revisão */
 function mostrarRevisao() {
-  $("v-inicio").hidden = true; $("v-revisao").hidden = false; $("dock").hidden = false;
+  mostrar("v-revisao");
   render();
 }
 
@@ -573,7 +695,7 @@ async function decidir(id, corpo) {
     render();
   } catch (x) {
     if (err) { err.textContent = x.message; err.hidden = false; }
-    if (/não foi encontrado/.test(x.message)) { store("lote", null); }
+    if (/não foi encontrado/.test(x.message)) { location.hash = "#analises"; }
   }
 }
 
@@ -626,11 +748,6 @@ document.addEventListener("change", (e) => {
 });
 
 $("baixar").onclick = () => { if (LOTE && LOTE.pronto) window.location.href = `api/lotes/${LOTE.id}/planilha.csv`; };
-$("recomecar").onclick = () => {
-  store("lote", null); LOTE = null; abertos.clear();
-  $("v-revisao").hidden = true; $("dock").hidden = true; $("v-inicio").hidden = false; passo(1); window.scrollTo(0, 0);
-};
-$("home-link").onclick = (e) => { if (LOTE) { e.preventDefault(); $("recomecar").click(); } };
 
 iniciar();
 </script>

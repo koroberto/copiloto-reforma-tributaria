@@ -17,15 +17,29 @@
 - [ ] De onde vêm os XMLs de teste (NF-e sintéticas ou de empresa real anonimizada)
 
 ## Etapas
-1. [ ] Fechar as decisões acima
+1. [x] Fechar as decisões acima (16/11: Lucro Presumido, distribuição, 2027; interface em Streamlit, e desde 30/11 também o front web)
 2. [x] Leitura do XML da NF-e ([copiloto/nfe.py](../copiloto/nfe.py))
-3. [ ] Conferir as regras e alíquotas da transição na lei ([regras-transicao.md](regras-transicao.md)) e parametrizar
+3. [x] (30/11, cenários aprovados em [cenarios-aliquotas.md](cenarios-aliquotas.md)) Conferir as regras e alíquotas da transição na lei ([regras-transicao.md](regras-transicao.md)) e parametrizar
 4. [ ] Cálculo determinístico: carga atual × carga CBS/IBS no ano-alvo, margem e preço para manter a margem
-5. [ ] Enquadramento pela IA: prompt, saída JSON com confiança, tela de revisão do contador
+5. [x] Enquadramento pela IA: prompt V3, confiança, conferência com a tabela oficial e revisão do contador (um produto e cadastro em lote)
 6. [ ] Relatório: alertas priorizados e explicação em linguagem simples
-7. [ ] Testes: base de produtos com enquadramento conhecido (gabarito), medir acerto da IA e conferir o cálculo à mão em alguns casos
+7. [x] (125 testes, requisitos EARS e teste de mutação) Testes: base de produtos com enquadramento conhecido (gabarito), medir acerto da IA e conferir o cálculo à mão em alguns casos
 8. [ ] Artigo (5+ páginas): problema, solução, arquitetura, testes, limitações
 9. [ ] Apresentação com demonstração
+
+## Onde acompanhar
+
+Desde 30/11/2026, o andamento fica nas [milestones](https://github.com/koroberto/copiloto-reforma-tributaria/milestones) e [issues](https://github.com/koroberto/copiloto-reforma-tributaria/issues) do GitHub: Aula 6 (#1 a #5), Entrega final (#6, #7), Rotina mensal e conector (#8 a #12) e Módulo Simples Nacional (#13 a #16). O que foi feito em 30/11 está nas issues fechadas #17 a #24, com o commit de cada uma. Este arquivo guarda o contexto e as decisões; uma tarefa nova vira issue.
+
+## Feito em 30/11/2026
+
+- Front web para o contador (`web/`), publicado com senha em caioroberto.com.br/copiloto/, com o Gemini ligado.
+- Homepage com o histórico das análises e a visão por cliente (REQ-41 a 43).
+- Importação do cadastro pelo SPED, registro 0200 (REQ-22 a 25).
+- Preço médio, custo médio e carga atual por produto pelos XMLs (REQ-26 a 30), ainda sem tela.
+- Cenários de alíquota aprovados, com fonte (REQ-31 a 33).
+- Banco de dados SQLite (REQ-34 a 38), com modelo lógico ([modelo-de-dados.svg](modelo-de-dados.svg)), DER ([der.svg](der.svg)) e MER ([mer.svg](mer.svg)).
+- Ajustes da Aula 5: aprovados pela regra conferidos pelo contador antes da planilha (REQ-39, 40), quadro de integrações, botão e aviso de dados fictícios.
 
 ## Roadmap depois do MVP
 

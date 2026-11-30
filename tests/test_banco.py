@@ -111,3 +111,59 @@ def test_REQ40_banco_antigo_ganha_a_coluna(tmp_path):
     antigo.close()
     con = banco.conectar(tmp_path / "velho.db")
     assert "automaticos_conferidos_em" in {c[1] for c in con.execute("PRAGMA table_info(cadastro)")}
+
+
+# ---------------------------------------------------------------- homepage: histórico e clientes
+
+def _historico(tmp_path):
+    con = banco.conectar(tmp_path / "c.db")
+    gravar(con, "a1", empresa="Distribuidora Silva")
+    gravar(con, "a2", empresa="Mercado Bom Preço")
+    itens = gravar(con, "a3", empresa="Distribuidora Silva")
+    for i in itens:                       # a3 inteira decidida e conferida
+        if not i.decisao:
+            assert lt.aplicar_decisao(i, "PADRAO", "") is None
+            banco.registrar_decisao(con, "a3", i)
+    banco.registrar_conferencia(con, "a3", True)
+    con.execute("UPDATE cadastro SET criado_em = '2026-11-30 22:10:00' WHERE chave = 'a1'")
+    con.execute("UPDATE cadastro SET criado_em = '2026-11-30 22:20:00' WHERE chave = 'a2'")
+    con.execute("UPDATE cadastro SET criado_em = '2026-12-01 01:30:00' WHERE chave = 'a3'")
+    con.commit()
+    return con
+
+
+def test_REQ41_historico_mais_recente_primeiro_com_situacao_e_hora_de_brasilia(tmp_path):
+    h = banco.listar_analises(_historico(tmp_path))
+    assert [a["chave"] for a in h] == ["a3", "a2", "a1"]
+    a3, a1 = h[0], h[2]
+    assert a3["cliente"] == "Distribuidora Silva" and a3["origem"] == "EXEMPLO" and a3["produtos"] == 34
+    assert a3["data"] == "30/11/2026 22:30"                  # 01h30 UTC de 01/12 = 22h30 de 30/11 em Brasília
+    assert (a3["pela_regra"], a3["pelo_contador"], a3["pendentes"]) == (27, 7, 0)
+    assert a3["situacao"] == "PRONTA" and a1["situacao"] == "EM_REVISAO" and a1["pendentes"] == 7
+
+
+def test_REQ41_falta_conferir(tmp_path):
+    con = _historico(tmp_path)
+    banco.registrar_conferencia(con, "a3", False)
+    assert banco.listar_analises(con)[0]["situacao"] == "FALTA_CONFERIR"
+
+
+def test_REQ42_clientes_e_analises_de_um_cliente(tmp_path):
+    con = _historico(tmp_path)
+    clientes = banco.listar_clientes(con)
+    assert [c["apelido"] for c in clientes] == ["Distribuidora Silva", "Mercado Bom Preço"]   # última análise primeiro
+    silva = clientes[0]
+    assert (silva["analises"], silva["produtos"], silva["ultima"]) == (2, 34, "30/11/2026 22:30")
+    so_silva = banco.listar_analises(con, empresa_id=silva["id"])
+    assert [a["chave"] for a in so_silva] == ["a3", "a1"]
+
+
+def test_REQ43_analise_do_historico_reabre_com_decisoes(tmp_path):
+    con = _historico(tmp_path)
+    reaberta = banco.carregar_cadastro(con, banco.listar_analises(con)[0]["chave"])
+    assert lt.resumo(reaberta["itens"])["pendentes"] == 0 and reaberta["automaticos_conferidos"] is True
+
+
+def test_REQ41_banco_vazio(tmp_path):
+    con = banco.conectar(tmp_path / "c.db")
+    assert banco.listar_analises(con) == [] and banco.listar_clientes(con) == []
