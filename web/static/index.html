@@ -182,6 +182,9 @@ footer { margin-top: 36px; font-size: 0.84rem; color: var(--muted); display: gri
 
     <section class="panel stack" aria-labelledby="t-enviar">
       <h2 id="t-enviar">Enviar o cadastro de produtos</h2>
+      <label class="f" for="empresa">Cliente <small>apelido para achar o cadastro depois; não use CNPJ nem dados pessoais</small>
+        <input type="text" id="empresa" maxlength="80" placeholder="Ex.: Distribuidora Silva" autocomplete="off">
+      </label>
       <div class="drop" id="drop">
         <p><b>Arraste o arquivo para cá</b> ou escolha no computador.</p>
         <p class="note">O <b>arquivo SPED</b> do cliente (EFD ICMS/IPI ou Contribuições, o mesmo que o escritório já transmite), uma planilha CSV ou Excel com as colunas <span class="mono">código</span>, <span class="mono">descrição</span> e <span class="mono">NCM</span>, ou os XMLs das notas fiscais (pode selecionar vários).</p>
@@ -348,14 +351,15 @@ async function enviar(fd, botao, rotulo) {
 function enviarArquivos(files) {
   if (!files || !files.length) return;
   const fd = new FormData();
+  fd.append("empresa", $("empresa").value.trim());
   [...files].forEach((f) => fd.append("arquivos", f));
   enviar(fd, $("escolher"), "Analisando o cadastro… pode levar até 1 minuto");
 }
 
 $("escolher").onclick = () => $("arquivo").click();
 $("arquivo").onchange = (e) => { enviarArquivos(e.target.files); e.target.value = ""; };
-$("usar-exemplo").onclick = () => { const fd = new FormData(); fd.append("exemplo", "1"); enviar(fd, $("usar-exemplo"), "Analisando 34 produtos…"); };
-$("usar-sped").onclick = () => { const fd = new FormData(); fd.append("exemplo", "sped"); enviar(fd, $("usar-sped"), "Lendo o SPED…"); };
+$("usar-exemplo").onclick = () => { const fd = new FormData(); fd.append("exemplo", "1"); fd.append("empresa", $("empresa").value.trim()); enviar(fd, $("usar-exemplo"), "Analisando 34 produtos…"); };
+$("usar-sped").onclick = () => { const fd = new FormData(); fd.append("exemplo", "sped"); fd.append("empresa", $("empresa").value.trim()); enviar(fd, $("usar-sped"), "Lendo o SPED…"); };
 const drop = $("drop");
 ["dragenter", "dragover"].forEach((t) => drop.addEventListener(t, (e) => { e.preventDefault(); drop.classList.add("over"); }));
 ["dragleave", "drop"].forEach((t) => drop.addEventListener(t, (e) => { e.preventDefault(); drop.classList.remove("over"); }));
@@ -535,7 +539,7 @@ async function decidir(id, corpo) {
     render();
   } catch (x) {
     if (err) { err.textContent = x.message; err.hidden = false; }
-    if (/memória do servidor/.test(x.message)) { store("lote", null); }
+    if (/não foi encontrado/.test(x.message)) { store("lote", null); }
   }
 }
 

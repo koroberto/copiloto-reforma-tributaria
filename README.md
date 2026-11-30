@@ -77,6 +77,8 @@ uv run uvicorn web.api:app --port 8000   # http://localhost:8000
 
 Sem `GEMINI_API_KEY`, fica em modo demonstração (só o cadastro de exemplo tem resposta da IA). Os modelos ficam em `GEMINI_MODELS` (padrão: `gemini-flash-lite-latest,gemini-3.5-flash`, o segundo entra quando o primeiro falha). Para publicar com Docker: `docker compose -f web/compose.yml up -d --build`, com a chave num `.env` na raiz (fora do git).
 
+**Banco de dados:** SQLite, só com a biblioteca padrão. Esquema em `copiloto/schema.sql` e diagrama em `docs/modelo-de-dados.svg`, gerado do esquema por `python scripts/diagrama_banco.py`. Localmente fica em `dados/copiloto.db` (fora do git); no servidor, em `banco/` (volume do compose). Ao atualizar o servidor com rsync, use `--exclude banco --exclude 'dados/copiloto.db*'` para não apagar o banco do servidor nem levar o local.
+
 ## Estrutura
 
 ```

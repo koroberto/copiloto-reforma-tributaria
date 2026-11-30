@@ -1,11 +1,17 @@
 # No servidor: /opt/copiloto (cópia do repositório). Subir: docker compose -f web/compose.yml up -d --build
 # A chave do Gemini fica em /opt/copiloto/.env (GEMINI_API_KEY=...), fora do git.
+# O banco SQLite fica em /opt/copiloto/banco/ (criar com: mkdir -p banco && chown 10001 banco).
 services:
   copiloto:
     build: { context: .., dockerfile: web/Dockerfile }
     container_name: copiloto
     restart: unless-stopped
     env_file: ../.env
+    environment:
+      COPILOTO_DB: /app/banco/copiloto.db
+    volumes:
+      # banco fora do container: /opt/copiloto/banco (dono uid 10001). No rsync, use --exclude banco.
+      - ../banco:/app/banco
     mem_limit: 512m
     networks: [rede]
 networks:

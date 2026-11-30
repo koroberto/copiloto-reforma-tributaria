@@ -1,0 +1,109 @@
+"""Banco SQLite do Copiloto (REQ-34 a REQ-38). Esquema em copiloto/schema.sql; diagrama em docs/modelo-de-dados.svg.
+
+Só a biblioteca padrão (sqlite3): nada para instalar. Cada envio do cadastro fica gravado como chegou, com a
+sugestão da IA, a conferência da tabela oficial e a decisão do contador, e pode ser reaberto depois de reiniciar.
+"""
+
+from __future__ import annotations
+
+import json
+import sqlite3
+from pathlib import Path
+
+from copiloto import cenarios
+from copiloto import lote as lt
+from copiloto.enquadramento import Sugestao
+from copiloto.tabela_oficial import Conferencia, candidatos
+
+SCHEMA = Path(__file__).resolve().parent / "schema.sql"
+
+
+def conectar(caminho: str | Path) -> sqlite3.Connection:
+    """Abre (ou cria) o banco, aplica o esquema e grava os cenários de alíquota aprovados."""
+    Path(caminho).parent.mkdir(parents=True, exist_ok=True)
+    con = sqlite3.connect(caminho, check_same_thread=False)
+    con.execute("PRAGMA foreign_keys = ON")
+    con.executescript(SCHEMA.read_text(encoding="utf-8"))
+    with con:
+        for c in cenarios.carregar():
+            con.execute(
+                "INSERT INTO cenario_aliquota (id, ano, nome, cbs, ibs, indicativo, fonte) VALUES (?,?,?,?,?,?,?) "
+                "ON CONFLICT(id) DO UPDATE SET ano=excluded.ano, nome=excluded.nome, cbs=excluded.cbs, "
+                "ibs=excluded.ibs, indicativo=excluded.indicativo, fonte=excluded.fonte",
+                (c.id, c.ano, c.nome, str(c.cbs), str(c.ibs), int(c.indicativo), c.fonte))
+    return con
+
+
+def obter_empresa(con: sqlite3.Connection, apelido: str, regime: str = "LUCRO_PRESUMIDO") -> int:
+    apelido = apelido.strip() or "Cliente sem apelido"
+    with con:
+        con.execute("INSERT INTO empresa (apelido, regime) VALUES (?, ?) ON CONFLICT(apelido) DO NOTHING",
+                    (apelido, regime))
+    return con.execute("SELECT id FROM empresa WHERE apelido = ?", (apelido,)).fetchone()[0]
+
+
+def _codigo(item: lt.ItemLote) -> str:
+    return item.codigo.strip() or f"(sem código) {item.descricao.strip()}"[:200]
+
+
+def salvar_cadastro(con: sqlite3.Connection, empresa_id: int, chave: str, origem: str, nome_arquivo: str,
+                    ia: str, avisos: list[str], itens: list[lt.ItemLote]) -> int:
+    with con:
+        cur = con.execute("INSERT INTO cadastro (empresa_id, chave, origem, nome_arquivo, ia, avisos) "
+                          "VALUES (?,?,?,?,?,?)",
+                          (empresa_id, chave, origem, nome_arquivo, ia, json.dumps(avisos, ensure_ascii=False)))
+        cadastro_id = cur.lastrowid
+        for i in itens:
+            con.execute(
+                "INSERT INTO produto (empresa_id, codigo, descricao, ncm) VALUES (?,?,?,?) "
+                "ON CONFLICT(empresa_id, codigo) DO UPDATE SET descricao=excluded.descricao, ncm=excluded.ncm",
+                (empresa_id, _codigo(i), i.descricao, i.ncm or None))
+            produto_id = con.execute("SELECT id FROM produto WHERE empresa_id = ? AND codigo = ?",
+                                     (empresa_id, _codigo(i))).fetchone()[0]
+            s, c = i.sugestao, i.conferencia
+            con.execute(
+                "INSERT INTO enquadramento (cadastro_id, produto_id, ordem, codigo_informado, descricao_informada, "
+                "ncm_informado, erros_entrada, sugestao_ia, confianca_ia, justificativa_ia, alertas_ia, origem_ia, "
+                "tabela_situacao, tabela_mensagem, status, motivo, decisao, cclasstrib, decidido_por, observacao, "
+                "decidido_em) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?, CASE WHEN ? = '' THEN NULL "
+                "ELSE datetime('now') END)",
+                (cadastro_id, produto_id, i.id, i.codigo, i.descricao, i.ncm_informado,
+                 json.dumps(i.erros, ensure_ascii=False),
+                 s.enquadramento if s else None, s.confianca if s else None, s.justificativa if s else None,
+                 json.dumps(s.alertas if s else [], ensure_ascii=False), s.origem if s else None,
+                 c.situacao if c else None, c.mensagem if c else None,
+                 i.status, i.motivo, i.decisao, i.cclasstrib, i.decidido_por, i.observacao, i.decisao))
+    return cadastro_id
+
+
+def registrar_decisao(con: sqlite3.Connection, chave: str, item: lt.ItemLote) -> None:
+    with con:
+        con.execute(
+            "UPDATE enquadramento SET decisao = ?, cclasstrib = ?, decidido_por = ?, observacao = ?, "
+            "decidido_em = CASE WHEN ? = '' THEN NULL ELSE datetime('now') END "
+            "WHERE ordem = ? AND cadastro_id = (SELECT id FROM cadastro WHERE chave = ?)",
+            (item.decisao, item.cclasstrib, item.decidido_por, item.observacao, item.decisao, item.id, chave))
+
+
+def carregar_cadastro(con: sqlite3.Connection, chave: str) -> dict | None:
+    """Reabre um envio gravado. A verificação da entrada é refeita pelo mesmo código (é determinística)."""
+    cab = con.execute("SELECT id, nome_arquivo, ia, avisos FROM cadastro WHERE chave = ?", (chave,)).fetchone()
+    if cab is None:
+        return None
+    linhas = con.execute(
+        "SELECT ordem, codigo_informado, descricao_informada, ncm_informado, sugestao_ia, confianca_ia, "
+        "justificativa_ia, alertas_ia, origem_ia, tabela_situacao, tabela_mensagem, status, motivo, decisao, "
+        "cclasstrib, decidido_por, observacao FROM enquadramento WHERE cadastro_id = ? ORDER BY ordem",
+        (cab[0],)).fetchall()
+    itens = lt.preparar([{"codigo": l[1], "descricao": l[2], "ncm": l[3]} for l in linhas])
+    for item, l in zip(itens, linhas):
+        (item.id, _, _, _, sug, conf, just, alertas, origem, situacao, mensagem, status, motivo, decisao,
+         cclasstrib, decidido_por, observacao) = l
+        if sug:
+            item.sugestao = Sugestao(sug, conf or "", just or "", origem or "", json.loads(alertas or "[]"))
+        if situacao:
+            item.conferencia = Conferencia(situacao, mensagem or "", candidatos(item.ncm))
+        item.status, item.motivo = status, motivo or ""
+        item.decisao, item.cclasstrib, item.decidido_por = decisao or "", cclasstrib or "", decidido_por or ""
+        item.observacao = observacao or ""
+    return {"nome": cab[1], "ia": cab[2], "avisos": json.loads(cab[3]), "itens": itens}

@@ -56,6 +56,14 @@ Formato EARS, como na Aula 07 de Construção de Assistentes (EARS → BDD → T
 - **REQ-32** Quando o produto tem enquadramento decidido, o sistema deve aplicar a alíquota de CBS e de IBS do cenário conforme o enquadramento: alíquota zero → 0; redução de 60% → 40% da alíquota; alíquota cheia → alíquota do cenário.
 - **REQ-33** Se o enquadramento for regime específico, estiver em revisão ou ainda não tiver sido decidido, o sistema não deve calcular a alíquota e deve dizer o motivo.
 
+## Banco de dados (SQLite, `copiloto/schema.sql`, modelo em `docs/modelo-de-dados.svg`)
+
+- **REQ-34** Quando o contador envia um cadastro, o sistema deve gravar no banco a empresa (por apelido, sem CNPJ), o envio, os produtos e o enquadramento de cada item, com a sugestão da IA, a conferência da tabela oficial e a situação (automático ou fila).
+- **REQ-35** Quando o contador decide, altera ou desfaz o enquadramento de um item, o sistema deve gravar a decisão, o cClassTrib, quem decidiu, a observação e a data.
+- **REQ-36** Enquanto o servidor estiver de pé ou depois de reiniciado, o sistema deve conseguir abrir de novo um envio gravado, com as decisões, e gerar a mesma planilha.
+- **REQ-37** Se o mesmo código de produto voltar num envio novo da mesma empresa, o sistema deve atualizar o produto, sem duplicar, e manter o histórico de cada envio.
+- **REQ-38** O sistema deve gravar os cenários de alíquota aprovados no banco, iguais ao arquivo de dados, sem duplicar quando o banco for aberto de novo.
+
 ## Requisito → teste
 
 | Requisito | Testes (pytest) |
@@ -78,6 +86,7 @@ Formato EARS, como na Aula 07 de Construção de Assistentes (EARS → BDD → T
 | REQ-22 a REQ-25 | `test_lote.py::test_REQ22_*` a `test_REQ25_*` |
 | REQ-26 a REQ-30 | `test_precos.py::test_REQ26_*` a `test_REQ30_*` |
 | REQ-31 a REQ-33 | `test_cenarios.py::test_REQ31_*` a `test_REQ33_*` |
+| REQ-34 a REQ-38 | `test_banco.py::test_REQ34_*` a `test_REQ38_*` |
 | REQ-18 | `test_lote.py::test_REQ18_*` (contagem de pendentes; o botão desabilitado foi conferido na tela) |
 
 ## Teste de mutação

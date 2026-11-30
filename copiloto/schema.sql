@@ -1,0 +1,142 @@
+-- Banco do Copiloto da Reforma Tributária (SQLite). Modelo de dados v2, 30/11/2026.
+-- O diagrama docs/modelo-de-dados.svg é gerado a partir deste arquivo (scripts/diagrama_banco.py).
+--
+-- Privacidade (decisão da Aula 2, mantida): não guardamos CNPJ, CPF, nome nem endereço de cliente ou destinatário.
+-- A empresa é identificada por um apelido que o escritório escolhe. Da nota fica só o que o cálculo usa.
+--
+-- Datas em UTC (datetime('now') do SQLite): na tela, converter para o horário de Brasília (UTC−3).
+--
+-- Em uso desde 30/11: empresa, cadastro, produto, enquadramento, cenario_aliquota.
+-- Previstas (roadmap): nota_fiscal, item_nota (conferência mensal e custo/preço), simulacao, resultado_produto.
+
+PRAGMA foreign_keys = ON;
+
+-- Cliente do escritório de contabilidade.
+CREATE TABLE IF NOT EXISTS empresa (
+    id          INTEGER PRIMARY KEY,
+    apelido     TEXT NOT NULL UNIQUE,          -- ex.: "Distribuidora fictícia"; nunca o CNPJ
+    regime      TEXT NOT NULL DEFAULT 'LUCRO_PRESUMIDO' CHECK (regime IN ('LUCRO_PRESUMIDO', 'LUCRO_REAL', 'SIMPLES')),
+    uf          TEXT,
+    criada_em   TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
+-- Cada envio do cadastro (planilha, SPED ou XMLs) e o modo da IA usado.
+CREATE TABLE IF NOT EXISTS cadastro (
+    id            INTEGER PRIMARY KEY,
+    empresa_id    INTEGER NOT NULL REFERENCES empresa(id),
+    chave         TEXT NOT NULL UNIQUE,         -- identificador usado na API (uuid)
+    origem        TEXT NOT NULL CHECK (origem IN ('PLANILHA', 'SPED', 'XML', 'EXEMPLO')),
+    nome_arquivo  TEXT,
+    ia            TEXT NOT NULL CHECK (ia IN ('gemini', 'gravada')),
+    avisos        TEXT NOT NULL DEFAULT '[]',   -- JSON: avisos da leitura e da IA
+    criado_em     TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
+-- Produto do cliente. O código é o do ERP do cliente.
+CREATE TABLE IF NOT EXISTS produto (
+    id          INTEGER PRIMARY KEY,
+    empresa_id  INTEGER NOT NULL REFERENCES empresa(id),
+    codigo      TEXT NOT NULL,
+    descricao   TEXT NOT NULL,
+    ncm         TEXT,                           -- 8 dígitos depois da verificação
+    gtin        TEXT,                           -- código de barras (liga compra e venda)
+    unidade     TEXT,
+    UNIQUE (empresa_id, codigo)
+);
+
+-- Sugestão da IA, conferência com a tabela oficial e decisão final de cada produto em cada envio.
+CREATE TABLE IF NOT EXISTS enquadramento (
+    id                  INTEGER PRIMARY KEY,
+    cadastro_id         INTEGER NOT NULL REFERENCES cadastro(id),
+    produto_id          INTEGER NOT NULL REFERENCES produto(id),
+    ordem               INTEGER NOT NULL,       -- nº do item no envio
+    codigo_informado    TEXT NOT NULL DEFAULT '',   -- como veio no envio (o produto guarda a versão mais recente)
+    descricao_informada TEXT NOT NULL DEFAULT '',
+    ncm_informado       TEXT NOT NULL DEFAULT '',
+    erros_entrada       TEXT NOT NULL DEFAULT '[]',
+    sugestao_ia         TEXT,                   -- ALIQUOTA_ZERO, REDUCAO_60, PADRAO, REGIME_ESPECIFICO, REVISAO_HUMANA
+    confianca_ia        TEXT,
+    justificativa_ia    TEXT,
+    alertas_ia          TEXT NOT NULL DEFAULT '[]',
+    origem_ia           TEXT,                   -- INTEGRADA ou SIMULADA
+    tabela_situacao     TEXT,                   -- CONFERE, DIVERGE, ATENCAO, INFORMATIVO, NAO_CONFERIDO
+    tabela_mensagem     TEXT,
+    status              TEXT NOT NULL CHECK (status IN ('AUTOMATICO', 'REVISAR')),
+    motivo              TEXT,
+    decisao             TEXT,                   -- vazia enquanto o item está na fila
+    cclasstrib          TEXT,
+    decidido_por        TEXT,                   -- automático ou contador
+    observacao          TEXT,
+    decidido_em         TEXT,
+    UNIQUE (cadastro_id, ordem)
+);
+
+-- Cenários de alíquota aprovados (docs/cenarios-aliquotas.md), carregados de dados/cenarios-aliquotas.json.
+CREATE TABLE IF NOT EXISTS cenario_aliquota (
+    id          TEXT PRIMARY KEY,               -- ex.: 2027-base
+    ano         INTEGER NOT NULL,
+    nome        TEXT NOT NULL,
+    cbs         TEXT NOT NULL,                  -- % em texto (Decimal sem perda)
+    ibs         TEXT NOT NULL,
+    indicativo  INTEGER NOT NULL CHECK (indicativo IN (0, 1)),
+    fonte       TEXT NOT NULL
+);
+
+-- Previstas -------------------------------------------------------------------------------------------------
+
+-- Nota fiscal de entrada ou saída da empresa (sem CNPJ, nome ou endereço de terceiros).
+CREATE TABLE IF NOT EXISTS nota_fiscal (
+    id            INTEGER PRIMARY KEY,
+    empresa_id    INTEGER NOT NULL REFERENCES empresa(id),
+    chave         TEXT NOT NULL UNIQUE,         -- chave de acesso de 44 dígitos
+    direcao       TEXT NOT NULL CHECK (direcao IN ('ENTRADA', 'SAIDA')),
+    data_emissao  TEXT,
+    uf_origem     TEXT,
+    uf_destino    TEXT
+);
+
+-- Item da nota. cclasstrib_emitido é o que saiu na nota: a conferência mensal compara com o enquadramento aprovado.
+CREATE TABLE IF NOT EXISTS item_nota (
+    id                  INTEGER PRIMARY KEY,
+    nota_id             INTEGER NOT NULL REFERENCES nota_fiscal(id),
+    produto_id          INTEGER REFERENCES produto(id),   -- vazio quando a compra não foi ligada a um produto
+    numero              INTEGER NOT NULL,
+    codigo              TEXT,
+    descricao           TEXT,
+    ncm                 TEXT,
+    cfop                TEXT,
+    gtin                TEXT,
+    unidade             TEXT,
+    quantidade          TEXT,
+    valor               TEXT,
+    icms                TEXT,
+    ipi                 TEXT,
+    pis                 TEXT,
+    cofins              TEXT,
+    cclasstrib_emitido  TEXT,
+    UNIQUE (nota_id, numero)
+);
+
+-- Rodada do relatório de margem num cenário.
+CREATE TABLE IF NOT EXISTS simulacao (
+    id          INTEGER PRIMARY KEY,
+    empresa_id  INTEGER NOT NULL REFERENCES empresa(id),
+    cenario_id  TEXT NOT NULL REFERENCES cenario_aliquota(id),
+    criada_em   TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
+-- Resultado por produto: hoje × cenário, e o preço para manter a margem.
+CREATE TABLE IF NOT EXISTS resultado_produto (
+    id                INTEGER PRIMARY KEY,
+    simulacao_id      INTEGER NOT NULL REFERENCES simulacao(id),
+    produto_id        INTEGER NOT NULL REFERENCES produto(id),
+    preco_medio       TEXT,
+    custo_medio       TEXT,
+    carga_atual_pct   TEXT,
+    carga_nova_pct    TEXT,
+    margem_atual_pct  TEXT,
+    margem_nova_pct   TEXT,
+    preco_sugerido    TEXT,
+    motivo            TEXT,
+    UNIQUE (simulacao_id, produto_id)
+);

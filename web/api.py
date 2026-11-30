@@ -10,6 +10,7 @@ Rodar:  .venv/bin/uvicorn web.api:app --port 8000   (a página fica em http://lo
 
 from __future__ import annotations
 
+import logging
 import os
 import time
 import uuid
@@ -21,6 +22,7 @@ from starlette.responses import FileResponse, JSONResponse, Response
 from starlette.routing import Mount, Route
 from starlette.staticfiles import StaticFiles
 
+from copiloto import banco
 from copiloto import lote as lt
 from copiloto.enquadramento import ROTULOS, IAIndisponivel, chamar_gemini, formatar_ncm
 
@@ -29,7 +31,36 @@ MAX_ITENS = int(os.environ.get("COPILOTO_MAX_ITENS", "300"))   # teto por envio 
 MAX_BYTES = 5 * 1024 * 1024
 MAX_BYTES_SPED = 60 * 1024 * 1024                              # a EFD inteira vem junto do 0200
 MAX_LOTES = 200                                                # lotes guardados em memória
-LOTES: dict[str, dict] = {}
+LOTES: dict[str, dict] = {}                                    # cache em memória; o banco guarda tudo
+BANCO = Path(os.environ.get("COPILOTO_DB", PASTA.parent / "dados" / "copiloto.db"))
+log = logging.getLogger("copiloto")
+_con = None
+
+
+def con_banco():
+    """Conexão única com o banco (aberta na primeira vez). Se o banco falhar, o app segue só em memória."""
+    global _con
+    if _con is None:
+        _con = banco.conectar(BANCO)
+    return _con
+
+
+def no_banco(acao, *args):
+    try:
+        return acao(con_banco(), *args)
+    except Exception:  # noqa: BLE001 - falha do banco não pode derrubar o fluxo do contador
+        log.exception("Falha ao usar o banco (%s); seguindo em memória", getattr(acao, "__name__", acao))
+        return None
+
+
+def obter_lote(lid: str) -> dict | None:
+    """Envio da memória; se não estiver (ex.: depois de reiniciar), reabre do banco."""
+    if lid not in LOTES:
+        gravado = no_banco(banco.carregar_cadastro, lid)
+        if not gravado:
+            return None
+        LOTES[lid] = {**gravado, "falhas": [], "criado": time.time()}
+    return LOTES[lid]
 
 
 # Modelos em ordem de preferência. Em 30/11/2026 o gemini-2.5-flash (padrão do núcleo) já não era liberado
@@ -89,11 +120,14 @@ def erro(msg: str, status: int = 400) -> JSONResponse:
     return JSONResponse({"erro": msg}, status_code=status)
 
 
-def guardar(itens, nome: str, ia: str, avisos: list[str], falhas: list[str]) -> str:
+def guardar(itens, nome: str, ia: str, avisos: list[str], falhas: list[str], empresa: str = "",
+            origem: str = "PLANILHA") -> str:
     if len(LOTES) >= MAX_LOTES:   # descarta o mais antigo
         LOTES.pop(min(LOTES, key=lambda k: LOTES[k]["criado"]))
     lid = uuid.uuid4().hex
     LOTES[lid] = {"itens": itens, "nome": nome, "ia": ia, "avisos": avisos, "falhas": falhas, "criado": time.time()}
+    no_banco(lambda con: banco.salvar_cadastro(con, banco.obter_empresa(con, empresa), lid, origem, nome, ia,
+                                               avisos + [f"Arquivo ignorado: {f}" for f in falhas], itens))
     return lid
 
 
@@ -109,14 +143,18 @@ async def criar_lote(request: Request) -> JSONResponse:
     falhas: list[str] = []
     leitura: list[str] = []      # avisos da leitura (ex.: itens do SPED que a empresa não vende)
     exemplo = form.get("exemplo")
+    empresa = str(form.get("empresa") or "").strip()[:80]
+    origem = "EXEMPLO"
     if exemplo == "sped":
         nome = "SPED da distribuidora fictícia (exemplo)"
         linhas, leitura = lt.ler_sped(lt.SPED_EXEMPLO.read_bytes())
         modo = "SIMULADA"
+        empresa = empresa or "Distribuidora fictícia (exemplo)"
     elif exemplo:
         nome = "Distribuidora fictícia (exemplo)"
         linhas = lt.ler_planilha(lt.CADASTRO_EXEMPLO.read_bytes(), lt.CADASTRO_EXEMPLO.name)
         modo = "SIMULADA"
+        empresa = empresa or "Distribuidora fictícia (exemplo)"
     else:
         arquivos = [a for a in form.getlist("arquivos") if hasattr(a, "read")]
         if not arquivos:
@@ -135,14 +173,17 @@ async def criar_lote(request: Request) -> JSONResponse:
             return erro("Envie só o cadastro (planilha ou SPED) ou só os XMLs das notas, não os dois juntos.")
         try:
             if xmls:
+                origem = "XML"
                 linhas, falhas = lt.ler_xmls(xmls)
             else:
                 if len(outros) > 1:
                     return erro("Envie um arquivo de cadastro por vez.")
                 nome_arq, dados = outros[0]
                 if lt.eh_sped(dados):
+                    origem = "SPED"
                     linhas, leitura = lt.ler_sped(dados)
                 else:
+                    origem = "PLANILHA"
                     linhas = lt.ler_planilha(dados, nome_arq)
         except ValueError as e:
             return erro(str(e))
@@ -155,21 +196,21 @@ async def criar_lote(request: Request) -> JSONResponse:
         modo = "INTEGRADA" if tem_ia() else "SIMULADA"
     itens = lt.preparar(linhas)
     avisos = leitura + lt.classificar_lote(itens, modo, chamar=chamar_com_reserva)
-    lid = guardar(itens, nome, "gemini" if modo == "INTEGRADA" else "gravada", avisos, falhas)
+    lid = guardar(itens, nome, "gemini" if modo == "INTEGRADA" else "gravada", avisos, falhas, empresa, origem)
     return JSONResponse(lote_json(lid))
 
 
 async def ver_lote(request: Request) -> JSONResponse:
     lid = request.path_params["lid"]
-    if lid not in LOTES:
-        return erro("Este cadastro não está mais na memória do servidor. Envie de novo.", 404)
+    if obter_lote(lid) is None:
+        return erro("Este cadastro não foi encontrado. Envie de novo.", 404)
     return JSONResponse(lote_json(lid))
 
 
 async def decidir_item(request: Request) -> JSONResponse:
     lid, n = request.path_params["lid"], request.path_params["n"]
-    if lid not in LOTES:
-        return erro("Este cadastro não está mais na memória do servidor. Envie de novo.", 404)
+    if obter_lote(lid) is None:
+        return erro("Este cadastro não foi encontrado. Envie de novo.", 404)
     por_id = {i.id: i for i in LOTES[lid]["itens"]}
     if n not in por_id:
         return erro("Produto não encontrado neste cadastro.", 404)
@@ -180,6 +221,7 @@ async def decidir_item(request: Request) -> JSONResponse:
         msg = None
     else:
         msg = lt.aplicar_decisao(item, corpo.get("decisao", ""), corpo.get("cclasstrib", ""), corpo.get("observacao"))
+    no_banco(banco.registrar_decisao, lid, item)
     dados = lote_json(lid)
     if msg:
         dados["erro_item"] = {"id": n, "mensagem": msg}
@@ -188,8 +230,8 @@ async def decidir_item(request: Request) -> JSONResponse:
 
 async def baixar(request: Request) -> Response:
     lid = request.path_params["lid"]
-    if lid not in LOTES:
-        return erro("Este cadastro não está mais na memória do servidor. Envie de novo.", 404)
+    if obter_lote(lid) is None:
+        return erro("Este cadastro não foi encontrado. Envie de novo.", 404)
     itens = LOTES[lid]["itens"]
     if any(not i.decisao for i in itens):
         return erro("Ainda há produtos sem decisão. Revise todos para baixar a planilha.", 409)

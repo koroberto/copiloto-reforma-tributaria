@@ -1,0 +1,7 @@
+# nunca levar o banco local nem segredos para a imagem
+dados/copiloto.db*
+banco/
+.env
+.venv/
+mutants/
+.git/
