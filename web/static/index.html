@@ -1,0 +1,572 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Copiloto da Reforma Tributária</title>
+<meta name="robots" content="noindex, nofollow">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans+Condensed:wght@500;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<style>
+/* Layout: coluna única de ~760px, percurso em 3 passos (enviar → revisar → baixar), barra de ação fixa no rodapé na revisão. */
+:root {
+  --bg: #f3f5f7; --surface: #ffffff; --ink: #15212c; --muted: #5a6977; --line: #d8dfe5;
+  --accent: #0b5d73; --accent-ink: #ffffff; --accent-soft: #e3f0f3;
+  --ok: #1d7448; --ok-soft: #e4f3ea; --warn: #9a5b00; --warn-soft: #fdf1dc; --danger: #b3261e; --danger-soft: #fbe9e7;
+  --f-display: "IBM Plex Sans Condensed", "Arial Narrow", system-ui, sans-serif;
+  --f-body: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --f-mono: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
+  --r: 10px; color-scheme: light;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #0e151b; --surface: #16212a; --ink: #e6edf2; --muted: #93a3b1; --line: #2a3844;
+  --accent: #56b6d0; --accent-ink: #062530; --accent-soft: #12303a;
+  --ok: #5cc48f; --ok-soft: #132a1f; --warn: #f0b252; --warn-soft: #2d2313; --danger: #f2877e; --danger-soft: #331a18;
+  color-scheme: dark; } }
+:root[data-theme="dark"] {
+  --bg: #0e151b; --surface: #16212a; --ink: #e6edf2; --muted: #93a3b1; --line: #2a3844;
+  --accent: #56b6d0; --accent-ink: #062530; --accent-soft: #12303a;
+  --ok: #5cc48f; --ok-soft: #132a1f; --warn: #f0b252; --warn-soft: #2d2313; --danger: #f2877e; --danger-soft: #331a18;
+  color-scheme: dark; }
+
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html, body { margin: 0; }
+body { background: var(--bg); color: var(--ink); font: 400 15px/1.55 var(--f-body); -webkit-font-smoothing: antialiased; }
+.wrap { max-width: 780px; margin: 0 auto; padding-block: 0 120px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+h1, h2, h3 { font-family: var(--f-display); font-weight: 600; text-wrap: balance; margin: 0; line-height: 1.15; }
+h1 { font-size: clamp(1.7rem, 4.4vw, 2.35rem); letter-spacing: -0.01em; }
+h2 { font-size: 1.3rem; }
+h3 { font-size: 1.05rem; }
+p { margin: 0; }
+.muted { color: var(--muted); }
+.mono { font-family: var(--f-mono); font-size: 0.92em; font-variant-numeric: tabular-nums; }
+a { color: var(--accent); }
+button, input, select, textarea { font: inherit; color: inherit; }
+:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; border-radius: 6px; }
+
+/* topo */
+.top { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding-block: 18px; flex-wrap: wrap; }
+.brand { display: flex; align-items: center; gap: 10px; text-decoration: none; color: var(--ink); }
+.brand-mark { width: 34px; height: 34px; border-radius: 8px; background: var(--accent); color: var(--accent-ink);
+  display: grid; place-items: center; font: 600 13px/1 var(--f-mono); letter-spacing: -0.02em; }
+.brand b { font-family: var(--f-display); font-size: 1.1rem; font-weight: 600; display: block; line-height: 1.1; }
+.brand small { color: var(--muted); font-size: 0.8rem; }
+.ia-chip { font-size: 0.8rem; padding: 4px 10px; border-radius: 99px; border: 1px solid var(--line); color: var(--muted); background: var(--surface); }
+.ia-chip i { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--muted); margin-right: 6px; vertical-align: 1px; }
+.ia-chip.on i { background: var(--ok); }
+
+/* passos */
+.steps { list-style: none; padding: 0; margin: 22px 0 26px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; counter-reset: s; }
+.steps li { counter-increment: s; padding: 10px 12px 11px; border-top: 3px solid var(--line); color: var(--muted); font-size: 0.86rem; line-height: 1.35; }
+.steps li::before { content: counter(s); font: 600 0.78rem/1 var(--f-mono); display: block; margin-bottom: 5px; }
+.steps li b { display: block; color: var(--ink); font-weight: 600; font-size: 0.92rem; }
+.steps li.now { border-color: var(--accent); }
+.steps li.now::before { color: var(--accent); }
+.steps li.done { border-color: var(--ok); }
+.steps li.done::before { content: "✓"; color: var(--ok); }
+
+.lead { margin-top: 12px; font-size: 1.04rem; max-width: 62ch; color: var(--muted); }
+.lead strong { color: var(--ink); font-weight: 600; }
+
+/* blocos */
+.panel { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); padding: 22px; }
+.stack { display: grid; gap: 16px; }
+.drop { border: 2px dashed var(--line); border-radius: var(--r); padding: 28px 18px; text-align: center; display: grid; gap: 10px; justify-items: center; transition: border-color .15s, background .15s; }
+.drop.over { border-color: var(--accent); background: var(--accent-soft); }
+.drop p { max-width: 46ch; }
+.or { display: flex; align-items: center; gap: 12px; color: var(--muted); font-size: 0.85rem; }
+.or::before, .or::after { content: ""; flex: 1; height: 1px; background: var(--line); }
+.example { display: flex; gap: 14px; align-items: center; justify-content: space-between; flex-wrap: wrap; }
+.example > div { min-width: 0; }
+
+.btn { border: 1px solid var(--line); background: var(--surface); padding: 9px 16px; border-radius: 8px; cursor: pointer; font-weight: 500; line-height: 1.3; }
+.btn:hover { border-color: var(--accent); }
+.btn.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+.btn.primary:hover { filter: brightness(1.08); }
+.btn.ok { background: var(--ok); border-color: var(--ok); color: var(--surface); }
+.btn.small { padding: 5px 11px; font-size: 0.88rem; }
+.btn.link { border: 0; background: none; color: var(--accent); padding: 4px 2px; text-decoration: underline; text-underline-offset: 3px; }
+.btn:disabled { opacity: .5; cursor: not-allowed; filter: none; }
+.spin { display: inline-block; width: 14px; height: 14px; border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%; animation: r .8s linear infinite; vertical-align: -2px; margin-right: 8px; }
+@keyframes r { to { transform: rotate(360deg); } }
+
+label.f { display: grid; gap: 5px; font-weight: 500; font-size: 0.92rem; }
+label.f small { font-weight: 400; color: var(--muted); }
+input[type=text], select, textarea { width: 100%; border: 1px solid var(--line); background: var(--bg); border-radius: 8px; padding: 9px 11px; }
+input[type=text]:focus, select:focus, textarea:focus { border-color: var(--accent); outline: none; box-shadow: 0 0 0 3px var(--accent-soft); }
+.field-err { color: var(--danger); font-size: 0.86rem; }
+.row2 { display: grid; grid-template-columns: 1fr 180px; gap: 12px; align-items: start; }
+.msg { padding: 10px 14px; border-radius: 8px; font-size: 0.92rem; }
+.msg.err { background: var(--danger-soft); color: var(--danger); }
+.msg.warn { background: var(--warn-soft); color: var(--warn); }
+.note { font-size: 0.84rem; color: var(--muted); }
+
+/* resultado de um produto e cartões da fila */
+.pill { display: inline-block; padding: 2px 10px; border-radius: 99px; font-size: 0.84rem; font-weight: 600; background: var(--accent-soft); color: var(--accent); white-space: nowrap; }
+.pill.zero { background: var(--ok-soft); color: var(--ok); }
+.pill.r60 { background: var(--accent-soft); color: var(--accent); }
+.pill.padrao { background: var(--bg); color: var(--ink); border: 1px solid var(--line); }
+.pill.rev, .pill.esp { background: var(--warn-soft); color: var(--warn); }
+.kv { display: grid; grid-template-columns: max-content 1fr; gap: 6px 14px; font-size: 0.93rem; }
+.kv dt { color: var(--muted); }
+.kv dd { margin: 0; min-width: 0; }
+
+.summary { display: grid; gap: 12px; }
+.bar { display: flex; height: 10px; border-radius: 99px; overflow: hidden; background: var(--line); }
+.bar span { display: block; height: 100%; transition: width .3s; }
+.bar .a { background: var(--ok); } .bar .c { background: var(--accent); } .bar .p { background: var(--warn); }
+.legend { display: flex; gap: 16px; flex-wrap: wrap; font-size: 0.88rem; color: var(--muted); }
+.legend b { color: var(--ink); font-variant-numeric: tabular-nums; }
+.legend i { display: inline-block; width: 9px; height: 9px; border-radius: 2px; margin-right: 6px; }
+
+.card { background: var(--surface); border: 1px solid var(--line); border-left: 4px solid var(--warn); border-radius: var(--r); padding: 16px 18px; display: grid; gap: 10px; }
+.card.decided { border-left-color: var(--ok); }
+.card-head { display: flex; justify-content: space-between; gap: 12px; align-items: baseline; flex-wrap: wrap; }
+.card-head h3 { min-width: 0; overflow-wrap: anywhere; }
+.why { font-size: 0.93rem; }
+.why b { font-weight: 600; }
+.actions { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.editor { display: grid; gap: 10px; padding: 12px; border-radius: 8px; background: var(--bg); }
+.editor .row2 { grid-template-columns: 1fr 1fr; }
+.decided-line { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; font-size: 0.93rem; }
+
+details.auto { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); }
+details.auto summary { padding: 14px 18px; cursor: pointer; font-weight: 600; }
+.tbl-wrap { overflow-x: auto; border-top: 1px solid var(--line); }
+table { border-collapse: collapse; width: 100%; font-size: 0.88rem; }
+th, td { text-align: left; padding: 8px 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { font-weight: 600; color: var(--muted); font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.05em; }
+td.ed { padding: 0 12px 12px; }
+
+.dock { position: fixed; left: 0; right: 0; bottom: 0; background: var(--surface); border-top: 1px solid var(--line);
+  padding-bottom: calc(12px + env(safe-area-inset-bottom, 0px)); padding-top: 12px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+.dock-in { max-width: 780px; margin: 0 auto; display: flex; gap: 12px; align-items: center; justify-content: space-between; flex-wrap: wrap; }
+.dock-in p { min-width: 0; }
+
+footer { margin-top: 36px; font-size: 0.84rem; color: var(--muted); display: grid; gap: 6px; }
+
+@media (max-width: 560px) {
+  .row2, .editor .row2 { grid-template-columns: 1fr; }
+  .steps li { font-size: 0.8rem; padding-inline: 6px; }
+  .panel { padding: 16px; }
+}
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation-duration: 0s !important; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <a class="brand" href="./" id="home-link">
+      <span class="brand-mark" aria-hidden="true">IBS</span>
+      <span><b>Copiloto da Reforma Tributária</b><small>Enquadramento de produtos no IBS e na CBS</small></span>
+    </a>
+    <span class="ia-chip" id="ia-chip"><i></i>Carregando…</span>
+  </header>
+
+  <ol class="steps" id="steps">
+    <li data-s="1"><b>Enviar o cadastro</b>Planilha do ERP ou XMLs das notas</li>
+    <li data-s="2"><b>Revisar o que ficou em dúvida</b>O resto é confirmado sozinho</li>
+    <li data-s="3"><b>Baixar a planilha</b>Com o cClassTrib de cada produto</li>
+  </ol>
+
+  <!-- ===================== passo 1 ===================== -->
+  <main id="v-inicio" class="stack">
+    <div>
+      <h1>Deixe o cadastro do seu cliente pronto para emitir nota com IBS e CBS</h1>
+      <p class="lead">Envie a lista de produtos. A <strong>tabela oficial da Receita</strong> e a <strong>IA</strong> sugerem o enquadramento e o código cClassTrib de cada item. Quando as duas concordam, o produto é confirmado sozinho. <strong>Você revisa só o resto</strong> e baixa a planilha para importar no ERP.</p>
+    </div>
+
+    <section class="panel stack" aria-labelledby="t-enviar">
+      <h2 id="t-enviar">Enviar o cadastro de produtos</h2>
+      <div class="drop" id="drop">
+        <p><b>Arraste o arquivo para cá</b> ou escolha no computador.</p>
+        <p class="note">Planilha CSV ou Excel com as colunas <span class="mono">código</span>, <span class="mono">descrição</span> e <span class="mono">NCM</span>, ou os XMLs das notas fiscais (pode selecionar vários).</p>
+        <input type="file" id="arquivo" accept=".csv,.xlsx,.xml,text/csv,text/xml,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" multiple hidden>
+        <button class="btn primary" id="escolher" type="button">Escolher arquivo</button>
+        <a href="api/modelo.csv" class="note">Baixar uma planilha modelo</a>
+      </div>
+      <div id="envio-msg" hidden></div>
+      <div class="or">ou</div>
+      <div class="example">
+        <div>
+          <b>Testar com um cadastro de exemplo</b>
+          <p class="note">34 produtos de uma distribuidora fictícia: arroz, margarina, sabonete, fralda, shampoo…</p>
+        </div>
+        <button class="btn" id="usar-exemplo" type="button">Usar o exemplo</button>
+      </div>
+    </section>
+
+    <section class="panel stack" aria-labelledby="t-um">
+      <div>
+        <h2 id="t-um">Consultar um produto</h2>
+        <p class="note">Para tirar uma dúvida rápida, sem enviar o cadastro inteiro.</p>
+      </div>
+      <form id="form-um" class="stack" novalidate>
+        <div class="row2">
+          <label class="f" for="desc">Descrição do produto <small>obrigatório</small>
+            <input type="text" id="desc" placeholder="Ex.: Arroz branco tipo 1, pacote 5 kg" autocomplete="off">
+          </label>
+          <label class="f" for="ncm">NCM <small>8 dígitos</small>
+            <input type="text" id="ncm" placeholder="Ex.: 1006.30.21" inputmode="numeric" autocomplete="off">
+          </label>
+        </div>
+        <div id="um-err" class="field-err" hidden></div>
+        <div><button class="btn primary" id="btn-um" type="submit">Consultar enquadramento</button></div>
+      </form>
+      <div id="um-res" hidden></div>
+    </section>
+
+    <footer>
+      <p><b>A IA sugere, a tabela oficial confere e o contador decide.</b> Nenhum enquadramento duvidoso é aprovado sem você.</p>
+      <p>Versão acadêmica do Grupo 4 (Sistemas Inteligentes II, Pós em IA do Senac). Use dados fictícios ou anonimizados. Tabela da Receita extraída da calculadora oficial de código aberto, sem efeito normativo.</p>
+    </footer>
+  </main>
+
+  <!-- ===================== passo 2 e 3 ===================== -->
+  <main id="v-revisao" class="stack" hidden>
+    <section class="summary">
+      <p class="muted" id="r-nome"></p>
+      <h1 id="r-titulo"></h1>
+      <div class="bar" aria-hidden="true"><span class="a" id="b-a"></span><span class="c" id="b-c"></span><span class="p" id="b-p"></span></div>
+      <div class="legend" id="legend"></div>
+      <div id="r-avisos"></div>
+    </section>
+
+    <section class="stack" id="fila-sec" aria-labelledby="t-fila">
+      <div>
+        <h2 id="t-fila">Para revisar</h2>
+        <p class="note">Cada produto mostra a sugestão da IA e por que ela não foi confirmada. Aceite ou escolha outro enquadramento.</p>
+      </div>
+      <div class="stack" id="fila"></div>
+    </section>
+
+    <details class="auto" id="auto-sec">
+      <summary id="auto-titulo"></summary>
+      <p class="note" style="padding: 0 18px 12px">A tabela oficial e a IA concordaram, com confiança alta e um único código possível. Pode conferir e alterar qualquer um.</p>
+      <div class="tbl-wrap"><table>
+        <thead><tr><th>Produto</th><th>NCM</th><th>Enquadramento</th><th>cClassTrib</th><th></th></tr></thead>
+        <tbody id="auto-body"></tbody>
+      </table></div>
+    </details>
+
+    <footer>
+      <p><button class="btn link" id="recomecar" type="button">Enviar outro cadastro</button></p>
+    </footer>
+  </main>
+</div>
+
+<div class="dock" id="dock" hidden>
+  <div class="dock-in">
+    <p id="dock-txt"></p>
+    <button class="btn primary" id="baixar" type="button">Baixar planilha para o ERP</button>
+  </div>
+</div>
+
+<script>
+"use strict";
+const ROT = { ALIQUOTA_ZERO: "Alíquota zero", REDUCAO_60: "Redução de 60%", PADRAO: "Alíquota cheia",
+  REGIME_ESPECIFICO: "Regime específico", REVISAO_HUMANA: "Incerto" };
+const DICA = { ALIQUOTA_ZERO: "Cesta básica (Anexo I), hortícolas, frutas e ovos (Anexo XV), absorventes",
+  REDUCAO_60: "Alimentos do Anexo VII, os 7 itens de higiene do Anexo VIII, medicamentos",
+  PADRAO: "Sem redução. cClassTrib 000001", REGIME_ESPECIFICO: "Combustíveis e outros bens com regime próprio" };
+const CLS = { ALIQUOTA_ZERO: "zero", REDUCAO_60: "r60", PADRAO: "padrao", REGIME_ESPECIFICO: "esp", REVISAO_HUMANA: "rev" };
+const TABELA = { CONFERE: "A tabela oficial confirma", DIVERGE: "A tabela oficial discorda", ATENCAO: "A tabela oficial pede atenção",
+  INFORMATIVO: "Informação da tabela oficial", NAO_CONFERIDO: "Sem conferência na tabela oficial" };
+const CONF = { alta: "confiança alta", media: "confiança média", baixa: "confiança baixa" };
+
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const pill = (cat) => `<span class="pill ${CLS[cat] || ""}">${esc(ROT[cat] || cat)}</span>`;
+let LOTE = null;
+const abertos = new Set();   // itens com o editor aberto
+
+function store(k, v) { try { v == null ? sessionStorage.removeItem(k) : sessionStorage.setItem(k, v); } catch (e) {} }
+function load(k) { try { return sessionStorage.getItem(k); } catch (e) { return null; } }
+
+async function api(path, opts) {
+  let r;
+  try { r = await fetch(path, opts); }
+  catch (e) { throw new Error("Sem conexão com o servidor. Confira a internet e tente de novo."); }
+  let d = null;
+  try { d = await r.json(); } catch (e) {}
+  if (!r.ok) throw new Error((d && d.erro) || `O servidor respondeu com erro (${r.status}). Tente de novo.`);
+  return d;
+}
+
+function passo(n) {
+  document.querySelectorAll("#steps li").forEach((li) => {
+    const s = +li.dataset.s;
+    li.className = s < n ? "done" : s === n ? "now" : "";
+  });
+}
+
+/* ------------------------------------------------ início */
+async function iniciar() {
+  try {
+    const info = await api("api/info");
+    const chip = $("ia-chip");
+    if (info.ia === "gemini") { chip.classList.add("on"); chip.lastChild.textContent = "IA ligada (Gemini)"; }
+    else { chip.lastChild.textContent = "Modo demonstração"; chip.title = "Sem chave do Gemini: só o exemplo tem resposta da IA."; }
+  } catch (e) { $("ia-chip").lastChild.textContent = "Servidor fora do ar"; }
+  const salvo = load("lote");
+  if (salvo) {
+    try { LOTE = await api("api/lotes/" + salvo); mostrarRevisao(); return; } catch (e) { store("lote", null); }
+  }
+  passo(1);
+}
+
+function msgEnvio(texto, tipo) {
+  const el = $("envio-msg");
+  el.hidden = !texto; el.className = "msg " + (tipo || "err"); el.textContent = texto || "";
+}
+
+async function enviar(fd, botao, rotulo) {
+  msgEnvio("");
+  const original = botao.innerHTML;
+  document.querySelectorAll("#v-inicio button").forEach((b) => (b.disabled = true));
+  botao.innerHTML = `<span class="spin" aria-hidden="true"></span>${rotulo}`;
+  try {
+    LOTE = await api("api/lotes", { method: "POST", body: fd });
+    store("lote", LOTE.id);
+    abertos.clear();
+    mostrarRevisao();
+    window.scrollTo(0, 0);
+  } catch (e) { msgEnvio(e.message); }
+  finally {
+    botao.innerHTML = original;
+    document.querySelectorAll("#v-inicio button").forEach((b) => (b.disabled = false));
+  }
+}
+
+function enviarArquivos(files) {
+  if (!files || !files.length) return;
+  const fd = new FormData();
+  [...files].forEach((f) => fd.append("arquivos", f));
+  enviar(fd, $("escolher"), "Analisando o cadastro… pode levar até 1 minuto");
+}
+
+$("escolher").onclick = () => $("arquivo").click();
+$("arquivo").onchange = (e) => { enviarArquivos(e.target.files); e.target.value = ""; };
+$("usar-exemplo").onclick = () => { const fd = new FormData(); fd.append("exemplo", "1"); enviar(fd, $("usar-exemplo"), "Analisando 34 produtos…"); };
+const drop = $("drop");
+["dragenter", "dragover"].forEach((t) => drop.addEventListener(t, (e) => { e.preventDefault(); drop.classList.add("over"); }));
+["dragleave", "drop"].forEach((t) => drop.addEventListener(t, (e) => { e.preventDefault(); drop.classList.remove("over"); }));
+drop.addEventListener("drop", (e) => enviarArquivos(e.dataTransfer.files));
+
+/* ------------------------------------------------ um produto */
+$("form-um").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const err = $("um-err"), res = $("um-res"), btn = $("btn-um");
+  err.hidden = true; res.hidden = true;
+  const desc = $("desc").value.trim(), ncm = $("ncm").value.trim();
+  if (!desc) { err.textContent = "Escreva a descrição do produto, como aparece no cadastro."; err.hidden = false; $("desc").focus(); return; }
+  btn.disabled = true; btn.innerHTML = '<span class="spin" aria-hidden="true"></span>Analisando…';
+  try {
+    const d = await api("api/consulta", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ descricao: desc, ncm }) });
+    const it = d.item;
+    if (it.erros.length) { err.textContent = it.erros.join(" "); err.hidden = false; return; }
+    res.innerHTML = resultadoUm(it, d.ia);
+    res.hidden = false;
+  } catch (x) { err.textContent = x.message; err.hidden = false; }
+  finally { btn.disabled = false; btn.textContent = "Consultar enquadramento"; }
+});
+
+function resultadoUm(it, ia) {
+  const s = it.sugestao, c = it.conferencia;
+  if (!s) {
+    const semIa = ia === "gravada"
+      ? "Este servidor está em modo demonstração: a IA só responde para os produtos do exemplo. Tente, por exemplo, “MARGARINA COM SAL 500G”, NCM 1517.10.00."
+      : "A IA não respondeu agora. Tente de novo em instantes.";
+    return `<div class="msg warn">${esc(semIa)}</div>`;
+  }
+  const certo = it.status === "AUTOMATICO";
+  const cab = certo
+    ? `<p><b>Sugestão confirmada pela tabela oficial.</b> Falta só a sua conferência final.</p>`
+    : `<p><b>Sugestão em dúvida.</b> Confira antes de usar: ${esc(it.motivo)}</p>`;
+  return `<div class="card ${certo ? "decided" : ""}">
+    ${cab}
+    <dl class="kv">
+      <dt>Enquadramento</dt><dd>${pill(s.enquadramento)} <span class="note">${esc(CONF[s.confianca] || "")}</span></dd>
+      ${it.cclasstrib ? `<dt>cClassTrib</dt><dd><span class="mono">${esc(it.cclasstrib)}</span> <span class="note">${esc(it.cclasstrib_descricao)}${it.anexo ? " · Anexo " + esc(it.anexo) : ""}</span></dd>` : ""}
+      <dt>Por quê</dt><dd>${esc(s.justificativa)}</dd>
+      ${c && c.mensagem !== it.motivo ? `<dt>Tabela oficial</dt><dd>${esc(c.mensagem)}</dd>` : ""}
+    </dl>
+    <p class="note">Situação: aguardando conferência do contador. ${ia === "gravada" ? "Resposta do Gemini gravada para a demonstração." : "Resposta do Gemini agora."}</p>
+  </div>`;
+}
+
+/* ------------------------------------------------ revisão */
+function mostrarRevisao() {
+  $("v-inicio").hidden = true; $("v-revisao").hidden = false; $("dock").hidden = false;
+  render();
+}
+
+function render() {
+  const L = LOTE, r = L.resumo;
+  const fila = L.itens.filter((i) => i.status !== "AUTOMATICO");
+  const auto = L.itens.filter((i) => i.status === "AUTOMATICO");
+  const total = r.itens || 1;
+  passo(r.pendentes ? 2 : 3);
+
+  $("r-nome").textContent = `${L.nome} · ${r.itens} produtos · ${L.ia === "gemini" ? "IA: Gemini" : "IA: resposta do Gemini gravada (demonstração)"}`;
+  $("r-titulo").textContent = r.pendentes
+    ? `${r.pendentes} ${r.pendentes === 1 ? "produto precisa" : "produtos precisam"} da sua revisão`
+    : "Tudo revisado. A planilha está pronta.";
+  const autoOk = auto.filter((i) => i.decidido_por === "automático").length;
+  $("b-a").style.width = (autoOk / total * 100) + "%";
+  $("b-c").style.width = (r.revisados / total * 100) + "%";
+  $("b-p").style.width = (r.pendentes / total * 100) + "%";
+  $("legend").innerHTML =
+    `<span><i style="background:var(--ok)"></i><b>${autoOk}</b> confirmados sozinhos</span>` +
+    `<span><i style="background:var(--accent)"></i><b>${r.revisados}</b> decididos por você</span>` +
+    `<span><i style="background:var(--warn)"></i><b>${r.pendentes}</b> pendentes</span>`;
+  const avisos = [...L.avisos, ...L.falhas.map((f) => "Arquivo ignorado: " + f)];
+  $("r-avisos").innerHTML = avisos.map((a) => `<div class="msg warn">${esc(a)}</div>`).join("");
+
+  $("fila-sec").hidden = !fila.length;
+  $("fila").innerHTML = fila.map(cartao).join("");
+  $("auto-sec").hidden = !auto.length;
+  $("auto-titulo").textContent = `Confirmados automaticamente (${auto.length})`;
+  $("auto-body").innerHTML = auto.map(linhaAuto).join("");
+
+  $("dock-txt").innerHTML = r.pendentes
+    ? `Faltam <b>${r.pendentes}</b> ${r.pendentes === 1 ? "produto" : "produtos"} para liberar a planilha.`
+    : `<b>Pronto.</b> Importe a planilha no ERP do cliente.`;
+  $("baixar").disabled = !!r.pendentes;
+}
+
+function motivoTexto(it) {
+  if (it.erros.length) return `<b>Dados incompletos:</b> ${esc(it.erros.join(" "))}`;
+  return `<b>Por que veio para você:</b> ${esc(it.motivo)}`;
+}
+
+function cartao(it) {
+  const s = it.sugestao;
+  const head = `<div class="card-head"><h3>${esc(it.descricao || "(sem descrição)")}</h3>
+    <span class="note">${it.codigo ? "Cód. " + esc(it.codigo) + " · " : ""}NCM <span class="mono">${esc(it.ncm || "—")}</span></span></div>`;
+  if (it.decisao && !abertos.has(it.id)) {
+    return `<article class="card decided" id="it-${it.id}">${head}
+      <div class="decided-line">✓ Decidido: ${pill(it.decisao)} <span class="mono">${esc(it.cclasstrib)}</span>
+        <button class="btn link" data-acao="alterar" data-id="${it.id}">Alterar</button>
+        <button class="btn link" data-acao="desfazer" data-id="${it.id}">Desfazer</button></div>
+    </article>`;
+  }
+  const sug = s ? `<p>Sugestão da IA: ${pill(s.enquadramento)} <span class="note">${esc(CONF[s.confianca] || "")}</span></p>
+      <p class="note">${esc(s.justificativa)}</p>` : `<p class="note">A IA não deu sugestão para este produto.</p>`;
+  const podeAceitar = s && ROT[s.enquadramento] && s.enquadramento !== "REVISAO_HUMANA" && s.enquadramento !== "REGIME_ESPECIFICO";
+  const aberto = abertos.has(it.id) || !podeAceitar;
+  return `<article class="card" id="it-${it.id}">${head}
+    ${sug}
+    <p class="why">${motivoTexto(it)}</p>
+    ${podeAceitar && !abertos.has(it.id) ? `<div class="actions">
+        <button class="btn ok small" data-acao="aceitar" data-id="${it.id}">Aceitar: ${esc(ROT[s.enquadramento])}</button>
+        <button class="btn small" data-acao="alterar" data-id="${it.id}">Escolher outro</button></div>` : ""}
+    ${aberto ? editor(it) : ""}
+    <div class="field-err" id="err-${it.id}" hidden></div>
+  </article>`;
+}
+
+function opcoesCodigo(it, cat) {
+  if (cat === "PADRAO") return [{ v: "000001", t: "000001 · tributação integral" }];
+  return it.candidatos.filter((c) => c.categoria === cat)
+    .map((c) => ({ v: c.cclasstrib, t: `${c.cclasstrib} · ${c.descricao}${c.depende_da_operacao ? " (só em operação específica)" : ""}` }))
+    .filter((o, i, a) => a.findIndex((x) => x.v === o.v) === i);
+}
+
+function editor(it) {
+  const atual = it.decisao || (it.sugestao && ROT[it.sugestao.enquadramento] && it.sugestao.enquadramento !== "REVISAO_HUMANA" ? it.sugestao.enquadramento : "");
+  const cats = ["ALIQUOTA_ZERO", "REDUCAO_60", "PADRAO", "REGIME_ESPECIFICO"];
+  return `<div class="editor" data-editor="${it.id}">
+    <div class="row2">
+      <label class="f" for="cat-${it.id}">Enquadramento
+        <select id="cat-${it.id}" data-cat="${it.id}">
+          <option value="">Escolha…</option>
+          ${cats.map((c) => `<option value="${c}" ${c === atual ? "selected" : ""}>${ROT[c]}</option>`).join("")}
+        </select>
+        <small id="dica-${it.id}">${esc(DICA[atual] || "")}</small>
+      </label>
+      <label class="f" for="cod-${it.id}">cClassTrib
+        <span id="codbox-${it.id}">${campoCodigo(it, atual)}</span>
+      </label>
+    </div>
+    <label class="f" for="obs-${it.id}">Observação <small>opcional, vai na planilha</small>
+      <input type="text" id="obs-${it.id}" value="${esc(it.observacao)}" placeholder="Ex.: conferido com o fornecedor">
+    </label>
+    <div class="actions">
+      <button class="btn primary small" data-acao="confirmar" data-id="${it.id}">Confirmar</button>
+      ${it.decisao || abertos.has(it.id) ? `<button class="btn link" data-acao="cancelar" data-id="${it.id}">Cancelar</button>` : ""}
+    </div>
+  </div>`;
+}
+
+function campoCodigo(it, cat) {
+  const ops = cat ? opcoesCodigo(it, cat) : [];
+  if (ops.length) {
+    return `<select id="cod-${it.id}">${ops.map((o) => `<option value="${o.v}" ${o.v === it.cclasstrib ? "selected" : ""}>${esc(o.t)}</option>`).join("")}</select>`;
+  }
+  const ph = cat === "REGIME_ESPECIFICO" ? "Informe o código (6 dígitos)" : cat ? "Sem código na tabela: informe (6 dígitos)" : "Escolha o enquadramento";
+  return `<input type="text" id="cod-${it.id}" class="mono" inputmode="numeric" maxlength="6" placeholder="${ph}" value="${esc(it.cclasstrib)}">`;
+}
+
+function linhaAuto(it) {
+  const ed = abertos.has(it.id)
+    ? `<tr><td colspan="5" class="ed">${editor(it)}<div class="field-err" id="err-${it.id}" hidden></div></td></tr>` : "";
+  return `<tr id="it-${it.id}"><td>${esc(it.descricao)}</td><td class="mono">${esc(it.ncm)}</td>
+    <td>${pill(it.decisao || it.sugestao?.enquadramento)}${it.decidido_por === "contador" ? ' <span class="note">alterado</span>' : ""}</td>
+    <td class="mono">${esc(it.cclasstrib)}</td>
+    <td><button class="btn link" data-acao="alterar" data-id="${it.id}">Alterar</button></td></tr>${ed}`;
+}
+
+async function decidir(id, corpo) {
+  const err = $("err-" + id);
+  try {
+    const d = await api(`api/lotes/${LOTE.id}/itens/${id}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(corpo) });
+    LOTE = d;
+    if (d.erro_item) { render(); const e2 = $("err-" + id); if (e2) { e2.textContent = d.erro_item.mensagem; e2.hidden = false; } return; }
+    abertos.delete(id);
+    render();
+  } catch (x) {
+    if (err) { err.textContent = x.message; err.hidden = false; }
+    if (/memória do servidor/.test(x.message)) { store("lote", null); }
+  }
+}
+
+document.addEventListener("click", (e) => {
+  const b = e.target.closest("[data-acao]");
+  if (!b || !LOTE) return;
+  const id = +b.dataset.id, it = LOTE.itens.find((i) => i.id === id);
+  const acao = b.dataset.acao;
+  if (acao === "aceitar") decidir(id, { decisao: it.sugestao.enquadramento, cclasstrib: "" });
+  else if (acao === "alterar") { abertos.add(id); render(); $("cat-" + id)?.focus(); }
+  else if (acao === "cancelar") { abertos.delete(id); render(); }
+  else if (acao === "desfazer") decidir(id, { desfazer: true });
+  else if (acao === "confirmar") {
+    const cat = $("cat-" + id).value, cod = ($("cod-" + id)?.value || "").trim(), obs = $("obs-" + id).value;
+    if (!cat) { const er = $("err-" + id); er.textContent = "Escolha o enquadramento."; er.hidden = false; return; }
+    decidir(id, { decisao: cat, cclasstrib: cod, observacao: obs });
+  }
+});
+
+document.addEventListener("change", (e) => {
+  const sel = e.target.closest("[data-cat]");
+  if (!sel || !LOTE) return;
+  const id = +sel.dataset.cat, it = LOTE.itens.find((i) => i.id === id);
+  $("dica-" + id).textContent = DICA[sel.value] || "";
+  $("codbox-" + id).innerHTML = campoCodigo({ ...it, cclasstrib: "" }, sel.value);
+});
+
+$("baixar").onclick = () => { if (LOTE && !LOTE.resumo.pendentes) window.location.href = `api/lotes/${LOTE.id}/planilha.csv`; };
+$("recomecar").onclick = () => {
+  store("lote", null); LOTE = null; abertos.clear();
+  $("v-revisao").hidden = true; $("dock").hidden = true; $("v-inicio").hidden = false; passo(1); window.scrollTo(0, 0);
+};
+$("home-link").onclick = (e) => { if (LOTE) { e.preventDefault(); $("recomecar").click(); } };
+
+iniciar();
+</script>
+</body>
+</html>

@@ -64,7 +64,18 @@ uv run mutmut run && uv run mutmut results   # teste de mutação (força dos te
 uv run streamlit run app.py   # MVP em http://localhost:8501
 ```
 
-Integração automática com o Gemini (opcional): `export GEMINI_API_KEY=...` antes de abrir o app. Sem chave, use os modos Simulada ou Manual.
+Integração automática com o Gemini (opcional): `export GEMINI_API_KEY=...` antes de abrir o app. Sem chave, use os modos Simulada ou Manual. Com chave criada depois de nov/2026, defina também `GEMINI_MODEL=gemini-flash-lite-latest`: o `gemini-2.5-flash` não é mais liberado para chaves novas.
+
+### Front web para o usuário final (`web/`)
+
+Versão para o contador, sem os detalhes técnicos do Streamlit: enviar o cadastro → revisar só o que a tabela e a IA não confirmaram → baixar a planilha com o cClassTrib. Também tem a consulta de um produto. Usa a mesma lógica de `copiloto/`.
+
+```bash
+uv pip install -r web/requirements.txt
+uv run uvicorn web.api:app --port 8000   # http://localhost:8000
+```
+
+Sem `GEMINI_API_KEY`, fica em modo demonstração (só o cadastro de exemplo tem resposta da IA). Os modelos ficam em `GEMINI_MODELS` (padrão: `gemini-flash-lite-latest,gemini-3.5-flash`, o segundo entra quando o primeiro falha). Para publicar com Docker: `docker compose -f web/compose.yml up -d --build`, com a chave num `.env` na raiz (fora do git).
 
 ## Estrutura
 

@@ -1,0 +1,219 @@
+"""Front web do Copiloto (versão para o usuário final): API em Starlette sobre o mesmo copiloto/.
+
+O app.py (Streamlit) continua sendo a versão de laboratório, com os três modos de IA à mostra.
+Aqui o contador vê só o percurso: enviar o cadastro → revisar o que a tabela e a IA não confirmaram
+→ baixar a planilha. A IA é o Gemini quando há GEMINI_API_KEY; o cadastro de exemplo usa a resposta
+real do Gemini gravada (modo Simulada), para a demonstração não depender da internet.
+
+Rodar:  .venv/bin/uvicorn web.api:app --port 8000   (a página fica em http://localhost:8000/)
+"""
+
+from __future__ import annotations
+
+import os
+import time
+import uuid
+from pathlib import Path
+
+from starlette.applications import Starlette
+from starlette.requests import Request
+from starlette.responses import FileResponse, JSONResponse, Response
+from starlette.routing import Mount, Route
+from starlette.staticfiles import StaticFiles
+
+from copiloto import lote as lt
+from copiloto.enquadramento import ROTULOS, IAIndisponivel, chamar_gemini, formatar_ncm
+
+PASTA = Path(__file__).resolve().parent
+MAX_ITENS = int(os.environ.get("COPILOTO_MAX_ITENS", "300"))   # teto por envio (custo do Gemini)
+MAX_BYTES = 5 * 1024 * 1024
+MAX_LOTES = 200                                                # lotes guardados em memória
+LOTES: dict[str, dict] = {}
+
+
+# Modelos em ordem de preferência. Em 30/11/2026 o gemini-2.5-flash (padrão do núcleo) já não era liberado
+# para chaves novas; o flash-lite respondeu igual ao 3.5-flash no teste, em 1 s contra 33 s.
+MODELOS = [m.strip() for m in os.environ.get("GEMINI_MODELS", "gemini-flash-lite-latest,gemini-3.5-flash").split(",")
+           if m.strip()]
+
+
+def chamar_com_reserva(prompt: str) -> str:
+    """Tenta cada modelo da lista; o seguinte entra quando o anterior está fora, sobrecarregado ou sem cota."""
+    ultimo: Exception | None = None
+    for modelo in MODELOS:
+        try:
+            return chamar_gemini(prompt, modelo=modelo, timeout=90)
+        except IAIndisponivel as erro:
+            ultimo = erro
+    raise ultimo or IAIndisponivel("Nenhum modelo configurado.")
+
+
+def tem_ia() -> bool:
+    return bool(os.environ.get("GEMINI_API_KEY") or os.environ.get("GOOGLE_API_KEY"))
+
+
+# ---------------------------------------------------------------- conversão para JSON
+
+def item_json(i: lt.ItemLote) -> dict:
+    desc_cc, anexo = lt.descricao_cclasstrib(i) if i.cclasstrib else ("", "")
+    s, c = i.sugestao, i.conferencia
+    return {
+        "id": i.id, "codigo": i.codigo, "descricao": i.descricao,
+        "ncm": formatar_ncm(i.ncm) if i.ncm else i.ncm_informado,
+        "erros": i.erros, "observacao": i.observacao,
+        "sugestao": None if s is None else {
+            "enquadramento": s.enquadramento, "confianca": s.confianca,
+            "justificativa": s.justificativa, "alertas": s.alertas, "origem": s.origem},
+        "conferencia": None if c is None else {"situacao": c.situacao, "mensagem": c.mensagem},
+        "status": i.status, "motivo": i.motivo,
+        "decisao": i.decisao, "cclasstrib": i.cclasstrib, "cclasstrib_descricao": desc_cc, "anexo": anexo,
+        "decidido_por": i.decidido_por,
+        "candidatos": [{"cclasstrib": t.cclasstrib, "descricao": t.descricao, "anexo": t.anexo,
+                        "categoria": t.categoria, "depende_da_operacao": t.depende_da_operacao}
+                       for t in (i.candidatos if i.ncm else [])],
+    }
+
+
+def lote_json(lid: str) -> dict:
+    lote = LOTES[lid]
+    itens = lote["itens"]
+    r = lt.resumo(itens)
+    return {"id": lid, "nome": lote["nome"], "ia": lote["ia"], "avisos": lote["avisos"], "falhas": lote["falhas"],
+            "resumo": {"itens": r["itens"], "automaticos": r["automáticos"], "revisados": r["revisados"],
+                       "pendentes": r["pendentes"]},
+            "itens": [item_json(i) for i in itens]}
+
+
+def erro(msg: str, status: int = 400) -> JSONResponse:
+    return JSONResponse({"erro": msg}, status_code=status)
+
+
+def guardar(itens, nome: str, ia: str, avisos: list[str], falhas: list[str]) -> str:
+    if len(LOTES) >= MAX_LOTES:   # descarta o mais antigo
+        LOTES.pop(min(LOTES, key=lambda k: LOTES[k]["criado"]))
+    lid = uuid.uuid4().hex
+    LOTES[lid] = {"itens": itens, "nome": nome, "ia": ia, "avisos": avisos, "falhas": falhas, "criado": time.time()}
+    return lid
+
+
+# ---------------------------------------------------------------- rotas
+
+async def info(_: Request) -> JSONResponse:
+    return JSONResponse({"ia": "gemini" if tem_ia() else "simulada", "max_itens": MAX_ITENS,
+                         "rotulos": ROTULOS, "decisoes": list(lt.DECISOES)})
+
+
+async def criar_lote(request: Request) -> JSONResponse:
+    form = await request.form()
+    falhas: list[str] = []
+    if form.get("exemplo"):
+        nome = "Distribuidora fictícia (exemplo)"
+        linhas = lt.ler_planilha(lt.CADASTRO_EXEMPLO.read_bytes(), lt.CADASTRO_EXEMPLO.name)
+        modo = "SIMULADA"
+    else:
+        arquivos = [a for a in form.getlist("arquivos") if hasattr(a, "read")]
+        if not arquivos:
+            return erro("Escolha o arquivo do cadastro (CSV ou Excel) ou os XMLs das notas.")
+        conteudos = []
+        for a in arquivos:
+            dados = await a.read()
+            if len(dados) > MAX_BYTES:
+                return erro(f"O arquivo {a.filename} passa de 5 MB. Envie o cadastro em partes.")
+            conteudos.append((a.filename or "arquivo", dados))
+        nome = conteudos[0][0] if len(conteudos) == 1 else f"{len(conteudos)} arquivos"
+        xmls = [c for c in conteudos if c[0].lower().endswith(".xml")]
+        planilhas = [c for c in conteudos if not c[0].lower().endswith(".xml")]
+        if planilhas and xmls:
+            return erro("Envie só a planilha do cadastro ou só os XMLs das notas, não os dois juntos.")
+        try:
+            if xmls:
+                linhas, falhas = lt.ler_xmls(xmls)
+            else:
+                if len(planilhas) > 1:
+                    return erro("Envie uma planilha por vez.")
+                linhas = lt.ler_planilha(planilhas[0][1], planilhas[0][0])
+        except ValueError as e:
+            return erro(str(e))
+        if not linhas:
+            return erro("Não encontrei produtos no arquivo. Confira se a planilha tem as colunas código, "
+                        "descrição e NCM, ou baixe o modelo.")
+        if len(linhas) > MAX_ITENS:
+            return erro(f"O arquivo tem {len(linhas)} produtos. Nesta versão o limite é {MAX_ITENS} por envio: "
+                        "divida o cadastro em partes.")
+        modo = "INTEGRADA" if tem_ia() else "SIMULADA"
+    itens = lt.preparar(linhas)
+    avisos = lt.classificar_lote(itens, modo, chamar=chamar_com_reserva)
+    lid = guardar(itens, nome, "gemini" if modo == "INTEGRADA" else "gravada", avisos, falhas)
+    return JSONResponse(lote_json(lid))
+
+
+async def ver_lote(request: Request) -> JSONResponse:
+    lid = request.path_params["lid"]
+    if lid not in LOTES:
+        return erro("Este cadastro não está mais na memória do servidor. Envie de novo.", 404)
+    return JSONResponse(lote_json(lid))
+
+
+async def decidir_item(request: Request) -> JSONResponse:
+    lid, n = request.path_params["lid"], request.path_params["n"]
+    if lid not in LOTES:
+        return erro("Este cadastro não está mais na memória do servidor. Envie de novo.", 404)
+    por_id = {i.id: i for i in LOTES[lid]["itens"]}
+    if n not in por_id:
+        return erro("Produto não encontrado neste cadastro.", 404)
+    corpo = await request.json()
+    item = por_id[n]
+    if corpo.get("desfazer"):
+        item.decisao = item.cclasstrib = item.decidido_por = ""
+        msg = None
+    else:
+        msg = lt.aplicar_decisao(item, corpo.get("decisao", ""), corpo.get("cclasstrib", ""), corpo.get("observacao"))
+    dados = lote_json(lid)
+    if msg:
+        dados["erro_item"] = {"id": n, "mensagem": msg}
+    return JSONResponse(dados)
+
+
+async def baixar(request: Request) -> Response:
+    lid = request.path_params["lid"]
+    if lid not in LOTES:
+        return erro("Este cadastro não está mais na memória do servidor. Envie de novo.", 404)
+    itens = LOTES[lid]["itens"]
+    if any(not i.decisao for i in itens):
+        return erro("Ainda há produtos sem decisão. Revise todos para baixar a planilha.", 409)
+    return Response(lt.exportar_csv(itens), media_type="text/csv; charset=utf-8",
+                    headers={"Content-Disposition": 'attachment; filename="cadastro-com-cclasstrib.csv"'})
+
+
+async def consultar(request: Request) -> JSONResponse:
+    corpo = await request.json()
+    descricao, ncm = (corpo.get("descricao") or "").strip(), (corpo.get("ncm") or "").strip()
+    itens = lt.preparar([{"codigo": "", "descricao": descricao, "ncm": ncm}])
+    if itens[0].erros:
+        return JSONResponse({"item": item_json(itens[0]), "ia": None})
+    modo = "INTEGRADA" if tem_ia() else "SIMULADA"
+    avisos = lt.classificar_lote(itens, modo, chamar=chamar_com_reserva)
+    return JSONResponse({"item": item_json(itens[0]), "ia": "gemini" if modo == "INTEGRADA" else "gravada",
+                         "avisos": avisos})
+
+
+async def modelo(_: Request) -> Response:
+    return Response(lt.CADASTRO_EXEMPLO.read_bytes(), media_type="text/csv; charset=utf-8",
+                    headers={"Content-Disposition": 'attachment; filename="modelo-cadastro.csv"'})
+
+
+async def pagina(_: Request) -> FileResponse:
+    return FileResponse(PASTA / "static" / "index.html", headers={"Cache-Control": "no-cache"})
+
+
+app = Starlette(routes=[
+    Route("/", pagina),
+    Route("/api/info", info),
+    Route("/api/modelo.csv", modelo),
+    Route("/api/consulta", consultar, methods=["POST"]),
+    Route("/api/lotes", criar_lote, methods=["POST"]),
+    Route("/api/lotes/{lid}", ver_lote),
+    Route("/api/lotes/{lid}/itens/{n:int}", decidir_item, methods=["POST"]),
+    Route("/api/lotes/{lid}/planilha.csv", baixar),
+    Mount("/static", StaticFiles(directory=PASTA / "static"), name="static"),
+])

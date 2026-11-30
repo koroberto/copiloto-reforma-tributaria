@@ -1,0 +1,14 @@
+# No servidor: /opt/copiloto (cópia do repositório). Subir: docker compose -f web/compose.yml up -d --build
+# A chave do Gemini fica em /opt/copiloto/.env (GEMINI_API_KEY=...), fora do git.
+services:
+  copiloto:
+    build: { context: .., dockerfile: web/Dockerfile }
+    container_name: copiloto
+    restart: unless-stopped
+    env_file: ../.env
+    mem_limit: 512m
+    networks: [rede]
+networks:
+  rede:
+    name: docker_n8n-net
+    external: true
