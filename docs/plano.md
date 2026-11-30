@@ -40,7 +40,7 @@ O enquadramento do cadastro é a implantação: para um cliente, acontece uma ve
 
 **Frente 1, até a Aula 6 (07/12): importação sem planilha manual + relatório de margem**
 - [x] (30/11, REQ-22 a REQ-25) Importar o cadastro pelo arquivo SPED (EFD ICMS/IPI ou EFD Contribuições), registro 0200: código, descrição, tipo do item e NCM. O escritório já tem o arquivo de cada cliente; não depende de ERP nem de senha. Limitação: a maioria das empresas do Simples não entrega EFD.
-- [ ] Custo e preço médio por produto a partir dos XMLs de entrada e de saída.
+- [x] (30/11, REQ-26 a REQ-30, `copiloto/precos.py`) Custo e preço médio por produto a partir dos XMLs de entrada e de saída, com a carga atual de ICMS, PIS e Cofins. Compra ligada à venda pelo GTIN; unidade diferente fica sem custo, com o motivo. Ainda sem tela.
 - [ ] Relatório v1: carga atual × carga CBS/IBS no ano-alvo por produto, margem e preço para manter a margem, com cenários de alíquota (as alíquotas de referência ainda não são definitivas). A IA só explica e prioriza; o cálculo é do código.
 
 **Frente 2, depois: rotina mensal e conector**

@@ -42,6 +42,14 @@ Formato EARS, como na Aula 07 de Construção de Assistentes (EARS → BDD → T
 - **REQ-21** Se, no modo Simulada, o produto consultado não tiver resposta gravada, o sistema deve dizer que é um modo de demonstração e indicar o que fazer (escolher um produto de exemplo ou usar o modo Manual), sem sugerir enquadramento.
 - **REQ-19** O sistema deve exportar, por item, código, descrição, NCM, enquadramento, cClassTrib, descrição do cClassTrib, anexo e quem decidiu, em CSV que abre direto no Excel.
 
+## Preço, custo e carga atual (base do relatório de margem)
+
+- **REQ-26** Quando o contador envia XMLs de NF-e para a análise de margem, o sistema deve descobrir o CNPJ da empresa (o que mais aparece como emitente ou destinatário), tratar as notas emitidas por ela como saídas e as recebidas como entradas, e ignorar com aviso as notas em que ela não aparece.
+- **REQ-27** Para cada produto vendido, o sistema deve somar quantidade, receita e ICMS, PIS, Cofins e IPI, e calcular o preço médio e a carga atual (ICMS + PIS + Cofins sobre a receita), contando só CFOP de venda (grupos 100 e 400, sem as transferências 408 e 409).
+- **REQ-28** Se a nota tiver CFOP de devolução, remessa, bonificação ou outra operação que não é compra nem venda, o sistema deve deixá-la fora das médias e contar quantos itens ficaram de fora.
+- **REQ-29** Onde a compra e a venda de um produto tiverem o mesmo código de barras (GTIN) e a mesma unidade, o sistema deve calcular o custo médio de compra (valor do produto + IPI, por unidade) e a margem bruta estimada sobre o preço médio.
+- **REQ-30** Se o produto vendido não tiver compra com o mesmo GTIN, ou a unidade da compra for diferente da unidade da venda, o sistema deve deixar o custo e a margem em branco e dizer o motivo.
+
 ## Requisito → teste
 
 | Requisito | Testes (pytest) |
@@ -62,6 +70,7 @@ Formato EARS, como na Aula 07 de Construção de Assistentes (EARS → BDD → T
 | REQ-17 | `test_lote.py::test_REQ17_*` |
 | REQ-20, REQ-21 | `test_lote.py::test_REQ20_*`, `test_lote.py::test_REQ21_*` |
 | REQ-22 a REQ-25 | `test_lote.py::test_REQ22_*` a `test_REQ25_*` |
+| REQ-26 a REQ-30 | `test_precos.py::test_REQ26_*` a `test_REQ30_*` |
 | REQ-18 | `test_lote.py::test_REQ18_*` (contagem de pendentes; o botão desabilitado foi conferido na tela) |
 
 ## Teste de mutação

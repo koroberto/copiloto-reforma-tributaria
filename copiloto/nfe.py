@@ -21,6 +21,8 @@ class ItemNFe:
     ipi: Decimal
     pis: Decimal
     cofins: Decimal
+    ean: str = ""          # cEAN (GTIN); "SEM GTIN" vira vazio
+    unidade: str = ""      # uCom
 
 
 @dataclass
@@ -31,6 +33,8 @@ class NFe:
     uf_origem: str
     uf_destino: str
     itens: list[ItemNFe]
+    dest_cnpj: str = ""     # vazio quando o destinatário é pessoa física (CPF)
+    tipo: str = ""          # tpNF: 0 = entrada, 1 = saída (do ponto de vista do emitente)
 
 
 def _texto(no, caminho: str, padrao: str = "") -> str:
@@ -48,6 +52,11 @@ def _valor_tributo(imposto, grupo: str, campo: str) -> Decimal:
     if bloco is None:
         return Decimal("0")
     return sum((Decimal(v.text) for v in bloco.iter(f"{{{NS['nfe']}}}{campo}") if v.text), Decimal("0"))
+
+
+def _gtin(valor: str) -> str:
+    """Só código de barras de verdade: 8, 12, 13 ou 14 dígitos (\"SEM GTIN\" e lixo viram vazio)."""
+    return valor if valor.isdigit() and len(valor) in (8, 12, 13, 14) else ""
 
 
 def ler_nfe(origem: str | Path) -> NFe:
@@ -73,6 +82,8 @@ def ler_nfe(origem: str | Path) -> NFe:
             ipi=_valor_tributo(imposto, "IPI", "vIPI"),
             pis=_valor_tributo(imposto, "PIS", "vPIS"),
             cofins=_valor_tributo(imposto, "COFINS", "vCOFINS"),
+            ean=_gtin(_texto(prod, "nfe:cEAN")),
+            unidade=_texto(prod, "nfe:uCom").upper(),
         ))
 
     return NFe(
@@ -82,4 +93,6 @@ def ler_nfe(origem: str | Path) -> NFe:
         uf_origem=_texto(inf, "nfe:emit/nfe:enderEmit/nfe:UF"),
         uf_destino=_texto(inf, "nfe:dest/nfe:enderDest/nfe:UF"),
         itens=itens,
+        dest_cnpj=_texto(inf, "nfe:dest/nfe:CNPJ"),
+        tipo=_texto(inf, "nfe:ide/nfe:tpNF"),
     )
