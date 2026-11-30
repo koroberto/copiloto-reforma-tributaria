@@ -447,6 +447,18 @@ def resumo(itens: list[ItemLote]) -> dict[str, int]:
     }
 
 
+def pronto_para_exportar(itens: list[ItemLote], automaticos_conferidos: bool) -> tuple[bool, str]:
+    """A planilha só sai sem fila e com os aprovados pela regra conferidos pelo contador (REQ-39)."""
+    pendentes = sum(1 for i in itens if not i.decisao)
+    if pendentes:
+        return False, f"Faltam {pendentes} produto(s) na fila de revisão."
+    pela_regra = sum(1 for i in itens if i.decidido_por == "automático")
+    if pela_regra and not automaticos_conferidos:
+        return False, (f"Faltam conferir os {pela_regra} aprovados pela regra (tabela oficial e IA de acordo): "
+                       "confirme que você os conferiu.")
+    return True, ""
+
+
 def exportar_csv(itens: list[ItemLote]) -> bytes:
     """Planilha para o cliente cadastrar no ERP (ponto e vírgula e BOM: abre direto no Excel)."""
     saida = io.StringIO()

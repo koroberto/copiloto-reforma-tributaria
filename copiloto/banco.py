@@ -24,6 +24,9 @@ def conectar(caminho: str | Path) -> sqlite3.Connection:
     con = sqlite3.connect(caminho, check_same_thread=False)
     con.execute("PRAGMA foreign_keys = ON")
     con.executescript(SCHEMA.read_text(encoding="utf-8"))
+    colunas = {c[1] for c in con.execute("PRAGMA table_info(cadastro)")}
+    if "automaticos_conferidos_em" not in colunas:          # banco criado antes de 30/11 (REQ-40)
+        con.execute("ALTER TABLE cadastro ADD COLUMN automaticos_conferidos_em TEXT")
     with con:
         for c in cenarios.carregar():
             con.execute(
@@ -85,9 +88,17 @@ def registrar_decisao(con: sqlite3.Connection, chave: str, item: lt.ItemLote) ->
             (item.decisao, item.cclasstrib, item.decidido_por, item.observacao, item.decisao, item.id, chave))
 
 
+def registrar_conferencia(con: sqlite3.Connection, chave: str, conferido: bool) -> None:
+    """Contador confirmou (ou desfez) a conferência dos aprovados pela regra (REQ-40)."""
+    with con:
+        con.execute("UPDATE cadastro SET automaticos_conferidos_em = CASE WHEN ? THEN datetime('now') ELSE NULL END "
+                    "WHERE chave = ?", (1 if conferido else 0, chave))
+
+
 def carregar_cadastro(con: sqlite3.Connection, chave: str) -> dict | None:
     """Reabre um envio gravado. A verificação da entrada é refeita pelo mesmo código (é determinística)."""
-    cab = con.execute("SELECT id, nome_arquivo, ia, avisos FROM cadastro WHERE chave = ?", (chave,)).fetchone()
+    cab = con.execute("SELECT id, nome_arquivo, ia, avisos, automaticos_conferidos_em FROM cadastro WHERE chave = ?",
+                      (chave,)).fetchone()
     if cab is None:
         return None
     linhas = con.execute(
@@ -106,4 +117,5 @@ def carregar_cadastro(con: sqlite3.Connection, chave: str) -> dict | None:
         item.status, item.motivo = status, motivo or ""
         item.decisao, item.cclasstrib, item.decidido_por = decisao or "", cclasstrib or "", decidido_por or ""
         item.observacao = observacao or ""
-    return {"nome": cab[1], "ia": cab[2], "avisos": json.loads(cab[3]), "itens": itens}
+    return {"nome": cab[1], "ia": cab[2], "avisos": json.loads(cab[3]), "itens": itens,
+            "automaticos_conferidos": cab[4] is not None}

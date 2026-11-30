@@ -6,8 +6,8 @@
 <rect x="310" y="111" width="30" height="16" fill="#ffffff"/><text x="325" y="124" font-size="11" text-anchor="middle" fill="#333">1:N</text>
 <polyline points="485,203 485,320" fill="none" stroke="#555" stroke-width="1.4" marker-end="url(#seta)"/>
 <rect x="470" y="252" width="30" height="16" fill="#ffffff"/><text x="485" y="266" font-size="11" text-anchor="middle" fill="#333">1:N</text>
-<polyline points="165,254 165,320" fill="none" stroke="#555" stroke-width="1.4" marker-end="url(#seta)"/>
-<rect x="150" y="278" width="30" height="16" fill="#ffffff"/><text x="165" y="291" font-size="11" text-anchor="middle" fill="#333">1:N</text>
+<polyline points="165,271 165,320" fill="none" stroke="#555" stroke-width="1.4" marker-end="url(#seta)"/>
+<rect x="150" y="286" width="30" height="16" fill="#ffffff"/><text x="165" y="300" font-size="11" text-anchor="middle" fill="#333">1:N</text>
 <polyline points="360,360 290,360" fill="none" stroke="#555" stroke-width="1.4" marker-end="url(#seta)"/>
 <rect x="310" y="351" width="30" height="16" fill="#ffffff"/><text x="325" y="364" font-size="11" text-anchor="middle" fill="#333">1:N</text>
 <polyline points="610,120 680,120" fill="none" stroke="#555" stroke-width="1.4" stroke-dasharray="6 4" marker-end="url(#seta)"/>
@@ -31,7 +31,7 @@
 <text x="370" y="157" font-size="12" fill="#15212c">regime</text>
 <text x="370" y="174" font-size="12" fill="#15212c">uf</text>
 <text x="370" y="191" font-size="12" fill="#15212c">criada_em</text>
-<rect x="40" y="80" width="250" height="174" fill="#dceaf7" stroke="#3d6fa8" stroke-width="1.4"/>
+<rect x="40" y="80" width="250" height="191" fill="#dceaf7" stroke="#3d6fa8" stroke-width="1.4"/>
 <text x="50" y="99" font-size="13" font-weight="700" fill="#15212c">CADASTRO</text><line x1="40" y1="108" x2="290" y2="108" stroke="#3d6fa8"/>
 <text x="50" y="123" font-size="12" fill="#15212c" font-weight="600">id (PK)</text>
 <text x="50" y="140" font-size="12" fill="#15212c" font-weight="600">empresa_id (FK)</text>
@@ -40,7 +40,8 @@
 <text x="50" y="191" font-size="12" fill="#15212c">nome_arquivo</text>
 <text x="50" y="208" font-size="12" fill="#15212c">ia</text>
 <text x="50" y="225" font-size="12" fill="#15212c">avisos</text>
-<text x="50" y="242" font-size="12" fill="#15212c">criado_em</text>
+<text x="50" y="242" font-size="12" fill="#15212c">automaticos_conferidos_em</text>
+<text x="50" y="259" font-size="12" fill="#15212c">criado_em</text>
 <rect x="360" y="320" width="250" height="157" fill="#dceaf7" stroke="#3d6fa8" stroke-width="1.4"/>
 <text x="370" y="339" font-size="13" font-weight="700" fill="#15212c">PRODUTO</text><line x1="360" y1="348" x2="610" y2="348" stroke="#3d6fa8"/>
 <text x="370" y="363" font-size="12" fill="#15212c" font-weight="600">id (PK)</text>

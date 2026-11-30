@@ -349,3 +349,32 @@ def test_REQ24_sped_com_item_repetido_conta_uma_vez():
 def test_REQ25_sped_sem_0200_recusa():
     with pytest.raises(ValueError, match="cadastro de itens"):
         lote.ler_sped(b"|0000|017|0|01102026|31102026|EMPRESA|\n|9999|2|\n")
+
+
+# ---------------------------------------------------------------- conferência dos aprovados pela regra
+
+def _exemplo_classificado():
+    itens = lote.preparar(lote.ler_planilha(lote.CADASTRO_EXEMPLO.read_bytes(), lote.CADASTRO_EXEMPLO.name))
+    lote.classificar_lote(itens, "SIMULADA")
+    return itens
+
+
+def test_REQ39_planilha_bloqueada_com_fila_ou_sem_conferencia():
+    itens = _exemplo_classificado()
+    ok, motivo = lote.pronto_para_exportar(itens, automaticos_conferidos=True)
+    assert not ok and "7" in motivo
+    for i in itens:
+        if not i.decisao:
+            assert aplicar_decisao(i, "PADRAO", "") is None
+    ok, motivo = lote.pronto_para_exportar(itens, automaticos_conferidos=False)
+    assert not ok and "27" in motivo and "regra" in motivo
+    assert lote.pronto_para_exportar(itens, automaticos_conferidos=True) == (True, "")
+
+
+def test_REQ39_sem_aprovados_pela_regra_nao_pede_conferencia():
+    itens = _exemplo_classificado()
+    for i in itens:                                          # tudo decidido pelo contador, diferente da regra
+        outra = "ALIQUOTA_ZERO" if i.sugestao and i.sugestao.enquadramento == "PADRAO" else "PADRAO"
+        assert aplicar_decisao(i, outra, "200003" if outra == "ALIQUOTA_ZERO" else "") is None
+    assert not any(i.decidido_por == "automático" for i in itens)
+    assert lote.pronto_para_exportar(itens, automaticos_conferidos=False) == (True, "")

@@ -169,7 +169,7 @@ footer { margin-top: 36px; font-size: 0.84rem; color: var(--muted); display: gri
 
   <ol class="steps" id="steps">
     <li data-s="1"><b>Enviar o cadastro</b>Planilha do ERP, SPED ou XMLs</li>
-    <li data-s="2"><b>Revisar o que ficou em dúvida</b>O resto é confirmado sozinho</li>
+    <li data-s="2"><b>Revisar o que ficou em dúvida</b>E conferir o que a regra aprovou</li>
     <li data-s="3"><b>Baixar a planilha</b>Com o cClassTrib de cada produto</li>
   </ol>
 
@@ -177,11 +177,12 @@ footer { margin-top: 36px; font-size: 0.84rem; color: var(--muted); display: gri
   <main id="v-inicio" class="stack">
     <div>
       <h1>Deixe o cadastro do seu cliente pronto para emitir nota com IBS e CBS</h1>
-      <p class="lead">Envie a lista de produtos. A <strong>tabela oficial da Receita</strong> e a <strong>IA</strong> sugerem o enquadramento e o código cClassTrib de cada item. Quando as duas concordam, o produto é confirmado sozinho. <strong>Você revisa só o resto</strong> e baixa a planilha para importar no ERP.</p>
+      <p class="lead">Envie a lista de produtos. A <strong>tabela oficial da Receita</strong> e a <strong>IA</strong> sugerem o enquadramento e o código cClassTrib de cada item. Quando as duas concordam, o produto é aprovado pela regra e você só confere a lista. <strong>Os casos em dúvida você revisa um a um</strong> e, no fim, baixa a planilha para importar no ERP.</p>
     </div>
 
     <section class="panel stack" aria-labelledby="t-enviar">
       <h2 id="t-enviar">Enviar o cadastro de produtos</h2>
+      <p class="msg warn">Demonstração acadêmica: envie só dados fictícios ou anonimizados.</p>
       <label class="f" for="empresa">Cliente <small>apelido para achar o cadastro depois; não use CNPJ nem dados pessoais</small>
         <input type="text" id="empresa" maxlength="80" placeholder="Ex.: Distribuidora Silva" autocomplete="off">
       </label>
@@ -189,7 +190,8 @@ footer { margin-top: 36px; font-size: 0.84rem; color: var(--muted); display: gri
         <p><b>Arraste o arquivo para cá</b> ou escolha no computador.</p>
         <p class="note">O <b>arquivo SPED</b> do cliente (EFD ICMS/IPI ou Contribuições, o mesmo que o escritório já transmite), uma planilha CSV ou Excel com as colunas <span class="mono">código</span>, <span class="mono">descrição</span> e <span class="mono">NCM</span>, ou os XMLs das notas fiscais (pode selecionar vários).</p>
         <input type="file" id="arquivo" accept=".txt,.csv,.xlsx,.xml,text/plain,text/csv,text/xml,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" multiple hidden>
-        <button class="btn primary" id="escolher" type="button">Escolher arquivo</button>
+        <button class="btn primary" id="escolher" type="button">Escolher arquivo e analisar</button>
+        <p class="note">A análise começa assim que você escolhe o arquivo.</p>
         <a href="api/modelo.csv" class="note">Baixar uma planilha modelo</a>
       </div>
       <div id="envio-msg" hidden></div>
@@ -226,6 +228,14 @@ footer { margin-top: 36px; font-size: 0.84rem; color: var(--muted); display: gri
       <div id="um-res" hidden></div>
     </section>
 
+<details class="auto integracoes">
+      <summary>Como o Copiloto se conecta: o que entra, o que sai e quem faz</summary>
+      <div class="tbl-wrap"><table>
+        <thead><tr><th>Integração</th><th>Entra</th><th>Sai</th><th>Quando</th><th>Quem</th><th>Como está no MVP</th></tr></thead>
+        <tbody class="integ-body"></tbody>
+      </table></div>
+    </details>
+
     <footer>
       <p><b>A IA sugere, a tabela oficial confere e o contador decide.</b> Nenhum enquadramento duvidoso é aprovado sem você.</p>
       <p>Versão acadêmica do Grupo 4 (Sistemas Inteligentes II, Pós em IA do Senac). Use dados fictícios ou anonimizados. Tabela da Receita extraída da calculadora oficial de código aberto, sem efeito normativo.</p>
@@ -250,12 +260,27 @@ footer { margin-top: 36px; font-size: 0.84rem; color: var(--muted); display: gri
       <div class="stack" id="fila"></div>
     </section>
 
+    <section class="panel stack" id="conf-sec" aria-labelledby="t-conf">
+      <div>
+        <h2 id="t-conf">Aprovados pela regra</h2>
+        <p class="note">Nestes produtos a tabela oficial e a IA concordaram, com confiança alta e um único código possível. Isso ainda é uma sugestão: confira a lista abaixo e confirme. Pode alterar qualquer um.</p>
+      </div>
+      <div id="conf-estado"></div>
+    </section>
+
     <details class="auto" id="auto-sec">
       <summary id="auto-titulo"></summary>
-      <p class="note" style="padding: 0 18px 12px">A tabela oficial e a IA concordaram, com confiança alta e um único código possível. Pode conferir e alterar qualquer um.</p>
       <div class="tbl-wrap"><table>
         <thead><tr><th>Produto</th><th>NCM</th><th>Enquadramento</th><th>cClassTrib</th><th></th></tr></thead>
         <tbody id="auto-body"></tbody>
+      </table></div>
+    </details>
+
+<details class="auto integracoes">
+      <summary>Como o Copiloto se conecta: o que entra, o que sai e quem faz</summary>
+      <div class="tbl-wrap"><table>
+        <thead><tr><th>Integração</th><th>Entra</th><th>Sai</th><th>Quando</th><th>Quem</th><th>Como está no MVP</th></tr></thead>
+        <tbody class="integ-body"></tbody>
       </table></div>
     </details>
 
@@ -315,6 +340,7 @@ async function iniciar() {
   try {
     const info = await api("api/info");
     const chip = $("ia-chip");
+    integracoes(info.ia);
     if (info.ia === "gemini") { chip.classList.add("on"); chip.lastChild.textContent = "IA ligada (Gemini)"; }
     else { chip.lastChild.textContent = "Modo demonstração"; chip.title = "Sem chave do Gemini: só o exemplo tem resposta da IA."; }
   } catch (e) { $("ia-chip").lastChild.textContent = "Servidor fora do ar"; }
@@ -418,18 +444,20 @@ function render() {
   const fila = L.itens.filter((i) => i.status !== "AUTOMATICO");
   const auto = L.itens.filter((i) => i.status === "AUTOMATICO");
   const total = r.itens || 1;
-  passo(r.pendentes ? 2 : 3);
+  const pelaRegra = L.itens.filter((i) => i.decidido_por === "automático").length;
+  passo(L.pronto ? 3 : 2);
 
   $("r-nome").textContent = `${L.nome} · ${r.itens} produtos · ${L.ia === "gemini" ? "IA: Gemini" : "IA: resposta do Gemini gravada (demonstração)"}`;
   $("r-titulo").textContent = r.pendentes
     ? `${r.pendentes} ${r.pendentes === 1 ? "produto precisa" : "produtos precisam"} da sua revisão`
-    : "Tudo revisado. A planilha está pronta.";
+    : L.pronto ? "Tudo revisado. A planilha está pronta."
+    : `Falta confirmar os ${pelaRegra} aprovados pela regra`;
   const autoOk = auto.filter((i) => i.decidido_por === "automático").length;
   $("b-a").style.width = (autoOk / total * 100) + "%";
   $("b-c").style.width = (r.revisados / total * 100) + "%";
   $("b-p").style.width = (r.pendentes / total * 100) + "%";
   $("legend").innerHTML =
-    `<span><i style="background:var(--ok)"></i><b>${autoOk}</b> confirmados sozinhos</span>` +
+    `<span><i style="background:var(--ok)"></i><b>${autoOk}</b> aprovados pela regra${L.automaticos_conferidos ? " (conferidos)" : ""}</span>` +
     `<span><i style="background:var(--accent)"></i><b>${r.revisados}</b> decididos por você</span>` +
     `<span><i style="background:var(--warn)"></i><b>${r.pendentes}</b> pendentes</span>`;
   const avisos = [...L.avisos, ...L.falhas.map((f) => "Arquivo ignorado: " + f)];
@@ -438,13 +466,19 @@ function render() {
   $("fila-sec").hidden = !fila.length;
   $("fila").innerHTML = fila.map(cartao).join("");
   $("auto-sec").hidden = !auto.length;
-  $("auto-titulo").textContent = `Confirmados automaticamente (${auto.length})`;
+  $("conf-sec").hidden = !pelaRegra;
+  $("conf-estado").innerHTML = L.automaticos_conferidos
+    ? `<p class="decided-line">✓ Você confirmou que conferiu os ${pelaRegra} aprovados pela regra.
+        <button class="btn link" data-conferir="0">Desfazer</button></p>`
+    : `<div class="actions"><button class="btn ok" data-conferir="1">Conferi e confirmo os ${pelaRegra} aprovados pela regra</button></div>`;
+  $("auto-titulo").textContent = `Ver os aprovados pela regra (${auto.length})`;
   $("auto-body").innerHTML = auto.map(linhaAuto).join("");
 
   $("dock-txt").innerHTML = r.pendentes
     ? `Faltam <b>${r.pendentes}</b> ${r.pendentes === 1 ? "produto" : "produtos"} para liberar a planilha.`
+    : !L.pronto ? `Falta confirmar que você conferiu os <b>${pelaRegra}</b> aprovados pela regra.`
     : `<b>Pronto.</b> Importe a planilha no ERP do cliente.`;
-  $("baixar").disabled = !!r.pendentes;
+  $("baixar").disabled = !L.pronto;
 }
 
 function motivoTexto(it) {
@@ -559,6 +593,30 @@ document.addEventListener("click", (e) => {
   }
 });
 
+document.addEventListener("click", async (e) => {
+  const b = e.target.closest("[data-conferir]");
+  if (!b || !LOTE) return;
+  b.disabled = true;
+  try {
+    LOTE = await api(`api/lotes/${LOTE.id}/conferencia`, { method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ conferido: b.dataset.conferir === "1" }) });
+    render();
+  } catch (x) { b.disabled = false; $("conf-estado").insertAdjacentHTML("beforeend", `<p class="field-err">${esc(x.message)}</p>`); }
+});
+
+function integracoes(ia) {
+  const linhas = [
+    ["Cadastro do cliente (ERP)", "Planilha CSV ou Excel, SPED (registro 0200) ou XMLs das notas", "Produtos com código, descrição e NCM", "A cada envio", "Contador", "Manual: o contador exporta do ERP e envia aqui"],
+    ["IA (Gemini)", "Descrição e NCM de cada produto", "Enquadramento sugerido, confiança e justificativa", "Logo após o envio", "Sistema", ia === "gemini" ? "Automática. Nos exemplos, usa a resposta real do Gemini gravada" : "Simulada neste servidor: só os exemplos têm resposta (do Gemini, gravada)"],
+    ["Tabela oficial da Receita", "NCM do produto", "Tratamentos e cClassTrib possíveis", "Em cada produto", "Grupo 4 (atualiza o arquivo)", "Arquivo local extraído da calculadora oficial em 25/11/2026; atualização manual"],
+    ["Banco de dados", "Envio, sugestões e decisões", "Histórico para reabrir e conferir depois", "A cada envio e decisão", "Sistema", "Automático (SQLite)"],
+    ["ERP do cliente (volta)", "Planilha com o cClassTrib de cada produto", "Cadastro do ERP atualizado", "Depois da revisão", "Cliente ou contador", "Manual: importar a planilha no ERP"],
+  ];
+  document.querySelectorAll(".integ-body").forEach((tb) => {
+    tb.innerHTML = linhas.map((l) => `<tr>${l.map((c, i) => i === 0 ? `<td><b>${esc(c)}</b></td>` : `<td>${esc(c)}</td>`).join("")}</tr>`).join("");
+  });
+}
+
 document.addEventListener("change", (e) => {
   const sel = e.target.closest("[data-cat]");
   if (!sel || !LOTE) return;
@@ -567,7 +625,7 @@ document.addEventListener("change", (e) => {
   $("codbox-" + id).innerHTML = campoCodigo({ ...it, cclasstrib: "" }, sel.value);
 });
 
-$("baixar").onclick = () => { if (LOTE && !LOTE.resumo.pendentes) window.location.href = `api/lotes/${LOTE.id}/planilha.csv`; };
+$("baixar").onclick = () => { if (LOTE && LOTE.pronto) window.location.href = `api/lotes/${LOTE.id}/planilha.csv`; };
 $("recomecar").onclick = () => {
   store("lote", null); LOTE = null; abertos.clear();
   $("v-revisao").hidden = true; $("dock").hidden = true; $("v-inicio").hidden = false; passo(1); window.scrollTo(0, 0);

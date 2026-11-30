@@ -59,7 +59,8 @@ def obter_lote(lid: str) -> dict | None:
         gravado = no_banco(banco.carregar_cadastro, lid)
         if not gravado:
             return None
-        LOTES[lid] = {**gravado, "falhas": [], "criado": time.time()}
+        conferidos = gravado.pop("automaticos_conferidos", False)
+        LOTES[lid] = {**gravado, "falhas": [], "conferidos": conferidos, "criado": time.time()}
     return LOTES[lid]
 
 
@@ -110,7 +111,9 @@ def lote_json(lid: str) -> dict:
     lote = LOTES[lid]
     itens = lote["itens"]
     r = lt.resumo(itens)
+    pronto, bloqueio = lt.pronto_para_exportar(itens, lote.get("conferidos", False))
     return {"id": lid, "nome": lote["nome"], "ia": lote["ia"], "avisos": lote["avisos"], "falhas": lote["falhas"],
+            "automaticos_conferidos": lote.get("conferidos", False), "pronto": pronto, "bloqueio": bloqueio,
             "resumo": {"itens": r["itens"], "automaticos": r["automáticos"], "revisados": r["revisados"],
                        "pendentes": r["pendentes"]},
             "itens": [item_json(i) for i in itens]}
@@ -125,7 +128,8 @@ def guardar(itens, nome: str, ia: str, avisos: list[str], falhas: list[str], emp
     if len(LOTES) >= MAX_LOTES:   # descarta o mais antigo
         LOTES.pop(min(LOTES, key=lambda k: LOTES[k]["criado"]))
     lid = uuid.uuid4().hex
-    LOTES[lid] = {"itens": itens, "nome": nome, "ia": ia, "avisos": avisos, "falhas": falhas, "criado": time.time()}
+    LOTES[lid] = {"itens": itens, "nome": nome, "ia": ia, "avisos": avisos, "falhas": falhas, "conferidos": False,
+                  "criado": time.time()}
     no_banco(lambda con: banco.salvar_cadastro(con, banco.obter_empresa(con, empresa), lid, origem, nome, ia,
                                                avisos + [f"Arquivo ignorado: {f}" for f in falhas], itens))
     return lid
@@ -228,13 +232,25 @@ async def decidir_item(request: Request) -> JSONResponse:
     return JSONResponse(dados)
 
 
+async def conferir_automaticos(request: Request) -> JSONResponse:
+    """O contador confirma (ou desfaz) que conferiu os aprovados pela regra (REQ-40)."""
+    lid = request.path_params["lid"]
+    if obter_lote(lid) is None:
+        return erro("Este cadastro não foi encontrado. Envie de novo.", 404)
+    conferido = bool((await request.json()).get("conferido"))
+    LOTES[lid]["conferidos"] = conferido
+    no_banco(banco.registrar_conferencia, lid, conferido)
+    return JSONResponse(lote_json(lid))
+
+
 async def baixar(request: Request) -> Response:
     lid = request.path_params["lid"]
     if obter_lote(lid) is None:
         return erro("Este cadastro não foi encontrado. Envie de novo.", 404)
     itens = LOTES[lid]["itens"]
-    if any(not i.decisao for i in itens):
-        return erro("Ainda há produtos sem decisão. Revise todos para baixar a planilha.", 409)
+    pronto, bloqueio = lt.pronto_para_exportar(itens, LOTES[lid].get("conferidos", False))
+    if not pronto:
+        return erro(bloqueio, 409)
     return Response(lt.exportar_csv(itens), media_type="text/csv; charset=utf-8",
                     headers={"Content-Disposition": 'attachment; filename="cadastro-com-cclasstrib.csv"'})
 
@@ -268,6 +284,7 @@ app = Starlette(routes=[
     Route("/api/lotes", criar_lote, methods=["POST"]),
     Route("/api/lotes/{lid}", ver_lote),
     Route("/api/lotes/{lid}/itens/{n:int}", decidir_item, methods=["POST"]),
+    Route("/api/lotes/{lid}/conferencia", conferir_automaticos, methods=["POST"]),
     Route("/api/lotes/{lid}/planilha.csv", baixar),
     Mount("/static", StaticFiles(directory=PASTA / "static"), name="static"),
 ])

@@ -29,6 +29,7 @@ CREATE TABLE IF NOT EXISTS cadastro (
     nome_arquivo  TEXT,
     ia            TEXT NOT NULL CHECK (ia IN ('gemini', 'gravada')),
     avisos        TEXT NOT NULL DEFAULT '[]',   -- JSON: avisos da leitura e da IA
+    automaticos_conferidos_em TEXT,             -- quando o contador confirmou os aprovados pela regra (REQ-40)
     criado_em     TEXT NOT NULL DEFAULT (datetime('now'))
 );
 

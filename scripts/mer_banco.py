@@ -22,7 +22,8 @@ DW, DH = 124, 50                      # losango
 # nome: (rótulo, x, y, prevista, atributos [o primeiro é o identificador], lado do leque de atributos)
 ENTIDADES = {
     "cadastro": ("CADASTRO (ENVIO)", C1, R1, False,
-                 ["id_cadastro", "origem (planilha, SPED, XML)", "nome do arquivo", "IA usada", "data do envio"],
+                 ["id_cadastro", "origem (planilha, SPED, XML)", "nome do arquivo", "IA usada", "data do envio",
+                  "conferência dos aprovados pela regra"],
                  "left"),
     "empresa": ("EMPRESA", C2, R1, False, ["id_empresa", "apelido (sem CNPJ)", "regime tributário", "UF"], "up-left"),
     "nota": ("NOTA FISCAL", C3, R1, True, ["id_nota", "chave de acesso", "direção (entrada/saída)",

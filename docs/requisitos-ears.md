@@ -64,6 +64,11 @@ Formato EARS, como na Aula 07 de Construção de Assistentes (EARS → BDD → T
 - **REQ-37** Se o mesmo código de produto voltar num envio novo da mesma empresa, o sistema deve atualizar o produto, sem duplicar, e manter o histórico de cada envio.
 - **REQ-38** O sistema deve gravar os cenários de alíquota aprovados no banco, iguais ao arquivo de dados, sem duplicar quando o banco for aberto de novo.
 
+## Conferência dos aprovados pela regra (slides 14 e 16 da Aula 5: sugestão ≠ decisão confirmada por pessoa)
+
+- **REQ-39** Enquanto houver itens aprovados pela regra (tabela oficial e IA de acordo) que o contador ainda não conferiu, o sistema não deve liberar a planilha e deve dizer quantos faltam conferir.
+- **REQ-40** Quando o contador confirma os aprovados pela regra, o sistema deve gravar a confirmação e a data; quando ele desfaz, a planilha volta a ficar bloqueada.
+
 ## Requisito → teste
 
 | Requisito | Testes (pytest) |
@@ -87,6 +92,7 @@ Formato EARS, como na Aula 07 de Construção de Assistentes (EARS → BDD → T
 | REQ-26 a REQ-30 | `test_precos.py::test_REQ26_*` a `test_REQ30_*` |
 | REQ-31 a REQ-33 | `test_cenarios.py::test_REQ31_*` a `test_REQ33_*` |
 | REQ-34 a REQ-38 | `test_banco.py::test_REQ34_*` a `test_REQ38_*` |
+| REQ-39, REQ-40 | `test_lote.py::test_REQ39_*`, `test_banco.py::test_REQ40_*` |
 | REQ-18 | `test_lote.py::test_REQ18_*` (contagem de pendentes; o botão desabilitado foi conferido na tela) |
 
 ## Teste de mutação

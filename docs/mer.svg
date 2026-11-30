@@ -46,16 +46,18 @@
 <text x="856" y="599" font-size="13" font-weight="600" text-anchor="middle" fill="#15212c">(1,1)</text>
 <text x="1528" y="805" font-size="13" font-weight="600" text-anchor="middle" fill="#15212c">(0,N)</text>
 <polygon points="1240,785.0 1302.0,810 1240,835.0 1178.0,810" fill="#f1f3f5" stroke="#8a96a3" stroke-width="1.6" stroke-dasharray="7 5"/><text x="1240" y="814.5" font-size="12" font-weight="700" text-anchor="middle" fill="#15212c">TEM</text>
-<line x1="318" y1="250" x2="268" y2="212" stroke="#4a5563" stroke-width="1"/><circle cx="268" cy="212" r="5" fill="#15212c" stroke="#15212c" stroke-width="1.2"/>
-<text x="259" y="216" font-size="12" text-anchor="end" fill="#15212c" font-weight="700">id_cadastro</text>
-<line x1="318" y1="250" x2="268" y2="231" stroke="#4a5563" stroke-width="1"/><circle cx="268" cy="231" r="5" fill="#ffffff" stroke="#15212c" stroke-width="1.2"/>
-<text x="259" y="235" font-size="12" text-anchor="end" fill="#15212c">origem (planilha, SPED, XML)</text>
-<line x1="318" y1="250" x2="268" y2="250" stroke="#4a5563" stroke-width="1"/><circle cx="268" cy="250" r="5" fill="#ffffff" stroke="#15212c" stroke-width="1.2"/>
-<text x="259" y="254" font-size="12" text-anchor="end" fill="#15212c">nome do arquivo</text>
-<line x1="318" y1="250" x2="268" y2="269" stroke="#4a5563" stroke-width="1"/><circle cx="268" cy="269" r="5" fill="#ffffff" stroke="#15212c" stroke-width="1.2"/>
-<text x="259" y="273" font-size="12" text-anchor="end" fill="#15212c">IA usada</text>
-<line x1="318" y1="250" x2="268" y2="288" stroke="#4a5563" stroke-width="1"/><circle cx="268" cy="288" r="5" fill="#ffffff" stroke="#15212c" stroke-width="1.2"/>
-<text x="259" y="292" font-size="12" text-anchor="end" fill="#15212c">data do envio</text>
+<line x1="318" y1="250" x2="268" y2="202" stroke="#4a5563" stroke-width="1"/><circle cx="268" cy="202" r="5" fill="#15212c" stroke="#15212c" stroke-width="1.2"/>
+<text x="259" y="206" font-size="12" text-anchor="end" fill="#15212c" font-weight="700">id_cadastro</text>
+<line x1="318" y1="250" x2="268" y2="222" stroke="#4a5563" stroke-width="1"/><circle cx="268" cy="222" r="5" fill="#ffffff" stroke="#15212c" stroke-width="1.2"/>
+<text x="259" y="226" font-size="12" text-anchor="end" fill="#15212c">origem (planilha, SPED, XML)</text>
+<line x1="318" y1="250" x2="268" y2="240" stroke="#4a5563" stroke-width="1"/><circle cx="268" cy="240" r="5" fill="#ffffff" stroke="#15212c" stroke-width="1.2"/>
+<text x="259" y="244" font-size="12" text-anchor="end" fill="#15212c">nome do arquivo</text>
+<line x1="318" y1="250" x2="268" y2="260" stroke="#4a5563" stroke-width="1"/><circle cx="268" cy="260" r="5" fill="#ffffff" stroke="#15212c" stroke-width="1.2"/>
+<text x="259" y="264" font-size="12" text-anchor="end" fill="#15212c">IA usada</text>
+<line x1="318" y1="250" x2="268" y2="278" stroke="#4a5563" stroke-width="1"/><circle cx="268" cy="278" r="5" fill="#ffffff" stroke="#15212c" stroke-width="1.2"/>
+<text x="259" y="282" font-size="12" text-anchor="end" fill="#15212c">data do envio</text>
+<line x1="318" y1="250" x2="268" y2="298" stroke="#4a5563" stroke-width="1"/><circle cx="268" cy="298" r="5" fill="#ffffff" stroke="#15212c" stroke-width="1.2"/>
+<text x="259" y="302" font-size="12" text-anchor="end" fill="#15212c">conferência dos aprovados pela regra</text>
 <rect x="318.0" y="225.0" width="204" height="50" fill="#dceaf7" stroke="#3d6fa8" stroke-width="1.8"/><text x="420" y="255" font-size="13.5" font-weight="700" text-anchor="middle" fill="#15212c">CADASTRO (ENVIO)</text>
 <line x1="775" y1="225" x2="730" y2="209" stroke="#4a5563" stroke-width="1"/><circle cx="730" cy="209" r="5" fill="#15212c" stroke="#15212c" stroke-width="1.2"/>
 <text x="721" y="213" font-size="12" text-anchor="end" fill="#15212c" font-weight="700">id_empresa</text>

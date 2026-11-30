@@ -87,3 +87,27 @@ def test_REQ38_cenarios_iguais_ao_arquivo_sem_duplicar(tmp_path):
     con = banco.conectar(tmp_path / "c.db")
     linhas = con.execute("SELECT id, cbs, ibs, indicativo FROM cenario_aliquota ORDER BY rowid").fetchall()
     assert linhas == [(c.id, str(c.cbs), str(c.ibs), int(c.indicativo)) for c in cenarios.carregar()]
+
+
+def test_REQ40_conferencia_dos_automaticos_gravada_e_desfeita(tmp_path):
+    arquivo = tmp_path / "c.db"
+    con = banco.conectar(arquivo)
+    gravar(con)
+    assert banco.carregar_cadastro(con, "abc")["automaticos_conferidos"] is False
+    banco.registrar_conferencia(con, "abc", True)
+    assert banco.carregar_cadastro(banco.conectar(arquivo), "abc")["automaticos_conferidos"] is True
+    assert con.execute("SELECT automaticos_conferidos_em FROM cadastro").fetchone()[0]
+    banco.registrar_conferencia(con, "abc", False)
+    assert banco.carregar_cadastro(con, "abc")["automaticos_conferidos"] is False
+
+
+def test_REQ40_banco_antigo_ganha_a_coluna(tmp_path):
+    import sqlite3
+    antigo = sqlite3.connect(tmp_path / "velho.db")
+    antigo.execute("CREATE TABLE cadastro (id INTEGER PRIMARY KEY, empresa_id INTEGER NOT NULL, chave TEXT NOT NULL "
+                   "UNIQUE, origem TEXT NOT NULL, nome_arquivo TEXT, ia TEXT NOT NULL, avisos TEXT NOT NULL DEFAULT "
+                   "'[]', criado_em TEXT NOT NULL DEFAULT (datetime('now')))")
+    antigo.commit()
+    antigo.close()
+    con = banco.conectar(tmp_path / "velho.db")
+    assert "automaticos_conferidos_em" in {c[1] for c in con.execute("PRAGMA table_info(cadastro)")}
