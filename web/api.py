@@ -23,7 +23,7 @@ from starlette.responses import FileResponse, JSONResponse, Response
 from starlette.routing import Mount, Route
 from starlette.staticfiles import StaticFiles
 
-from copiloto import banco, omie
+from copiloto import banco, credito, omie
 from copiloto import lote as lt
 from copiloto.enquadramento import ROTULOS, IAIndisponivel, chamar_gemini, formatar_ncm
 
@@ -152,6 +152,60 @@ async def omie_testar(request: Request) -> JSONResponse:
     except omie.OmieErro as e:
         return erro(str(e))
     return JSONResponse({"ok": True, "total_de_produtos": total})
+
+
+def _dec(v) -> str:
+    return str(v)
+
+
+async def calcular_credito(request: Request) -> JSONResponse:
+    """Recuperação de PIS/Cofins monofásico pago a mais no DAS (REQ-49 a REQ-54). Não grava nada."""
+    form = await request.form()
+    anexo = str(form.get("anexo") or "I")
+    if form.get("exemplo"):
+        arquivos = credito.arquivos_exemplo()
+        rbt12 = credito.rbt12_das_notas(arquivos)
+        nome = "Mercadinho e drogaria fictícios (exemplo)"
+    else:
+        arquivos = []
+        for a in form.getlist("arquivos"):
+            if hasattr(a, "read"):
+                dados = await a.read()
+                if len(dados) > MAX_BYTES:
+                    return erro(f"O arquivo {a.filename} passa de 5 MB.")
+                arquivos.append((a.filename or "nota.xml", dados))
+        if not arquivos:
+            return erro("Envie os XMLs das notas de venda do período.")
+        if len(arquivos) > 2000:
+            return erro("Envie até 2.000 notas por vez.")
+        nome = arquivos[0][0] if len(arquivos) == 1 else f"{len(arquivos)} notas"
+        try:
+            rbt12 = credito.ler_valor(str(form.get("rbt12") or ""))
+        except credito.CreditoErro as e:
+            return erro(str(e))
+    try:
+        r = await run_in_threadpool(credito.analisar, arquivos, anexo, rbt12)
+    except credito.CreditoErro as e:
+        return erro(str(e))
+    f = r.aliquota.faixa
+    return JSONResponse({
+        "nome": nome, "anexo": anexo, "rbt12": _dec(rbt12),
+        "faixa": {"faixa": f.faixa, "aliquota_nominal": _dec(f.aliquota_nominal), "valor_deduzir": _dec(f.valor_deduzir),
+                  "pct_cofins": _dec(f.pct_cofins), "pct_pis": _dec(f.pct_pis), "fonte": f.fonte_url},
+        "efetiva": _dec(r.aliquota.efetiva), "pis_cofins": _dec(r.aliquota.pis_cofins),
+        "notas_venda": r.notas_venda, "receita_vendas": _dec(r.receita_vendas),
+        "receita_monofasica": _dec(r.receita_monofasica), "receita_a_conferir": _dec(r.receita_a_conferir),
+        "valor_estimado": _dec(r.valor_estimado), "valor_a_conferir": _dec(r.valor_a_conferir),
+        "por_grupo": [{"grupo": credito.GRUPOS.get(g, g), "receita": _dec(v)} for g, v in r.por_grupo.items()],
+        "produtos": [{"codigo": p.codigo, "descricao": p.descricao, "ncm": p.ncm, "status": p.status,
+                      "grupo": credito.GRUPOS.get(p.grupo, ""), "norma": p.norma, "dispositivo": p.dispositivo,
+                      "url": p.url, "motivo": p.motivo, "receita": _dec(p.receita), "valor": _dec(p.valor)}
+                     for p in r.produtos],
+        "competencias": [{"competencia": c.competencia, "receita_monofasica": _dec(c.receita_monofasica),
+                          "receita_a_conferir": _dec(c.receita_a_conferir), "valor": _dec(c.valor),
+                          "prazo_final": c.prazo_final.strftime("%d/%m/%Y"), "prescreve_em_breve": c.prescreve_em_breve}
+                         for c in r.competencias],
+        "avisos": r.avisos + [f"Arquivo ignorado: {x}" for x in r.falhas]})
 
 
 async def historico(request: Request) -> JSONResponse:
@@ -319,6 +373,7 @@ app = Starlette(routes=[
     Route("/api/info", info),
     Route("/api/historico", historico),
     Route("/api/omie/testar", omie_testar, methods=["POST"]),
+    Route("/api/credito", calcular_credito, methods=["POST"]),
     Route("/api/modelo.csv", modelo),
     Route("/api/consulta", consultar, methods=["POST"]),
     Route("/api/lotes", criar_lote, methods=["POST"]),

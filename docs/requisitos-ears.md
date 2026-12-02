@@ -83,6 +83,15 @@ Formato EARS, como na Aula 07 de Construção de Assistentes (EARS → BDD → T
 - **REQ-47** Se o cliente tiver mais produtos que o limite por análise, o sistema deve analisar os primeiros até o limite e avisar quantos ficaram de fora.
 - **REQ-48** O banco deve aceitar a origem OMIE, inclusive num banco criado antes do conector, sem perder as análises gravadas.
 
+## Recuperação de crédito: PIS/Cofins monofásico no Simples (issues #13 e #14)
+
+- **REQ-49** Quando o NCM do produto vendido estiver na tabela de tributação monofásica (dados/legislacao/ncm-monofasico.csv), o sistema deve marcá-lo como monofásico, com a norma, o dispositivo e o link; quando o NCM cair numa exceção expressa da lei (ex.: 33.06, 3003.90.56), deve marcá-lo como não monofásico.
+- **REQ-50** Onde o NCM sozinho não basta (código só para um "Ex" da TIPI, exceção por "Ex", autopeça que depende da destinação, bebida fria que só zera para o varejista), o sistema deve marcar o produto como "a conferir", com o motivo, e não somá-lo ao valor confirmado.
+- **REQ-51** Quando o contador informa o anexo e a receita bruta dos últimos 12 meses (RBT12), o sistema deve achar a faixa e calcular a alíquota efetiva ((RBT12 × alíquota − parcela a deduzir) / RBT12) e a parte dela que é PIS e Cofins, pela tabela da LC 123.
+- **REQ-52** Se a RBT12 passar do limite do Simples (R$ 4,8 milhões) ou não for informada, o sistema deve recusar o cálculo e dizer por quê.
+- **REQ-53** Quando o contador envia os XMLs das notas de venda, o sistema deve somar, por competência e por produto, a receita monofásica das vendas da própria empresa e estimar o valor pago a mais (receita monofásica × parte de PIS e Cofins da alíquota efetiva).
+- **REQ-54** Se a competência já passou de 5 anos (CTN, art. 168) ou for de 2027 em diante (sem PIS/Cofins pela LC 214), o sistema deve deixá-la fora do valor e avisar; e deve destacar as competências que completam 5 anos nos próximos 90 dias.
+
 ## Requisito → teste
 
 | Requisito | Testes (pytest) |
@@ -110,6 +119,7 @@ Formato EARS, como na Aula 07 de Construção de Assistentes (EARS → BDD → T
 | REQ-41 a REQ-43 | `test_banco.py::test_REQ41_*` a `test_REQ43_*` |
 | REQ-44 a REQ-47 | `test_omie.py::test_REQ44_*` a `test_REQ47_*` |
 | REQ-48 | `test_banco.py::test_REQ48_*` |
+| REQ-49 a REQ-54 | `test_credito.py::test_REQ49_*` a `test_REQ54_*` |
 | REQ-18 | `test_lote.py::test_REQ18_*` (contagem de pendentes; o botão desabilitado foi conferido na tela) |
 
 ## Teste de mutação

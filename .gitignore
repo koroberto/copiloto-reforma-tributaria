@@ -6,4 +6,5 @@ dados/*
 !dados/.gitkeep
 !dados/receita/
 !dados/cenarios-aliquotas.json
+!dados/legislacao/
 mutants/

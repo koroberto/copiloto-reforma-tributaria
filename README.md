@@ -66,6 +66,10 @@ uv run streamlit run app.py   # MVP em http://localhost:8501
 
 Integração automática com o Gemini (opcional): `export GEMINI_API_KEY=...` antes de abrir o app. Sem chave, use os modos Simulada ou Manual. Com chave criada depois de nov/2026, defina também `GEMINI_MODEL=gemini-flash-lite-latest`: o `gemini-2.5-flash` não é mais liberado para chaves novas.
 
+### Recuperação de crédito: PIS/Cofins monofásico no Simples (`copiloto/credito.py`)
+
+Para empresa do Simples que revende produtos com PIS/Cofins monofásico e não separou essa receita no PGDAS-D. A partir dos XMLs das notas de venda, o Copiloto acha a receita monofásica pelo NCM (tabela com a lei de cada linha em `dados/legislacao/`), calcula a parte de PIS e Cofins da alíquota efetiva (LC 123, Anexos I e II) e estima o valor a recuperar nos últimos 5 anos (CTN, art. 168). Produtos em que o NCM sozinho não basta aparecem como "a conferir". Exemplo fictício: `exemplos/credito-simples/` (gerado por `scripts/gerar_exemplo_credito.py`). É uma estimativa: quem confirma no PGDAS-D é o contador.
+
 ### Front web para o usuário final (`web/`)
 
 Versão para o contador, sem os detalhes técnicos do Streamlit: enviar o cadastro → revisar só o que a tabela e a IA não confirmaram → baixar a planilha com o cClassTrib. Também tem a consulta de um produto. Usa a mesma lógica de `copiloto/`.

@@ -63,9 +63,10 @@ O enquadramento do cadastro é a implantação: para um cliente, acontece uma ve
 - [ ] Captura das notas de entrada pela SEFAZ (Distribuição DF-e), com o certificado A1 do cliente.
 
 **Frente 3, módulo à parte: Simples Nacional**
-- [ ] Recuperação de PIS/Cofins monofásico pago de novo no DAS (revenda de medicamentos, higiene e perfumaria, autopeças, bebidas frias, combustíveis, pneus), identificada pelo NCM e valorizada pelas notas de saída.
+- [x] (02/12, REQ-49 a REQ-54, issues #13 e #14; pedido do professor para a apresentação de 07/12) Recuperação de PIS/Cofins monofásico pago de novo no DAS (revenda de medicamentos, higiene e perfumaria, autopeças, bebidas frias, combustíveis, pneus), identificada pelo NCM e valorizada pelas notas de saída.
 - [ ] Receita com ICMS por substituição tributária não separada no PGDAS-D.
 - [ ] Decisão na Reforma: IBS/CBS dentro do DAS ou por fora, pela mistura de clientes empresa × consumidor final das notas de saída.
+- [x] (02/12) Tabela de NCM monofásico com a fonte legal em `dados/legislacao/` (combustíveis sem NCM na lei ficaram de fora). Falta a de ICMS-ST.
 - Antes de mostrar qualquer valor: montar a tabela de NCM monofásico e de ST com a fonte legal conferida (federal e do estado) e conferir na LC 214 as regras e os prazos da opção do Simples.
 
 ## Limitações (para o artigo)
