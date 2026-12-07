@@ -353,7 +353,12 @@ def decidir(item: ItemLote) -> None:
     s, c = item.sugestao, item.conferencia
     codigo, motivo_codigo = escolher_cclasstrib(s.enquadramento, c.candidatos)
 
-    if s.enquadramento == "REVISAO_HUMANA":
+    # REQ-55: quando a validação barrou a resposta, quem mandou para a fila foi a aplicação, não a IA
+    recusa = next((a for a in s.alertas if a.startswith(("Categoria inesperada", "Resposta vazia"))), "")
+    if recusa:
+        item.motivo = ("Resposta da IA fora do formato combinado e recusada pela aplicação. " + recusa +
+                       " Decida pelo produto e pela tabela oficial.")
+    elif s.enquadramento == "REVISAO_HUMANA":
         item.motivo = (c.mensagem if c.situacao == "DIVERGE" else "A IA pediu revisão: " + s.justificativa)
         if c.situacao == "DIVERGE" and fora_da_tabela(item.ncm):
             item.motivo += " Atenção: " + fora_da_tabela(item.ncm) + "."
