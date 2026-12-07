@@ -8,6 +8,12 @@ Em uma frase: transformar os dados fiscais que a empresa já tem (XMLs de NF-e e
 - Plano até a entrega (aulas 7 e 8): [docs/plano.md](docs/plano.md)
 - Regras da transição (a conferir na lei): [docs/regras-transicao.md](docs/regras-transicao.md)
 
+## Vídeo: o Copiloto do zero (9 min 30 s)
+
+[![Assistir ao vídeo: Copiloto da Reforma Tributária, do zero](docs/video/capa-copiloto-do-zero.jpg)](https://github.com/koroberto/copiloto-reforma-tributaria/releases/download/video-do-zero/copiloto-do-zero.mp4)
+
+Para quem nunca estudou contabilidade. O vídeo explica o que é a Reforma Tributária e o que o Copiloto faz. Depois mostra como operá-lo, do envio do cadastro do cliente até a planilha com o cClassTrib entregue ao cliente, e fecha com a recuperação de crédito. Os prints são do Copiloto publicado, e os dados do exemplo são fictícios. [Página da release](https://github.com/koroberto/copiloto-reforma-tributaria/releases/tag/video-do-zero) · [download do MP4](https://github.com/koroberto/copiloto-reforma-tributaria/releases/download/video-do-zero/copiloto-do-zero.mp4) (68 MB).
+
 ## Divisão de responsabilidade entre código e IA
 
 | Parte | Quem faz | Por quê |
