@@ -92,6 +92,10 @@ Formato EARS, como na Aula 07 de Construção de Assistentes (EARS → BDD → T
 - **REQ-53** Quando o contador envia os XMLs das notas de venda, o sistema deve somar, por competência e por produto, a receita monofásica das vendas da própria empresa e estimar o valor pago a mais (receita monofásica × parte de PIS e Cofins da alíquota efetiva).
 - **REQ-54** Se a competência já passou de 5 anos (CTN, art. 168) ou for de 2027 em diante (sem PIS/Cofins pela LC 214), o sistema deve deixá-la fora do valor e avisar; e deve destacar as competências que completam 5 anos nos próximos 90 dias.
 
+## Qualidade da IA (Aula 6, 07/12/2026)
+
+- **REQ-55** Se a validação recusar a resposta da IA (categoria fora da lista ou resposta vazia), o sistema deve mandar o item para a fila dizendo que a resposta foi recusada pela aplicação e qual categoria chegou, sem apresentar a justificativa da IA como um pedido de revisão dela.
+
 ## Requisito → teste
 
 | Requisito | Testes (pytest) |
@@ -120,6 +124,7 @@ Formato EARS, como na Aula 07 de Construção de Assistentes (EARS → BDD → T
 | REQ-44 a REQ-47 | `test_omie.py::test_REQ44_*` a `test_REQ47_*` |
 | REQ-48 | `test_banco.py::test_REQ48_*` |
 | REQ-49 a REQ-54 | `test_credito.py::test_REQ49_*` a `test_REQ54_*` |
+| REQ-55 | `test_lote.py::test_REQ55_*` |
 | REQ-18 | `test_lote.py::test_REQ18_*` (contagem de pendentes; o botão desabilitado foi conferido na tela) |
 
 ## Teste de mutação

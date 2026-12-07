@@ -378,3 +378,23 @@ def test_REQ39_sem_aprovados_pela_regra_nao_pede_conferencia():
         assert aplicar_decisao(i, outra, "200003" if outra == "ALIQUOTA_ZERO" else "") is None
     assert not any(i.decidido_por == "automático" for i in itens)
     assert lote.pronto_para_exportar(itens, automaticos_conferidos=False) == (True, "")
+
+
+@pytest.mark.parametrize("resposta, recebida", [
+    ("1 | RECLAMACAO | alta | O cliente está insatisfeito.", "RECLAMACAO"),
+    ("1 | ISENTO | alta | Arroz é isento.", "ISENTO"),
+])
+def test_REQ55_categoria_fora_da_lista_nao_aparece_como_pedido_da_ia(resposta, recebida):
+    """Aula 6, teste 5: a validação barrou a resposta; o motivo não pode dizer que a IA pediu revisão."""
+    itens = lote.preparar([{"codigo": "", "descricao": "Arroz branco tipo 1 5 kg", "ncm": "1006.30.21"}])
+    classificar_lote(itens, "MANUAL", resposta)
+    item = itens[0]
+    assert item.status == REVISAR and item.decisao == ""
+    assert "A IA pediu revisão" not in item.motivo
+    assert "recusada pela aplicação" in item.motivo and recebida in item.motivo
+
+
+def test_REQ55_revisao_pedida_pela_ia_continua_com_o_motivo_dela():
+    itens = lote.preparar([{"codigo": "", "descricao": "Produto diverso", "ncm": ""}])
+    classificar_lote(itens, "MANUAL", "1 | REVISAO_HUMANA | baixa | Descrição genérica e sem NCM.")
+    assert itens[0].motivo == "A IA pediu revisão: Descrição genérica e sem NCM."
