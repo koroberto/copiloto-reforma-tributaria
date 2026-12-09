@@ -503,3 +503,17 @@ def test_REQ65_sem_coluna_de_receita_nada_muda():
     linhas = ler_planilha(b"codigo;descricao;ncm\n1;Arroz;10063021\n", "c.csv")
     assert linhas == [{"codigo": "1", "descricao": "Arroz", "ncm": "10063021"}]
     assert preparar(linhas)[0].receita is None
+
+
+@pytest.mark.parametrize("texto, valor", [
+    ("420.000", "420000"), ("1.234.567", "1234567"), ("R$ 1.234,56", "1234.56"), ("1,234.56", "1234.56"),
+    ("420000.5", "420000.5"), ("2000", "2000"), ("12,5", "12.5"), ("-100", None), ("abc", None), ("", None),
+])
+def test_REQ65_valores_em_formatos_comuns(texto, valor):
+    from decimal import Decimal
+    assert lote.ler_valor(texto) == (None if valor is None else Decimal(valor))
+
+
+def test_REQ65_coluna_vendas_sozinha_nao_e_receita():
+    linhas = ler_planilha(b"codigo;descricao;ncm;vendas\n1;Arroz;10063021;1200\n", "c.csv")
+    assert "receita" not in linhas[0]

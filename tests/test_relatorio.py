@@ -79,3 +79,13 @@ def test_REQ68_relatorio_so_com_a_analise_pronta():
     lt.marcar_duvida(itens[0])
     with pytest.raises(relatorio.NaoPronto, match="contador"):
         relatorio.montar(itens, conferidos=True)
+
+
+def test_REQ67_receita_informada_de_grupo_sem_produtos_nao_entra():
+    itens = pronto()
+    for i in itens:
+        if i.decisao == "REDUCAO_60":
+            i.decisao = "PADRAO"
+    r = relatorio.montar(itens, conferidos=True, receitas_grupo={"REDUCAO_60": Decimal("1000000")})
+    assert grupo(r, "REDUCAO_60")["quantidade"] == 0 and grupo(r, "REDUCAO_60")["receita_informada"] is False
+    assert r["total"]["economia"] == Decimal("0.00")

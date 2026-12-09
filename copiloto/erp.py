@@ -36,10 +36,18 @@ def enviar(itens: list[ItemLote], erp: str, estado: dict[str, str], conferidos: 
     pronto, motivo = pronto_para_exportar(itens, conferidos)
     if not pronto:
         raise NaoPronto(motivo)
+    # Código repetido com cClassTrib diferente: o ERP ficaria só com o último; melhor barrar e avisar.
+    codigos_por_produto: dict[str, set[str]] = {}
+    for i in itens:
+        if i.codigo:
+            codigos_por_produto.setdefault(i.codigo, set()).add(i.cclasstrib)
     resultados = []
     for i in itens:
         if not i.codigo:
             situacao, motivo = "ERRO", "Produto sem código no cadastro: o ERP não sabe qual produto atualizar."
+        elif len(codigos_por_produto[i.codigo]) > 1:
+            situacao, motivo = "ERRO", ("Código repetido no cadastro com cClassTrib diferentes: corrija o cadastro para "
+                                        "o ERP saber qual vale.")
         elif not re.fullmatch(r"\d{6}", i.cclasstrib or ""):
             situacao, motivo = "ERRO", "O cClassTrib precisa ter 6 dígitos."
         elif estado.get(i.codigo) == i.cclasstrib:
@@ -49,7 +57,7 @@ def enviar(itens: list[ItemLote], erp: str, estado: dict[str, str], conferidos: 
             estado[i.codigo] = i.cclasstrib
         resultados.append({"codigo": i.codigo, "descricao": i.descricao, "cclasstrib": i.cclasstrib,
                            "situacao": situacao, "motivo": motivo})
-    validos = [i for i in itens if i.codigo and re.fullmatch(r"\d{6}", i.cclasstrib or "")]
+    validos = [i for i, r in zip(itens, resultados) if r["situacao"] != "ERRO"]
     return {"erp": f"{ERPS[erp]} (simulado)", "erp_id": erp,
             "protocolo": uuid.uuid4().hex[:10].upper(),
             "enviado_em": datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S"),

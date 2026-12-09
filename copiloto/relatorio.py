@@ -47,7 +47,7 @@ def montar(itens: list[ItemLote], conferidos: bool, receitas_grupo: dict[str, De
     for cat in ORDEM:
         do_grupo = [i for i in itens if i.decisao == cat]
         com_receita = [i for i in do_grupo if i.receita is not None]
-        informada = not com_receita and cat in receitas_grupo and receitas_grupo[cat] is not None
+        informada = bool(do_grupo) and not com_receita and receitas_grupo.get(cat) is not None
         receita = sum((i.receita for i in com_receita), Decimal("0")) if com_receita else (
             Decimal(receitas_grupo[cat]) if informada else Decimal("0"))
         g = {"categoria": cat, "nome": NOMES[cat], "quantidade": len(do_grupo),

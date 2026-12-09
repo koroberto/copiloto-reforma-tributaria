@@ -43,3 +43,13 @@ def test_REQ68_nao_envia_sem_a_analise_pronta():
 def test_REQ69_erp_desconhecido():
     with pytest.raises(ValueError):
         erp.enviar(pronto(), "sap", {}, conferidos=True)
+
+
+def test_REQ69_codigo_repetido_com_cclasstrib_diferente_vira_erro():
+    itens, estado = pronto(), {}
+    itens[1].codigo = itens[0].codigo                       # dois produtos com o mesmo código
+    itens[1].cclasstrib = "000001" if itens[0].cclasstrib != "000001" else "200003"
+    e = erp.enviar(itens, "omie", estado, conferidos=True)
+    erros = [r for r in e["resultados"] if r["situacao"] == "ERRO"]
+    assert len(erros) == 2 and all("repetido" in r["motivo"] for r in erros)
+    assert itens[0].codigo not in estado

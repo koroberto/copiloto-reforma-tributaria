@@ -707,7 +707,7 @@ async function rota() {
   else if (h.startsWith("analise-")) {
     const chave = h.slice(8);
     if (!LOTE || LOTE.id !== chave) {
-      try { LOTE = await api("api/lotes/" + encodeURIComponent(chave)); abertos.clear(); }
+      try { LOTE = await api("api/lotes/" + encodeURIComponent(chave)); abertos.clear(); FOCO = null; PAINEL = ""; editandoAuto.clear(); }
       catch (e) { location.hash = "#analises"; return; }
     }
     mostrarRevisao();
@@ -837,7 +837,7 @@ async function enviar(fd, botao, rotulo, mostrarErro = msgEnvio) {
   botao.innerHTML = `<span class="spin" aria-hidden="true"></span>${rotulo}`;
   try {
     LOTE = await api("api/lotes", { method: "POST", body: fd });
-    abertos.clear();
+    abertos.clear(); FOCO = null; PAINEL = ""; editandoAuto.clear();
     location.hash = "#analise-" + LOTE.id;
   } catch (e) { mostrarErro(e.message); }
   finally {

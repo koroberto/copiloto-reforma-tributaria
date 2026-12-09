@@ -80,17 +80,22 @@ class ItemLote:
 # ---------------------------------------------------------------- 1. leitura do cadastro
 
 # Coluna opcional de receita (REQ-65): só entra no dicionário da linha quando a planilha a tem.
-COLUNAS_RECEITA = ("receita", "receita anual", "faturamento", "faturamento anual", "vendas", "valor vendido",
-                   "receita 12 meses", "receita12m", "receita ultimos 12 meses")
+# "Vendas" sozinho fica de fora: muitos ERPs usam esse nome para a quantidade vendida, não para o valor.
+COLUNAS_RECEITA = ("receita", "receita anual", "faturamento", "faturamento anual", "valor vendido", "valor das vendas",
+                   "vendas r$", "receita 12 meses", "receita12m", "receita ultimos 12 meses")
 
 
 def ler_valor(texto: str) -> Decimal | None:
-    """'R$ 1.234,56' → Decimal('1234.56'). Vazio ou inválido → None."""
+    """'R$ 1.234,56' → Decimal('1234.56'); '420.000' → 420000 (milhar sem centavos). Vazio ou inválido → None."""
     t = re.sub(r"[R$\s]", "", texto or "")
     if not t:
         return None
-    if "," in t:
+    if "," in t and "." in t and t.rindex(".") > t.rindex(","):      # formato americano: 1,234.56
+        t = t.replace(",", "")
+    elif "," in t:                                                     # formato brasileiro: 1.234,56
         t = t.replace(".", "").replace(",", ".")
+    elif re.fullmatch(r"\d{1,3}(\.\d{3})+", t):                       # milhar brasileiro sem centavos: 420.000
+        t = t.replace(".", "")
     try:
         valor = Decimal(t)
     except InvalidOperation:

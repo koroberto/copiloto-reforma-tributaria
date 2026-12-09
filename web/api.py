@@ -428,7 +428,10 @@ async def enviar_erp(request: Request) -> JSONResponse:
     lid = request.path_params["lid"]
     if obter_lote(lid) is None:
         return erro("Este cadastro não foi encontrado. Envie de novo.", 404)
-    destino = (await request.json()).get("erp", "")
+    try:
+        destino = str((await request.json()).get("erp", ""))
+    except ValueError:
+        return erro("Escolha o sistema do cliente (omie, bling ou tiny).")
     lote = LOTES[lid]
     estado = no_banco(banco.estado_erp, lid, destino)
     if estado is None:
