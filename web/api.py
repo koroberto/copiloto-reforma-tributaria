@@ -19,12 +19,13 @@ from pathlib import Path
 from starlette.applications import Starlette
 from starlette.concurrency import run_in_threadpool
 from starlette.requests import Request
-from starlette.responses import FileResponse, JSONResponse, Response
+from starlette.responses import FileResponse, HTMLResponse, JSONResponse, Response
 from starlette.routing import Mount, Route
 from starlette.staticfiles import StaticFiles
 
-from copiloto import banco, credito, omie
+from copiloto import banco, credito, erp, omie, relatorio
 from copiloto import lote as lt
+from web import relatorio_html
 from copiloto.enquadramento import ROTULOS, IAIndisponivel, chamar_gemini, formatar_ncm
 
 PASTA = Path(__file__).resolve().parent
@@ -102,6 +103,7 @@ def item_json(i: lt.ItemLote) -> dict:
         "status": i.status, "motivo": i.motivo,
         "decisao": i.decisao, "cclasstrib": i.cclasstrib, "cclasstrib_descricao": desc_cc, "anexo": anexo,
         "decidido_por": i.decidido_por,
+        "sugestao_ia": i.sugestao_ia, "sugestao_em_palavras": lt.sugestao_em_palavras(i), "duvida": i.duvida,
         "candidatos": [{"cclasstrib": t.cclasstrib, "descricao": t.descricao, "anexo": t.anexo,
                         "categoria": t.categoria, "depende_da_operacao": t.depende_da_operacao}
                        for t in (i.candidatos if i.ncm else [])],
@@ -116,7 +118,9 @@ def lote_json(lid: str) -> dict:
     return {"id": lid, "nome": lote["nome"], "ia": lote["ia"], "avisos": lote["avisos"], "falhas": lote["falhas"],
             "automaticos_conferidos": lote.get("conferidos", False), "pronto": pronto, "bloqueio": bloqueio,
             "resumo": {"itens": r["itens"], "automaticos": r["automáticos"], "revisados": r["revisados"],
-                       "pendentes": r["pendentes"]},
+                       "pendentes": r["pendentes"], "duvidas": r["dúvidas"]},
+            "tem_receita": any(i.receita is not None for i in itens), "empresa": lote.get("empresa") or "",
+            "envios_erp": (no_banco(banco.envios_erp, lid) or []) if pronto else [],
             "itens": [item_json(i) for i in itens]}
 
 
@@ -130,7 +134,7 @@ def guardar(itens, nome: str, ia: str, avisos: list[str], falhas: list[str], emp
         LOTES.pop(min(LOTES, key=lambda k: LOTES[k]["criado"]))
     lid = uuid.uuid4().hex
     LOTES[lid] = {"itens": itens, "nome": nome, "ia": ia, "avisos": avisos, "falhas": falhas, "conferidos": False,
-                  "criado": time.time()}
+                  "criado": time.time(), "empresa": empresa}
     no_banco(lambda con: banco.salvar_cadastro(con, banco.obter_empresa(con, empresa), lid, origem, nome, ia,
                                                avisos + [f"Arquivo ignorado: {f}" for f in falhas], itens))
     return lid
@@ -220,6 +224,25 @@ async def historico(request: Request) -> JSONResponse:
         return JSONResponse({"clientes": [], "analises": [], "erro_banco":
                              "O histórico está indisponível agora. Dá para fazer uma nova análise normalmente."})
     return JSONResponse({"clientes": clientes, "analises": analises})
+
+
+async def clientes(request: Request) -> JSONResponse:
+    """Página inicial: lista de clientes com busca, filtro e páginas, e o que está em aberto (REQ-61 a REQ-64)."""
+    q = request.query_params
+    try:
+        pagina = int(q.get("pagina") or 1)
+    except ValueError:
+        pagina = 1
+    filtro = q.get("filtro") if q.get("filtro") in banco.FILTROS else "todos"
+    ordem = q.get("ordem") if q.get("ordem") in banco.ORDENS else "recentes"
+    painel = no_banco(banco.painel_clientes, (q.get("busca") or "")[:80], filtro, ordem, pagina)
+    continuar = no_banco(banco.para_continuar)
+    if painel is None or continuar is None:
+        return JSONResponse({"erro_banco": "A lista de clientes está indisponível agora. Dá para fazer uma nova "
+                                           "análise normalmente.", "clientes": [], "total": 0, "pagina": 1,
+                             "paginas": 1, "contagem": {"todos": 0, "pendentes": 0, "prontos": 0},
+                             "continuar": {"total": 0, "analises": []}})
+    return JSONResponse({**painel, "filtro": filtro, "ordem": ordem, "continuar": continuar})
 
 
 async def criar_lote(request: Request) -> JSONResponse:
@@ -315,6 +338,12 @@ async def decidir_item(request: Request) -> JSONResponse:
     if corpo.get("desfazer"):
         item.decisao = item.cclasstrib = item.decidido_por = ""
         msg = None
+    elif "duvida" in corpo:          # "Não sei, deixar para o contador" (REQ-58)
+        if corpo["duvida"]:
+            lt.marcar_duvida(item, corpo.get("observacao"))
+        else:
+            lt.desmarcar_duvida(item)
+        msg = None
     else:
         msg = lt.aplicar_decisao(item, corpo.get("decisao", ""), corpo.get("cclasstrib", ""), corpo.get("observacao"))
     no_banco(banco.registrar_decisao, lid, item)
@@ -347,6 +376,77 @@ async def baixar(request: Request) -> Response:
                     headers={"Content-Disposition": 'attachment; filename="cadastro-com-cclasstrib.csv"'})
 
 
+async def baixar_duvidas(request: Request) -> Response:
+    """Lista dos produtos deixados para o contador (REQ-59)."""
+    lid = request.path_params["lid"]
+    if obter_lote(lid) is None:
+        return erro("Este cadastro não foi encontrado. Envie de novo.", 404)
+    return Response(lt.exportar_duvidas_csv(LOTES[lid]["itens"]), media_type="text/csv; charset=utf-8",
+                    headers={"Content-Disposition": 'attachment; filename="duvidas-para-o-contador.csv"'})
+
+
+def _jsonavel(v):
+    """Decimal vira número para o JSON (os valores já vêm arredondados em centavos)."""
+    from decimal import Decimal
+    if isinstance(v, Decimal):
+        return float(v)
+    if isinstance(v, dict):
+        return {k: _jsonavel(x) for k, x in v.items()}
+    if isinstance(v, list):
+        return [_jsonavel(x) for x in v]
+    return v
+
+
+def _receitas_grupo(request: Request) -> dict:
+    """Receita anual por grupo informada na tela (REQ-67): ?r_ALIQUOTA_ZERO=100000&r_REDUCAO_60=..."""
+    saida = {}
+    for cat in relatorio.ORDEM:
+        valor = lt.ler_valor(request.query_params.get("r_" + cat, ""))
+        if valor is not None:
+            saida[cat] = valor
+    return saida
+
+
+async def ver_relatorio(request: Request) -> Response:
+    """Relatório para o empresário (REQ-66 a REQ-68): JSON para a tela e HTML para imprimir."""
+    lid = request.path_params["lid"]
+    if obter_lote(lid) is None:
+        return erro("Este cadastro não foi encontrado. Envie de novo.", 404)
+    lote = LOTES[lid]
+    try:
+        r = relatorio.montar(lote["itens"], lote.get("conferidos", False), _receitas_grupo(request))
+    except relatorio.NaoPronto as e:
+        return erro(f"O relatório sai quando a análise estiver pronta. {e}", 409)
+    if request.url.path.endswith(".html"):
+        cliente = request.query_params.get("cliente") or lote.get("empresa") or lote["nome"]
+        return HTMLResponse(relatorio_html.pagina(r, cliente[:80]))
+    return JSONResponse(_jsonavel(r))
+
+
+async def enviar_erp(request: Request) -> JSONResponse:
+    """Envio direto ao ERP do cliente, simulado (REQ-68, REQ-69)."""
+    lid = request.path_params["lid"]
+    if obter_lote(lid) is None:
+        return erro("Este cadastro não foi encontrado. Envie de novo.", 404)
+    try:
+        destino = str((await request.json()).get("erp", ""))
+    except ValueError:
+        return erro("Escolha o sistema do cliente (omie, bling ou tiny).")
+    lote = LOTES[lid]
+    estado = no_banco(banco.estado_erp, lid, destino)
+    if estado is None:
+        estado = lote.setdefault("erp_estado", {}).setdefault(destino, {})
+    try:
+        envio = erp.enviar(lote["itens"], destino, estado, lote.get("conferidos", False))
+    except erp.NaoPronto as e:
+        return erro(f"O envio sai quando a análise estiver pronta. {e}", 409)
+    except ValueError as e:
+        return erro(str(e))
+    no_banco(banco.registrar_envio_erp, lid, destino, envio, estado)
+    envio["enviado_em"] = banco.para_brasilia(envio["enviado_em"])
+    return JSONResponse({**envio, "envios": no_banco(banco.envios_erp, lid) or []})
+
+
 async def consultar(request: Request) -> JSONResponse:
     corpo = await request.json()
     descricao, ncm = (corpo.get("descricao") or "").strip(), (corpo.get("ncm") or "").strip()
@@ -372,6 +472,7 @@ app = Starlette(routes=[
     Route("/", pagina),
     Route("/api/info", info),
     Route("/api/historico", historico),
+    Route("/api/clientes", clientes),
     Route("/api/omie/testar", omie_testar, methods=["POST"]),
     Route("/api/credito", calcular_credito, methods=["POST"]),
     Route("/api/modelo.csv", modelo),
@@ -381,5 +482,9 @@ app = Starlette(routes=[
     Route("/api/lotes/{lid}/itens/{n:int}", decidir_item, methods=["POST"]),
     Route("/api/lotes/{lid}/conferencia", conferir_automaticos, methods=["POST"]),
     Route("/api/lotes/{lid}/planilha.csv", baixar),
+    Route("/api/lotes/{lid}/duvidas.csv", baixar_duvidas),
+    Route("/api/lotes/{lid}/relatorio", ver_relatorio),
+    Route("/api/lotes/{lid}/relatorio.html", ver_relatorio),
+    Route("/api/lotes/{lid}/erp", enviar_erp, methods=["POST"]),
     Mount("/static", StaticFiles(directory=PASTA / "static"), name="static"),
 ])

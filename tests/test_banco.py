@@ -202,3 +202,121 @@ def test_REQ48_banco_antigo_reconstruido_sem_perder_analises(tmp_path):
     itens, avisos = exemplo()
     banco.salvar_cadastro(con, banco.obter_empresa(con, "Cliente Omie"), "om1", "OMIE", "Omie", "gemini", avisos, itens)
     assert [a["origem"] for a in banco.listar_analises(con)] == ["OMIE", "EXEMPLO"]
+
+
+def test_REQ60_duvida_e_sugestao_original_gravadas_e_reabertas(tmp_path):
+    arquivo = tmp_path / "c.db"
+    con = banco.conectar(arquivo)
+    itens = gravar(con)
+    margarina = next(i for i in itens if i.codigo == "1007")
+    lt.marcar_duvida(margarina, "Margarina ou creme vegetal?")
+    banco.registrar_decisao(con, "abc", margarina)
+    con.close()
+    reaberto = banco.carregar_cadastro(banco.conectar(arquivo), "abc")["itens"]
+    m2 = next(i for i in reaberto if i.codigo == "1007")
+    assert m2.duvida and m2.observacao == "Margarina ou creme vegetal?" and m2.decisao == ""
+    absorvente = next(i for i in reaberto if i.codigo == "1014")
+    assert absorvente.sugestao_ia == "ALIQUOTA_ZERO"
+    assert lt.resumo(reaberto) == lt.resumo(itens)
+
+
+def test_REQ60_banco_antigo_ganha_as_colunas(tmp_path):
+    import sqlite3
+    arquivo = tmp_path / "velho.db"
+    con = banco.conectar(arquivo)
+    gravar(con)
+    con.execute("ALTER TABLE enquadramento DROP COLUMN duvida")
+    con.execute("ALTER TABLE enquadramento DROP COLUMN sugestao_ia_original")
+    con.commit(); con.close()
+    reaberto = banco.carregar_cadastro(banco.conectar(arquivo), "abc")
+    assert len(reaberto["itens"]) == 34 and not any(i.duvida for i in reaberto["itens"])
+    assert {c[1] for c in sqlite3.connect(arquivo).execute("PRAGMA table_info(enquadramento)")} >= {
+        "duvida", "sugestao_ia_original"}
+
+
+# ---- página inicial para muitos clientes (REQ-61 a REQ-64)
+
+def _escritorio(tmp_path):
+    """Três clientes: Silva (última análise pronta), Bom Preço (em revisão), Açougue São João (em revisão)."""
+    con = _historico(tmp_path)
+    gravar(con, "a4", empresa="Açougue São João")
+    con.execute("UPDATE cadastro SET criado_em = '2026-12-02 12:00:00' WHERE chave = 'a4'")
+    con.commit()
+    return con
+
+
+def test_REQ61_busca_sem_acento_e_sem_maiuscula(tmp_path):
+    con = _escritorio(tmp_path)
+    assert [c["apelido"] for c in banco.painel_clientes(con, busca="sao joao")["clientes"]] == ["Açougue São João"]
+    assert [c["apelido"] for c in banco.painel_clientes(con, busca="PREÇO")["clientes"]] == ["Mercado Bom Preço"]
+    assert banco.painel_clientes(con, busca="inexistente")["total"] == 0
+
+
+def test_REQ62_situacao_pela_ultima_analise_e_filtros_com_contagem(tmp_path):
+    con = _escritorio(tmp_path)
+    p = banco.painel_clientes(con)
+    por_nome = {c["apelido"]: c for c in p["clientes"]}
+    assert por_nome["Distribuidora Silva"]["situacao"] == "PRONTA"          # a3 (a mais recente dela) está pronta
+    assert por_nome["Mercado Bom Preço"]["situacao"] == "EM_REVISAO" and por_nome["Mercado Bom Preço"]["pendentes"] == 7
+    assert por_nome["Distribuidora Silva"]["chave_ultima"] == "a3"
+    assert p["contagem"] == {"todos": 3, "pendentes": 2, "prontos": 1}
+    assert [c["apelido"] for c in banco.painel_clientes(con, filtro="prontos")["clientes"]] == ["Distribuidora Silva"]
+    assert {c["apelido"] for c in banco.painel_clientes(con, filtro="pendentes")["clientes"]} == {
+        "Mercado Bom Preço", "Açougue São João"}
+
+
+def test_REQ62_falta_conferir_conta_como_pendencia(tmp_path):
+    con = _escritorio(tmp_path)
+    banco.registrar_conferencia(con, "a3", False)
+    silva = next(c for c in banco.painel_clientes(con)["clientes"] if c["apelido"] == "Distribuidora Silva")
+    assert silva["situacao"] == "FALTA_CONFERIR" and banco.painel_clientes(con)["contagem"]["pendentes"] == 3
+
+
+def test_REQ63_paginas_de_20_com_total_e_ordem(tmp_path):
+    con = banco.conectar(tmp_path / "c.db")
+    itens, avisos = exemplo()
+    for n in range(45):
+        eid = banco.obter_empresa(con, f"Cliente {n:02d}")
+        banco.salvar_cadastro(con, eid, f"k{n}", "EXEMPLO", "c.csv", "gravada", avisos, itens[:2])
+        con.execute("UPDATE cadastro SET criado_em = ? WHERE chave = ?", (f"2026-12-01 10:{n:02d}:00", f"k{n}"))
+    con.commit()
+    p1 = banco.painel_clientes(con)
+    assert p1["total"] == 45 and p1["pagina"] == 1 and p1["paginas"] == 3 and len(p1["clientes"]) == 20
+    assert p1["clientes"][0]["apelido"] == "Cliente 44"                        # mais recente primeiro
+    p3 = banco.painel_clientes(con, pagina=3)
+    assert [c["apelido"] for c in p3["clientes"]][-1] == "Cliente 00" and len(p3["clientes"]) == 5
+    assert banco.painel_clientes(con, pagina=99)["pagina"] == 3                # página além do fim vai para a última
+    assert banco.painel_clientes(con, ordem="nome")["clientes"][0]["apelido"] == "Cliente 00"
+
+
+def test_REQ63_ordem_por_pendencias(tmp_path):
+    con = _escritorio(tmp_path)
+    nomes = [c["apelido"] for c in banco.painel_clientes(con, ordem="pendencias")["clientes"]]
+    assert nomes[-1] == "Distribuidora Silva"                                 # 0 pendências fica por último
+
+
+def test_REQ64_para_continuar_uma_por_cliente_mais_recente_primeiro(tmp_path):
+    con = _escritorio(tmp_path)
+    fila = banco.para_continuar(con)
+    assert [a["chave"] for a in fila["analises"]] == ["a4", "a2"] and fila["total"] == 2
+    gravar(con, "a5", empresa="Mercado Bom Preço")                            # análise nova do mesmo cliente
+    con.execute("UPDATE cadastro SET criado_em = '2026-12-03 09:00:00' WHERE chave = 'a5'")
+    con.commit()
+    assert [a["chave"] for a in banco.para_continuar(con)["analises"]] == ["a5", "a4"]
+    assert len(banco.para_continuar(con, limite=1)["analises"]) == 1 and banco.para_continuar(con, limite=1)["total"] == 2
+
+
+def test_REQ69_envio_ao_erp_gravado_e_estado_reaberto(tmp_path):
+    from copiloto import erp
+    con = banco.conectar(tmp_path / "c.db")
+    itens = gravar(con)
+    for i in itens:
+        if not i.decisao:
+            lt.aplicar_decisao(i, "PADRAO")
+    estado = banco.estado_erp(con, "abc", "omie")
+    assert estado == {}
+    envio = erp.enviar(itens, "omie", estado, conferidos=True)
+    banco.registrar_envio_erp(con, "abc", "omie", envio, estado)
+    assert banco.estado_erp(con, "abc", "omie") == estado and len(estado) == 34
+    envios = banco.envios_erp(con, "abc")
+    assert envios[0]["protocolo"] == envio["protocolo"] and envios[0]["atualizados"] == 34

@@ -145,7 +145,7 @@ def test_REQ11_reducao_que_so_vale_para_produtor_rural_nao_confirma():
 
 def test_REQ12_exemplo_aprova_27_e_manda_7_para_a_fila():
     itens, _ = exemplo_classificado()
-    assert resumo(itens) == {"itens": 34, "automáticos": 27, "revisados": 0, "pendentes": 7}
+    assert resumo(itens) == {"itens": 34, "automáticos": 27, "revisados": 0, "pendentes": 7, "dúvidas": 0}
 
 
 @pytest.mark.parametrize("n, cclasstrib", [(1, "200003"), (6, "200034"), (9, "200035"), (15, "200014"),
@@ -175,7 +175,7 @@ def test_REQ13_ncm_com_tratamento_fora_da_tabela_vai_para_a_fila():
     _, por_id = exemplo_classificado()
     assert por_id[13].motivo.startswith("Confira o produto: absorventes")   # fralda: a IA e a tabela concordam
     absorvente = por_id[14]                                                  # a IA disse zero; a tabela só tem o Anexo VIII
-    assert absorvente.motivo.startswith("A IA sugeriu ALIQUOTA_ZERO") and " Atenção: absorventes" in absorvente.motivo
+    assert absorvente.motivo.startswith("A IA sugeriu alíquota zero") and " Atenção: absorventes" in absorvente.motivo
     # REVISAO_HUMANA pedida pela própria IA não ganha o aviso, que é só para divergência com a tabela
     vago = item_com_resposta("Kit higiene", "96190000", "enquadramento: REVISAO_HUMANA\nconfianca: baixa\n"
                                                          "justificativa: Kit misto.")
@@ -224,7 +224,7 @@ def test_REQ15_REQ16_REQ19_contador_resolve_a_fila_e_a_planilha_sai():
         "Item 34: não há sugestão da IA para aceitar; escolha a decisão.",
         "Item 14: Informe o cClassTrib (6 dígitos) para a redução.",
         "Item 31: a sugestão da IA foi REVISAO_HUMANA; escolha a decisão.",
-        "Item 32: Para PADRAO o cClassTrib é 000001.",
+        "Item 32: Para alíquota cheia o cClassTrib é 000001.",
     ]
     assert por_id[7].cclasstrib == "200003" and por_id[7].decidido_por == "contador"
     assert (por_id[13].decisao, por_id[13].cclasstrib, por_id[13].observacao) == (
@@ -256,7 +256,7 @@ def test_REQ15_REQ16_REQ19_contador_resolve_a_fila_e_a_planilha_sai():
 
 def test_REQ16_decisao_recusada_nao_apaga_a_observacao():
     item = ItemLote(1, "", "Fralda", "96190000", observacao="anotação anterior")
-    assert aplicar_decisao(item, "PADRAO", "200035") == "Para PADRAO o cClassTrib é 000001."
+    assert aplicar_decisao(item, "PADRAO", "200035") == "Para alíquota cheia o cClassTrib é 000001."
     assert item.observacao == "anotação anterior" and item.decisao == ""
     assert aplicar_decisao(item, "PADRAO") is None and item.observacao == "anotação anterior"
 
@@ -271,7 +271,7 @@ def test_REQ17_automatico_alterado_passa_a_ser_do_contador():
 def test_REQ18_pendentes_contam_ate_a_fila_zerar():
     itens, por_id = exemplo_classificado()
     aplicar_linhas([{"nº": 13, "aceitar sugestão": True}], por_id)
-    assert resumo(itens) == {"itens": 34, "automáticos": 27, "revisados": 1, "pendentes": 6}
+    assert resumo(itens) == {"itens": 34, "automáticos": 27, "revisados": 1, "pendentes": 6, "dúvidas": 0}
 
 
 # ------------------------------------------------- modo Simulada na consulta de um produto (REQ-20, REQ-21)
@@ -398,3 +398,122 @@ def test_REQ55_revisao_pedida_pela_ia_continua_com_o_motivo_dela():
     itens = lote.preparar([{"codigo": "", "descricao": "Produto diverso", "ncm": ""}])
     classificar_lote(itens, "MANUAL", "1 | REVISAO_HUMANA | baixa | Descrição genérica e sem NCM.")
     assert itens[0].motivo == "A IA pediu revisão: Descrição genérica e sem NCM."
+
+
+# ---- uso por quem não é contador (REQ-56 a REQ-59)
+
+CODIGOS_INTERNOS = r"\b(ALIQUOTA_ZERO|REDUCAO_60|PADRAO|REGIME_ESPECIFICO|REVISAO_HUMANA)\b"
+
+
+def test_REQ56_sugestao_original_da_ia_fica_guardada_quando_a_tabela_nao_confirma():
+    _, por_id = exemplo_classificado()
+    absorvente = por_id[14]                      # a IA disse zero; a tabela por NCM só tem o Anexo VIII
+    assert absorvente.sugestao_ia == "ALIQUOTA_ZERO"
+    assert absorvente.sugestao.enquadramento == "REVISAO_HUMANA" and absorvente.conferencia.situacao == "DIVERGE"
+    assert por_id[1].sugestao_ia == por_id[1].sugestao.enquadramento == "ALIQUOTA_ZERO"   # arroz: nada mudou
+
+
+def test_REQ56_item_sem_sugestao_nao_tem_sugestao_original():
+    item = preparar([{"descricao": "", "ncm": "10063021"}])[0]
+    decidir(item)
+    assert item.sugestao_ia == ""
+
+
+@pytest.mark.parametrize("descricao, ncm, resposta", [
+    ("Absorvente com abas", "96190000", "enquadramento: ALIQUOTA_ZERO\nconfianca: alta\njustificativa: Art. 147."),
+    ("Adubo", "31010000", "enquadramento: REDUCAO_60\nconfianca: alta\njustificativa: Insumo agropecuário."),
+    ("Margarina", "15171000", "enquadramento: PADRAO\nconfianca: alta\njustificativa: Não está nos anexos."),
+    ("Arroz", "10063021", "enquadramento: ALIQUOTA_ZERO\nconfianca: media\njustificativa: Cesta básica."),
+    ("Kit", "96190000", "enquadramento: REVISAO_HUMANA\nconfianca: alta\njustificativa: Kit misto."),
+])
+def test_REQ57_mensagens_sem_codigo_interno(descricao, ncm, resposta):
+    import re
+    item = item_com_resposta(descricao, ncm, resposta)
+    assert not re.search(CODIGOS_INTERNOS, item.motivo), item.motivo
+    assert not re.search(CODIGOS_INTERNOS, item.conferencia.mensagem), item.conferencia.mensagem
+    assert not any(re.search(CODIGOS_INTERNOS, a) for a in item.sugestao.alertas), item.sugestao.alertas
+
+
+def test_REQ57_nenhum_motivo_do_exemplo_tem_codigo_interno():
+    import re
+    itens, _ = exemplo_classificado()
+    assert [i.motivo for i in itens if re.search(CODIGOS_INTERNOS, i.motivo)] == []
+
+
+def test_REQ58_deixar_para_o_contador_mantem_pendente_e_bloqueia_a_planilha():
+    itens, por_id = exemplo_classificado()
+    margarina = por_id[7]
+    lote.marcar_duvida(margarina, "É margarina comum ou creme vegetal?")
+    assert margarina.duvida and margarina.decisao == "" and margarina.observacao == "É margarina comum ou creme vegetal?"
+    r = resumo(itens)
+    assert r["dúvidas"] == 1 and r["pendentes"] == 7
+    for i in itens:                               # decide todo o resto
+        if not i.decisao and i is not margarina:
+            aplicar_decisao(i, "PADRAO")
+    pronto, motivo = lote.pronto_para_exportar(itens, True)
+    assert not pronto and motivo == "Falta 1 produto, deixado para o contador."
+
+
+def test_REQ58_decidir_ou_desfazer_tira_a_duvida():
+    _, por_id = exemplo_classificado()
+    margarina, fralda = por_id[7], por_id[13]
+    lote.marcar_duvida(margarina)
+    assert aplicar_decisao(margarina, "ALIQUOTA_ZERO") is None and not margarina.duvida
+    lote.marcar_duvida(fralda, "Conferir com o fornecedor")
+    lote.desmarcar_duvida(fralda)
+    assert not fralda.duvida and fralda.decisao == "" and fralda.observacao == "Conferir com o fornecedor"
+
+
+def test_REQ58_item_ja_decidido_volta_para_a_fila_ao_virar_duvida():
+    _, por_id = exemplo_classificado()
+    arroz = por_id[1]
+    assert arroz.decisao == "ALIQUOTA_ZERO"
+    lote.marcar_duvida(arroz)
+    assert arroz.duvida and arroz.decisao == arroz.cclasstrib == arroz.decidido_por == ""
+
+
+def test_REQ59_lista_de_duvidas_so_com_os_itens_marcados():
+    itens, por_id = exemplo_classificado()
+    lote.marcar_duvida(por_id[14], "Absorvente ou fralda?")
+    lote.marcar_duvida(por_id[7])
+    linhas = list(csv.reader(io.StringIO(lote.exportar_duvidas_csv(itens).decode("utf-8-sig")), delimiter=";"))
+    assert linhas[0] == ["codigo", "produto", "ncm", "sugestao_da_ia", "por_que_ficou_em_duvida", "pergunta"]
+    assert [l[0] for l in linhas[1:]] == ["1007", "1014"]
+    absorvente = linhas[2]
+    assert absorvente[3] == "alíquota zero (a tabela oficial não confirma)" and absorvente[5] == "Absorvente ou fralda?"
+    assert absorvente[2] == "9619.00.00" and absorvente[4] == por_id[14].motivo
+
+
+def test_REQ59_sem_duvidas_a_lista_so_tem_o_cabecalho():
+    itens, _ = exemplo_classificado()
+    assert lote.exportar_duvidas_csv(itens).decode("utf-8-sig").strip().count("\n") == 0
+
+
+# ---- receita por produto (REQ-65)
+
+def test_REQ65_coluna_de_receita_opcional_em_formato_brasileiro():
+    texto = ("codigo;descricao;ncm;Receita anual\n1;Arroz;10063021;R$ 1.234,56\n2;Feijão;07133399;\n"
+             "3;Café;09012100;abc\n4;Leite;04012010;2000\n")
+    itens = preparar(ler_planilha(texto.encode("utf-8"), "c.csv"))
+    from decimal import Decimal
+    assert [i.receita for i in itens] == [Decimal("1234.56"), None, None, Decimal("2000")]
+
+
+def test_REQ65_sem_coluna_de_receita_nada_muda():
+    linhas = ler_planilha(b"codigo;descricao;ncm\n1;Arroz;10063021\n", "c.csv")
+    assert linhas == [{"codigo": "1", "descricao": "Arroz", "ncm": "10063021"}]
+    assert preparar(linhas)[0].receita is None
+
+
+@pytest.mark.parametrize("texto, valor", [
+    ("420.000", "420000"), ("1.234.567", "1234567"), ("R$ 1.234,56", "1234.56"), ("1,234.56", "1234.56"),
+    ("420000.5", "420000.5"), ("2000", "2000"), ("12,5", "12.5"), ("-100", None), ("abc", None), ("", None),
+])
+def test_REQ65_valores_em_formatos_comuns(texto, valor):
+    from decimal import Decimal
+    assert lote.ler_valor(texto) == (None if valor is None else Decimal(valor))
+
+
+def test_REQ65_coluna_vendas_sozinha_nao_e_receita():
+    linhas = ler_planilha(b"codigo;descricao;ncm;vendas\n1;Arroz;10063021;1200\n", "c.csv")
+    assert "receita" not in linhas[0]

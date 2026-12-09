@@ -96,6 +96,29 @@ Formato EARS, como na Aula 07 de Construção de Assistentes (EARS → BDD → T
 
 - **REQ-55** Se a validação recusar a resposta da IA (categoria fora da lista ou resposta vazia), o sistema deve mandar o item para a fila dizendo que a resposta foi recusada pela aplicação e qual categoria chegou, sem apresentar a justificativa da IA como um pedido de revisão dela.
 
+## Uso por quem não é contador (09/12/2026, proposta de UX em linguagem simples)
+
+- **REQ-56** Se a tabela oficial não confirmar a categoria sugerida pela IA, o sistema deve guardar a sugestão original da IA e mostrá-la como sugestão não confirmada pela tabela, em vez de apresentá-la como "incerta".
+- **REQ-57** O sistema deve escrever as mensagens ao usuário com o nome das categorias em palavras (alíquota zero, redução de 60%, alíquota cheia, regime específico, revisão humana), nunca com o código interno.
+- **REQ-58** Quando a pessoa marca um item como "Não sei, deixar para o contador", o sistema deve mantê-lo pendente, guardar a pergunta opcional, contá-lo como dúvida no resumo e não liberar a planilha enquanto ele não for decidido; decidir o item ou desfazer a marca tira a dúvida.
+- **REQ-59** Enquanto houver itens deixados para o contador, o sistema deve oferecer uma lista para baixar com código, produto, NCM, sugestão da IA em palavras, motivo da dúvida e a pergunta de cada um, e só com esses itens.
+- **REQ-60** O sistema deve gravar no banco a marca de dúvida e a sugestão original da IA, e devolvê-las iguais ao reabrir a análise; um banco criado antes deve ganhar as colunas sem perder dados.
+
+## Página inicial para muitos clientes (09/12/2026)
+
+- **REQ-61** Quando o usuário busca um cliente, o sistema deve achar pelo apelido sem diferenciar maiúsculas, minúsculas e acentos, em qualquer parte do nome.
+- **REQ-62** O sistema deve mostrar a situação de cada cliente pela análise mais recente dele (produtos para decidir, falta conferir ou pronta) e permitir filtrar por "com pendência" e "prontos", com a contagem de cada filtro.
+- **REQ-63** O sistema deve listar os clientes em páginas de 20, informando o total encontrado, e ordenar por análise mais recente, por nome ou por número de pendências.
+- **REQ-64** O sistema deve mostrar no topo da página inicial até 5 análises que ainda precisam de alguém (produtos para decidir ou falta conferir), da mais recente para a mais antiga, uma por cliente, com o total.
+
+## Relatório para o empresário e envio ao ERP (09/12/2026)
+
+- **REQ-65** Onde a planilha do cadastro tiver uma coluna de receita (receita, receita anual, faturamento, vendas, valor vendido ou receita 12 meses), o sistema deve ler o valor de cada produto em formato brasileiro (ex.: "R$ 1.234,56"); valor vazio ou inválido deixa o produto sem receita, sem barrar o envio.
+- **REQ-66** Quando a análise estiver pronta, o sistema deve montar um relatório com a quantidade de produtos em cada enquadramento e, para quem tem receita, o imposto sobre as vendas com a alíquota cheia, o imposto com o enquadramento decidido e a diferença (economia), no cenário base de 2027 e no cenário indicativo de 2033; produtos sem receita e em regime específico entram na contagem, mas não na soma, com o motivo.
+- **REQ-67** Se nenhum produto de um enquadramento tiver receita no cadastro, o sistema deve aceitar a receita anual do grupo informada pelo usuário e usá-la no cálculo desse grupo, marcando que o valor foi informado.
+- **REQ-68** Enquanto a análise não estiver pronta (fila zerada e aprovados conferidos), o sistema deve recusar o relatório e o envio ao ERP, dizendo o que falta.
+- **REQ-69** Quando o usuário envia a análise a um ERP (simulado nesta versão), o sistema deve validar cada produto (código e cClassTrib de 6 dígitos), devolver um protocolo e o resultado de cada um (atualizado, sem mudança ou erro, com o motivo), gravar o envio e o estado dos produtos no ERP simulado; reenviar a mesma análise deve resultar em "sem mudança".
+
 ## Requisito → teste
 
 | Requisito | Testes (pytest) |
@@ -125,6 +148,12 @@ Formato EARS, como na Aula 07 de Construção de Assistentes (EARS → BDD → T
 | REQ-48 | `test_banco.py::test_REQ48_*` |
 | REQ-49 a REQ-54 | `test_credito.py::test_REQ49_*` a `test_REQ54_*` |
 | REQ-55 | `test_lote.py::test_REQ55_*` |
+| REQ-56 a REQ-59 | `test_lote.py::test_REQ56_*` a `test_REQ59_*` |
+| REQ-60 | `test_banco.py::test_REQ60_*` |
+| REQ-61 a REQ-64 | `test_banco.py::test_REQ61_*` a `test_REQ64_*` |
+| REQ-65 | `test_lote.py::test_REQ65_*` |
+| REQ-66 a REQ-68 | `test_relatorio.py::test_REQ66_*` a `test_REQ68_*` |
+| REQ-69 | `test_erp.py::test_REQ69_*`, `test_banco.py::test_REQ69_*` |
 | REQ-18 | `test_lote.py::test_REQ18_*` (contagem de pendentes; o botão desabilitado foi conferido na tela) |
 
 ## Teste de mutação

@@ -9,7 +9,9 @@ from __future__ import annotations
 import json
 import re
 import sqlite3
+import unicodedata
 from datetime import datetime, timedelta, timezone
+from decimal import Decimal
 from pathlib import Path
 
 from copiloto import cenarios
@@ -31,6 +33,13 @@ def conectar(caminho: str | Path) -> sqlite3.Connection:
     if "automaticos_conferidos_em" not in colunas:          # banco criado antes de 30/11 (REQ-40)
         con.execute("ALTER TABLE cadastro ADD COLUMN automaticos_conferidos_em TEXT")
     _migrar_origem_omie(con)
+    colunas = {c[1] for c in con.execute("PRAGMA table_info(enquadramento)")}   # banco criado antes de 09/12 (REQ-60)
+    if "sugestao_ia_original" not in colunas:
+        con.execute("ALTER TABLE enquadramento ADD COLUMN sugestao_ia_original TEXT")
+    if "duvida" not in colunas:
+        con.execute("ALTER TABLE enquadramento ADD COLUMN duvida INTEGER NOT NULL DEFAULT 0")
+    if "receita" not in colunas:
+        con.execute("ALTER TABLE enquadramento ADD COLUMN receita TEXT")
     with con:
         for c in cenarios.carregar():
             con.execute(
@@ -94,24 +103,27 @@ def salvar_cadastro(con: sqlite3.Connection, empresa_id: int, chave: str, origem
                 "INSERT INTO enquadramento (cadastro_id, produto_id, ordem, codigo_informado, descricao_informada, "
                 "ncm_informado, erros_entrada, sugestao_ia, confianca_ia, justificativa_ia, alertas_ia, origem_ia, "
                 "tabela_situacao, tabela_mensagem, status, motivo, decisao, cclasstrib, decidido_por, observacao, "
-                "decidido_em) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?, CASE WHEN ? = '' THEN NULL "
+                "sugestao_ia_original, duvida, receita, "
+                "decidido_em) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?, CASE WHEN ? = '' THEN NULL "
                 "ELSE datetime('now') END)",
                 (cadastro_id, produto_id, i.id, i.codigo, i.descricao, i.ncm_informado,
                  json.dumps(i.erros, ensure_ascii=False),
                  s.enquadramento if s else None, s.confianca if s else None, s.justificativa if s else None,
                  json.dumps(s.alertas if s else [], ensure_ascii=False), s.origem if s else None,
                  c.situacao if c else None, c.mensagem if c else None,
-                 i.status, i.motivo, i.decisao, i.cclasstrib, i.decidido_por, i.observacao, i.decisao))
+                 i.status, i.motivo, i.decisao, i.cclasstrib, i.decidido_por, i.observacao,
+                 i.sugestao_ia or None, int(i.duvida), None if i.receita is None else str(i.receita), i.decisao))
     return cadastro_id
 
 
 def registrar_decisao(con: sqlite3.Connection, chave: str, item: lt.ItemLote) -> None:
     with con:
         con.execute(
-            "UPDATE enquadramento SET decisao = ?, cclasstrib = ?, decidido_por = ?, observacao = ?, "
+            "UPDATE enquadramento SET decisao = ?, cclasstrib = ?, decidido_por = ?, observacao = ?, duvida = ?, "
             "decidido_em = CASE WHEN ? = '' THEN NULL ELSE datetime('now') END "
             "WHERE ordem = ? AND cadastro_id = (SELECT id FROM cadastro WHERE chave = ?)",
-            (item.decisao, item.cclasstrib, item.decidido_por, item.observacao, item.decisao, item.id, chave))
+            (item.decisao, item.cclasstrib, item.decidido_por, item.observacao, int(item.duvida), item.decisao,
+             item.id, chave))
 
 
 def registrar_conferencia(con: sqlite3.Connection, chave: str, conferido: bool) -> None:
@@ -123,19 +135,20 @@ def registrar_conferencia(con: sqlite3.Connection, chave: str, conferido: bool) 
 
 def carregar_cadastro(con: sqlite3.Connection, chave: str) -> dict | None:
     """Reabre um envio gravado. A verificação da entrada é refeita pelo mesmo código (é determinística)."""
-    cab = con.execute("SELECT id, nome_arquivo, ia, avisos, automaticos_conferidos_em FROM cadastro WHERE chave = ?",
-                      (chave,)).fetchone()
+    cab = con.execute("SELECT c.id, c.nome_arquivo, c.ia, c.avisos, c.automaticos_conferidos_em, e.apelido "
+                      "FROM cadastro c JOIN empresa e ON e.id = c.empresa_id WHERE c.chave = ?", (chave,)).fetchone()
     if cab is None:
         return None
     linhas = con.execute(
         "SELECT ordem, codigo_informado, descricao_informada, ncm_informado, sugestao_ia, confianca_ia, "
         "justificativa_ia, alertas_ia, origem_ia, tabela_situacao, tabela_mensagem, status, motivo, decisao, "
-        "cclasstrib, decidido_por, observacao FROM enquadramento WHERE cadastro_id = ? ORDER BY ordem",
+        "cclasstrib, decidido_por, observacao, sugestao_ia_original, duvida, receita FROM enquadramento "
+        "WHERE cadastro_id = ? ORDER BY ordem",
         (cab[0],)).fetchall()
     itens = lt.preparar([{"codigo": l[1], "descricao": l[2], "ncm": l[3]} for l in linhas])
     for item, l in zip(itens, linhas):
         (item.id, _, _, _, sug, conf, just, alertas, origem, situacao, mensagem, status, motivo, decisao,
-         cclasstrib, decidido_por, observacao) = l
+         cclasstrib, decidido_por, observacao, sug_original, duvida, receita) = l
         if sug:
             item.sugestao = Sugestao(sug, conf or "", just or "", origem or "", json.loads(alertas or "[]"))
         if situacao:
@@ -143,8 +156,10 @@ def carregar_cadastro(con: sqlite3.Connection, chave: str) -> dict | None:
         item.status, item.motivo = status, motivo or ""
         item.decisao, item.cclasstrib, item.decidido_por = decisao or "", cclasstrib or "", decidido_por or ""
         item.observacao = observacao or ""
+        item.sugestao_ia, item.duvida = sug_original or (sug or ""), bool(duvida)
+        item.receita = Decimal(receita) if receita else None
     return {"nome": cab[1], "ia": cab[2], "avisos": json.loads(cab[3]), "itens": itens,
-            "automaticos_conferidos": cab[4] is not None}
+            "automaticos_conferidos": cab[4] is not None, "empresa": cab[5]}
 
 
 # ---------------------------------------------------------------- homepage: histórico e clientes (REQ-41 a 43)
@@ -176,11 +191,109 @@ def listar_analises(con: sqlite3.Connection, empresa_id: int | None = None, limi
     return analises
 
 
+def _resumo_clientes(con: sqlite3.Connection) -> list[dict]:
+    """Cada cliente com a situação da análise mais recente dele (REQ-62). Uma consulta só, para muitos clientes."""
+    linhas = con.execute(
+        "WITH st AS (SELECT c.id AS cid, c.empresa_id, c.chave, c.criado_em, c.automaticos_conferidos_em AS conf, "
+        "  COALESCE(SUM(q.decidido_por = 'automático'), 0) AS regra, "
+        "  COALESCE(SUM(COALESCE(q.decisao, '') = ''), 0) AS pendentes, COUNT(q.id) AS itens "
+        "  FROM cadastro c LEFT JOIN enquadramento q ON q.cadastro_id = c.id GROUP BY c.id), "
+        "ult AS (SELECT st.*, ROW_NUMBER() OVER (PARTITION BY empresa_id ORDER BY criado_em DESC, cid DESC) AS rn, "
+        "  COUNT(*) OVER (PARTITION BY empresa_id) AS analises FROM st) "
+        "SELECT e.id, e.apelido, e.regime, u.analises, "
+        "(SELECT COUNT(*) FROM produto p WHERE p.empresa_id = e.id), u.criado_em, u.chave, u.pendentes, u.regra, "
+        "u.conf, u.itens "
+        "FROM empresa e JOIN ult u ON u.empresa_id = e.id AND u.rn = 1 ORDER BY u.criado_em DESC, u.cid DESC"
+    ).fetchall()
+    clientes = []
+    for eid, apelido, regime, analises, produtos, criado, chave, pendentes, regra, conf, itens in linhas:
+        situacao = "EM_REVISAO" if pendentes else "FALTA_CONFERIR" if regra and not conf else "PRONTA"
+        clientes.append({"id": eid, "apelido": apelido, "regime": regime, "analises": analises, "produtos": produtos,
+                         "ultima": para_brasilia(criado), "criado_utc": criado, "chave_ultima": chave,
+                         "itens_ultima": itens, "pendentes": pendentes, "situacao": situacao})
+    return clientes
+
+
 def listar_clientes(con: sqlite3.Connection) -> list[dict]:
     """Clientes com pelo menos uma análise, do que teve análise mais recente para o mais antigo."""
+    return _resumo_clientes(con)
+
+
+def _normalizar(texto: str) -> str:
+    """Para a busca: sem acento e sem diferença de maiúsculas (REQ-61)."""
+    return "".join(c for c in unicodedata.normalize("NFD", texto.casefold()) if unicodedata.category(c) != "Mn")
+
+
+ORDENS = ("recentes", "nome", "pendencias")
+FILTROS = ("todos", "pendentes", "prontos")
+
+
+def painel_clientes(con: sqlite3.Connection, busca: str = "", filtro: str = "todos", ordem: str = "recentes",
+                    pagina: int = 1, por_pagina: int = 20) -> dict:
+    """Lista de clientes da página inicial: busca, filtro com contagem, ordem e páginas de 20 (REQ-61 a REQ-63)."""
+    termo = _normalizar(busca.strip())
+    achados = [c for c in _resumo_clientes(con) if not termo or termo in _normalizar(c["apelido"])]
+    contagem = {"todos": len(achados), "pendentes": sum(c["situacao"] != "PRONTA" for c in achados),
+                "prontos": sum(c["situacao"] == "PRONTA" for c in achados)}
+    if filtro == "pendentes":
+        achados = [c for c in achados if c["situacao"] != "PRONTA"]
+    elif filtro == "prontos":
+        achados = [c for c in achados if c["situacao"] == "PRONTA"]
+    if ordem == "nome":
+        achados.sort(key=lambda c: _normalizar(c["apelido"]))
+    elif ordem == "pendencias":
+        peso = {"EM_REVISAO": 0, "FALTA_CONFERIR": 1, "PRONTA": 2}
+        achados.sort(key=lambda c: (peso[c["situacao"]], -c["pendentes"]))
+    total = len(achados)
+    paginas = max(1, -(-total // por_pagina))
+    pagina = min(max(1, pagina), paginas)
+    inicio = (pagina - 1) * por_pagina
+    return {"clientes": achados[inicio:inicio + por_pagina], "total": total, "pagina": pagina, "paginas": paginas,
+            "por_pagina": por_pagina, "contagem": contagem}
+
+
+def para_continuar(con: sqlite3.Connection, limite: int = 5) -> dict:
+    """Análises que ainda precisam de alguém, uma por cliente (a mais recente dele), da mais nova à mais antiga (REQ-64)."""
+    abertas = [c for c in _resumo_clientes(con) if c["situacao"] != "PRONTA"]
+    return {"total": len(abertas),
+            "analises": [{"chave": c["chave_ultima"], "empresa_id": c["id"], "cliente": c["apelido"],
+                          "data": c["ultima"], "produtos": c["itens_ultima"], "pendentes": c["pendentes"],
+                          "situacao": c["situacao"]} for c in abertas[:limite]]}
+
+
+# ---------------------------------------------------------------- envio ao ERP, simulado (REQ-69)
+
+def _empresa_do_cadastro(con: sqlite3.Connection, chave: str) -> tuple[int, int]:
+    linha = con.execute("SELECT id, empresa_id FROM cadastro WHERE chave = ?", (chave,)).fetchone()
+    if linha is None:
+        raise KeyError(chave)
+    return linha
+
+
+def estado_erp(con: sqlite3.Connection, chave: str, erp: str) -> dict[str, str]:
+    """Cadastro do ERP simulado do cliente desta análise: código do produto → cClassTrib."""
+    _, empresa_id = _empresa_do_cadastro(con, chave)
+    return dict(con.execute("SELECT codigo, cclasstrib FROM erp_simulado_produto WHERE empresa_id = ? AND erp = ?",
+                            (empresa_id, erp)).fetchall())
+
+
+def registrar_envio_erp(con: sqlite3.Connection, chave: str, erp: str, envio: dict, estado: dict[str, str]) -> None:
+    cadastro_id, empresa_id = _empresa_do_cadastro(con, chave)
+    with con:
+        con.execute("INSERT INTO envio_erp (cadastro_id, erp, protocolo, enviado_em, atualizados, sem_mudanca, erros, "
+                    "resultados) VALUES (?,?,?,?,?,?,?,?)",
+                    (cadastro_id, erp, envio["protocolo"], envio["enviado_em"], envio["atualizados"],
+                     envio["sem_mudanca"], envio["erros"], json.dumps(envio["resultados"], ensure_ascii=False)))
+        con.executemany("INSERT INTO erp_simulado_produto (empresa_id, erp, codigo, cclasstrib) VALUES (?,?,?,?) "
+                        "ON CONFLICT(empresa_id, erp, codigo) DO UPDATE SET cclasstrib = excluded.cclasstrib",
+                        [(empresa_id, erp, c, v) for c, v in estado.items()])
+
+
+def envios_erp(con: sqlite3.Connection, chave: str) -> list[dict]:
+    """Envios desta análise, do mais recente para o mais antigo."""
     linhas = con.execute(
-        "SELECT e.id, e.apelido, e.regime, COUNT(c.id), "
-        "(SELECT COUNT(*) FROM produto p WHERE p.empresa_id = e.id), MAX(c.criado_em) "
-        "FROM empresa e JOIN cadastro c ON c.empresa_id = e.id GROUP BY e.id ORDER BY MAX(c.criado_em) DESC").fetchall()
-    return [{"id": i, "apelido": a, "regime": r, "analises": n, "produtos": p, "ultima": para_brasilia(u)}
-            for i, a, r, n, p, u in linhas]
+        "SELECT v.erp, v.protocolo, v.enviado_em, v.atualizados, v.sem_mudanca, v.erros FROM envio_erp v "
+        "JOIN cadastro c ON c.id = v.cadastro_id WHERE c.chave = ? ORDER BY v.enviado_em DESC, v.id DESC",
+        (chave,)).fetchall()
+    return [{"erp": e, "protocolo": p, "enviado_em": para_brasilia(t), "atualizados": a, "sem_mudanca": s,
+             "erros": x} for e, p, t, a, s, x in linhas]
