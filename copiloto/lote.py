@@ -15,9 +15,10 @@ import io
 import re
 import unicodedata
 from dataclasses import dataclass, field, replace
+from decimal import Decimal, InvalidOperation
 from pathlib import Path
 
-from copiloto.enquadramento import (CASOS_DE_TESTE, REGRAS_V3, Entrada, IAIndisponivel, Sugestao, chamar_gemini,
+from copiloto.enquadramento import (CASOS_DE_TESTE, NOMES, REGRAS_V3, Entrada, IAIndisponivel, Sugestao, chamar_gemini,
                                     classificar_simulado, conferir_resposta, formatar_ncm,
                                     verificar_entrada)
 from copiloto.nfe import ler_nfe
@@ -60,6 +61,12 @@ class ItemLote:
     decisao: str = ""
     cclasstrib: str = ""
     decidido_por: str = ""
+    # categoria que a IA sugeriu antes da conferência com a tabela (REQ-56)
+    sugestao_ia: str = ""
+    # "Não sei, deixar para o contador": o item segue pendente, com a pergunta na observação (REQ-58)
+    duvida: bool = False
+    # receita anual do produto, quando o cadastro traz (REQ-65); base do relatório de economia
+    receita: Decimal | None = None
 
     @property
     def ncm(self) -> str:
@@ -71,6 +78,24 @@ class ItemLote:
 
 
 # ---------------------------------------------------------------- 1. leitura do cadastro
+
+# Coluna opcional de receita (REQ-65): só entra no dicionário da linha quando a planilha a tem.
+COLUNAS_RECEITA = ("receita", "receita anual", "faturamento", "faturamento anual", "vendas", "valor vendido",
+                   "receita 12 meses", "receita12m", "receita ultimos 12 meses")
+
+
+def ler_valor(texto: str) -> Decimal | None:
+    """'R$ 1.234,56' → Decimal('1234.56'). Vazio ou inválido → None."""
+    t = re.sub(r"[R$\s]", "", texto or "")
+    if not t:
+        return None
+    if "," in t:
+        t = t.replace(".", "").replace(",", ".")
+    try:
+        valor = Decimal(t)
+    except InvalidOperation:
+        return None
+    return valor if valor >= 0 else None
 
 COLUNAS = {
     "codigo": ("codigo", "cod", "sku", "cprod", "codigo do produto", "cod produto", "referencia", "ref"),
@@ -119,6 +144,7 @@ def ler_planilha(conteudo: bytes, nome: str) -> list[dict]:
         indice = {campo: next((i for i, n in enumerate(nomes) if n in apelidos), None)
                   for campo, apelidos in COLUNAS.items()}
         if indice["descricao"] is not None:
+            col_receita = next((i for i, n in enumerate(nomes) if n in COLUNAS_RECEITA), None)
             break
     else:
         raise ValueError("Não achei a coluna de descrição do produto. Use um cabeçalho como "
@@ -132,6 +158,8 @@ def ler_planilha(conteudo: bytes, nome: str) -> list[dict]:
     for linha in linhas[pos + 1:]:
         item = {campo: valor(linha, campo) for campo in COLUNAS}
         if any(item.values()):
+            if col_receita is not None:
+                item["receita"] = linha[col_receita].strip() if col_receita < len(linha) else ""
             itens.append(item)
     return itens
 
@@ -201,7 +229,7 @@ def preparar(linhas: list[dict]) -> list[ItemLote]:
             ncm, obs = "0" + digitos, "NCM com 7 dígitos: completado com zero à esquerda (o Excel costuma tirar)."
         v = verificar_entrada(linha.get("descricao", ""), ncm)
         itens.append(ItemLote(n, linha.get("codigo", ""), linha.get("descricao", ""), linha.get("ncm", ""),
-                              v.entrada, v.erros, obs))
+                              v.entrada, v.erros, obs, receita=ler_valor(linha.get("receita", ""))))
     return itens
 
 
@@ -349,6 +377,7 @@ def decidir(item: ItemLote) -> None:
             if cands else "")
         return
 
+    item.sugestao_ia = item.sugestao.enquadramento
     item.sugestao, item.conferencia = conferir(item.sugestao, item.ncm)
     s, c = item.sugestao, item.conferencia
     codigo, motivo_codigo = escolher_cclasstrib(s.enquadramento, c.candidatos)
@@ -392,12 +421,25 @@ def aplicar_decisao(item: ItemLote, decisao: str, cclasstrib: str = "", observac
         return "Informe o cClassTrib (6 dígitos) para a redução."
     if decisao == "PADRAO" and cclasstrib != CCLASSTRIB_PADRAO[0]:
         item.decisao = item.cclasstrib = item.decidido_por = ""
-        return f"Para PADRAO o cClassTrib é {CCLASSTRIB_PADRAO[0]}."
+        return f"Para {NOMES['PADRAO']} o cClassTrib é {CCLASSTRIB_PADRAO[0]}."
     automatico = item.status == AUTOMATICO and decisao == item.sugestao.enquadramento and \
         cclasstrib == escolher_cclasstrib(decisao, item.candidatos)[0]
     item.decisao, item.cclasstrib = decisao, cclasstrib
     item.decidido_por = "automático" if automatico else "contador"
+    item.duvida = False
     return None
+
+
+def marcar_duvida(item: ItemLote, pergunta: str | None = None) -> None:
+    """"Não sei, deixar para o contador": o item volta (ou fica) pendente, com a pergunta na observação (REQ-58)."""
+    item.duvida = True
+    item.decisao = item.cclasstrib = item.decidido_por = ""
+    if pergunta is not None:
+        item.observacao = pergunta.strip()
+
+
+def desmarcar_duvida(item: ItemLote) -> None:
+    item.duvida = False
 
 
 def aplicar_linhas(linhas: list[dict], por_id: dict[int, ItemLote]) -> list[str]:
@@ -449,14 +491,21 @@ def resumo(itens: list[ItemLote]) -> dict[str, int]:
         "automáticos": sum(1 for i in itens if i.decidido_por == "automático"),
         "revisados": sum(1 for i in itens if i.decidido_por == "contador"),
         "pendentes": sum(1 for i in itens if not i.decisao),
+        "dúvidas": sum(1 for i in itens if i.duvida and not i.decisao),
     }
 
 
 def pronto_para_exportar(itens: list[ItemLote], automaticos_conferidos: bool) -> tuple[bool, str]:
     """A planilha só sai sem fila e com os aprovados pela regra conferidos pelo contador (REQ-39)."""
     pendentes = sum(1 for i in itens if not i.decisao)
+    duvidas = sum(1 for i in itens if i.duvida and not i.decisao)
+    if pendentes and duvidas == pendentes:
+        plural = pendentes > 1
+        return False, (f"Falta{'m' if plural else ''} {pendentes} produto{'s' if plural else ''}, "
+                       f"deixado{'s' if plural else ''} para o contador.")
     if pendentes:
-        return False, f"Faltam {pendentes} produto(s) na fila de revisão."
+        return False, f"Faltam {pendentes} produto(s) na fila de revisão." + (
+            f" {duvidas} deixado(s) para o contador." if duvidas else "")
     pela_regra = sum(1 for i in itens if i.decidido_por == "automático")
     if pela_regra and not automaticos_conferidos:
         return False, (f"Faltam conferir os {pela_regra} aprovados pela regra (tabela oficial e IA de acordo): "
@@ -477,4 +526,28 @@ def exportar_csv(itens: list[ItemLote]) -> bytes:
                     i.sugestao.enquadramento if i.sugestao else "", i.sugestao.confianca if i.sugestao else "",
                     i.conferencia.situacao if i.conferencia else "", "" if i.status == AUTOMATICO else i.motivo,
                     i.observacao])
+    return saida.getvalue().encode("utf-8-sig")
+
+
+def sugestao_em_palavras(item: ItemLote) -> str:
+    """O que a IA sugeriu, em palavras, dizendo quando a tabela oficial não confirmou (REQ-56, REQ-57)."""
+    if not item.sugestao_ia:
+        return "sem sugestão da IA"
+    if item.sugestao_ia == "REVISAO_HUMANA":
+        return "a IA não soube enquadrar"
+    texto = NOMES.get(item.sugestao_ia, item.sugestao_ia.lower())
+    if item.conferencia and item.conferencia.situacao == "DIVERGE":
+        texto += " (a tabela oficial não confirma)"
+    return texto
+
+
+def exportar_duvidas_csv(itens: list[ItemLote]) -> bytes:
+    """Lista dos produtos deixados para o contador, para mandar a ele (REQ-59)."""
+    saida = io.StringIO()
+    w = csv.writer(saida, delimiter=";")
+    w.writerow(["codigo", "produto", "ncm", "sugestao_da_ia", "por_que_ficou_em_duvida", "pergunta"])
+    for i in itens:
+        if i.duvida and not i.decisao:
+            w.writerow([i.codigo, i.descricao, formatar_ncm(i.ncm) if i.ncm else i.ncm_informado,
+                        sugestao_em_palavras(i), i.motivo, i.observacao])
     return saida.getvalue().encode("utf-8-sig")

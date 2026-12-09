@@ -13,7 +13,7 @@ from dataclasses import dataclass, field, replace
 from functools import lru_cache
 from pathlib import Path
 
-from copiloto.enquadramento import Sugestao
+from copiloto.enquadramento import NOMES, Sugestao
 
 PASTA = Path(__file__).resolve().parent.parent / "dados" / "receita"
 CATEGORIA_POR_REDUCAO = {100.0: "ALIQUOTA_ZERO", 60.0: "REDUCAO_60"}
@@ -131,13 +131,13 @@ def conferir(sugestao: Sugestao, ncm: str) -> tuple[Sugestao, Conferencia]:
         if mesmos:
             codigos = ", ".join(sorted({t.cclasstrib for t in mesmos}))
             return sugestao, Conferencia(
-                "CONFERE", f"A tabela oficial prevê {cat} para este NCM ({_anexos(mesmos)}; cClassTrib {codigos}).", cands)
+                "CONFERE", f"A tabela oficial prevê {NOMES[cat]} para este NCM ({_anexos(mesmos)}; cClassTrib {codigos}).", cands)
         condicionais = [t for t in cands if t.categoria == cat]
         if condicionais:
-            msg = (f"A IA sugeriu {cat}, mas para este NCM a tabela oficial só prevê esse tratamento numa operação "
+            msg = (f"A IA sugeriu {NOMES[cat]}, mas para este NCM a tabela oficial só prevê esse tratamento numa operação "
                    f"específica ({'; '.join(sorted({DEPENDE_DA_OPERACAO[t.cclasstrib] for t in condicionais}))}).")
         else:
-            msg = (f"A IA sugeriu {cat}, mas a tabela oficial não prevê esse tratamento para o NCM. "
+            msg = (f"A IA sugeriu {NOMES[cat]}, mas a tabela oficial não prevê esse tratamento para o NCM. "
                    + (f"Para ele a tabela só prevê: {_anexos(cands)}." if cands else "O NCM não está em nenhum anexo com redução."))
         nova = replace(sugestao, enquadramento="REVISAO_HUMANA", confianca="baixa",
                        alertas=sugestao.alertas + ["Sem respaldo na tabela oficial: encaminhado para revisão."])

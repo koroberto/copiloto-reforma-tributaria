@@ -69,7 +69,32 @@ CREATE TABLE IF NOT EXISTS enquadramento (
     decidido_por        TEXT,                   -- automático ou contador
     observacao          TEXT,
     decidido_em         TEXT,
+    sugestao_ia_original TEXT,                  -- categoria da IA antes da conferência com a tabela (REQ-56)
+    duvida              INTEGER NOT NULL DEFAULT 0,  -- 1 = deixado para o contador (REQ-58)
+    receita             TEXT,                   -- receita anual do produto, se o cadastro trouxe (REQ-65)
     UNIQUE (cadastro_id, ordem)
+);
+
+-- Envio da análise ao ERP do cliente: simulado nesta versão (REQ-69).
+CREATE TABLE IF NOT EXISTS envio_erp (
+    id           INTEGER PRIMARY KEY,
+    cadastro_id  INTEGER NOT NULL REFERENCES cadastro(id),
+    erp          TEXT NOT NULL,
+    protocolo    TEXT NOT NULL,
+    enviado_em   TEXT NOT NULL DEFAULT (datetime('now')),
+    atualizados  INTEGER NOT NULL,
+    sem_mudanca  INTEGER NOT NULL,
+    erros        INTEGER NOT NULL,
+    resultados   TEXT NOT NULL DEFAULT '[]'
+);
+
+-- O cadastro do ERP simulado: o cClassTrib que o ERP "tem" para cada produto do cliente.
+CREATE TABLE IF NOT EXISTS erp_simulado_produto (
+    empresa_id  INTEGER NOT NULL REFERENCES empresa(id),
+    erp         TEXT NOT NULL,
+    codigo      TEXT NOT NULL,
+    cclasstrib  TEXT NOT NULL,
+    PRIMARY KEY (empresa_id, erp, codigo)
 );
 
 -- Cenários de alíquota aprovados (docs/cenarios-aliquotas.md), carregados de dados/cenarios-aliquotas.json.

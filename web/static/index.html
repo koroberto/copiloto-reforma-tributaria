@@ -183,6 +183,83 @@ td.data { white-space: nowrap; font-variant-numeric: tabular-nums; }
 tr.urgente td { color: var(--danger); font-weight: 600; }
 .pill.nao { background: var(--bg); color: var(--muted); border: 1px solid var(--line); }
 
+/* revisão em linguagem simples (09/12/2026) */
+.bar .d { background: #7a5bbf; }
+.regra { font-size: 0.95rem; max-width: 70ch; }
+.glossario { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); }
+.glossario summary { padding: 10px 14px; cursor: pointer; font-weight: 500; color: var(--accent); }
+.glossario dl { margin: 0; padding: 4px 16px 14px; display: grid; grid-template-columns: max-content 1fr; gap: 8px 16px; font-size: 0.92rem; }
+.glossario dt { font-weight: 600; }
+.glossario dd { margin: 0; color: var(--muted); }
+.trilha { display: flex; flex-wrap: wrap; gap: 6px; }
+.trilha button { min-width: 36px; min-height: 36px; border-radius: 8px; border: 1px solid var(--line); background: var(--surface); cursor: pointer; font: 600 0.85rem/1 var(--f-mono); color: var(--muted); }
+.trilha button.ok { background: var(--ok-soft); border-color: var(--ok); color: var(--ok); }
+.trilha button.duv { background: #efe9fb; border-color: #7a5bbf; color: #5b3f9e; }
+.trilha button[aria-current="true"] { outline: 3px solid var(--accent); outline-offset: 1px; color: var(--ink); }
+.foco { border-left-width: 6px; gap: 14px; padding: 20px 22px; }
+.foco h3 { font-size: 1.25rem; }
+.sug { background: var(--bg); border-radius: 8px; padding: 12px 14px; display: grid; gap: 6px; }
+.sug .grande { font-size: 1.1rem; }
+.sug q { color: var(--muted); font-style: italic; }
+.situ { padding: 10px 14px; border-radius: 8px; font-size: 0.95rem; }
+.situ.alerta { background: var(--warn-soft); color: var(--warn); }
+.situ.info { background: var(--accent-soft); color: var(--accent); }
+.escolhas { display: grid; gap: 10px; }
+.btn.big { padding: 12px 18px; font-size: 1rem; min-height: 46px; }
+.opcoes { display: grid; gap: 8px; }
+.opcao { display: grid; grid-template-columns: auto 1fr; gap: 4px 10px; align-items: start; border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; cursor: pointer; background: var(--surface); }
+.opcao:has(input:checked) { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); background: var(--accent-soft); }
+.opcao input { margin-top: 4px; width: 18px; height: 18px; }
+.opcao b { font-weight: 600; }
+.opcao .note { grid-column: 2; }
+.tag { display: inline-block; font-size: 0.75rem; font-weight: 600; padding: 1px 8px; border-radius: 99px; background: var(--ok-soft); color: var(--ok); margin-left: 6px; vertical-align: 1px; }
+.painel { display: grid; gap: 10px; padding: 14px; border-radius: 8px; background: var(--bg); }
+textarea { min-height: 70px; resize: vertical; }
+.nav-foco { display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+details.tec { font-size: 0.9rem; }
+details.tec summary { cursor: pointer; color: var(--accent); }
+details.tec .kv { margin-top: 8px; }
+.grupo { border: 1px solid var(--line); border-radius: var(--r); background: var(--surface); }
+.grupo > summary { padding: 12px 16px; cursor: pointer; display: flex; gap: 10px; align-items: baseline; flex-wrap: wrap; }
+.grupo > summary b { font-size: 1.02rem; }
+.grupo ul { list-style: none; margin: 0; padding: 0 16px 10px; }
+.grupo li { display: flex; justify-content: space-between; gap: 10px; align-items: center; padding: 8px 0; border-top: 1px solid var(--line); flex-wrap: wrap; }
+.grupo li > span { min-width: 0; overflow-wrap: anywhere; }
+.grupo .ed-auto { width: 100%; }
+.lista-duv { margin: 0; padding-left: 20px; display: grid; gap: 6px; }
+.feito { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; font-size: 1rem; }
+/* página inicial para muitos clientes */
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.cont { list-style: none; margin: 0; padding: 0; }
+.cont li { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 12px; padding: 10px 0; border-top: 1px solid var(--line); }
+.cont li > span:first-child { min-width: 0; overflow-wrap: anywhere; }
+/* relatório e envio ao ERP (09/12/2026) */
+.pronto-sec { border-color: var(--ok); }
+.economia { background: var(--ok-soft); color: var(--ok); border-radius: var(--r); padding: 16px 18px; display: grid; gap: 4px; }
+.economia strong { font-family: var(--f-display); font-size: clamp(2rem, 6vw, 2.8rem); line-height: 1.05; }
+.economia p { color: var(--ink); }
+.grupos-rel { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px; }
+.grupos-rel div { border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; display: grid; gap: 2px; }
+.grupos-rel b { font-family: var(--f-display); font-size: 1.5rem; line-height: 1; }
+.grupos-rel small { color: var(--muted); }
+.receitas { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 10px; }
+.receitas input { width: 100%; border: 1px solid var(--line); background: var(--bg); border-radius: 8px; padding: 9px 11px; }
+.erp-ok { background: var(--ok-soft); color: var(--ok); border-radius: 8px; padding: 12px 14px; display: grid; gap: 6px; }
+.erp-ok p { color: var(--ink); }
+@media (max-width: 560px) { .cont li { grid-template-columns: 1fr; } }
+.cont li:first-child { border-top: 0; }
+.cont-acao { display: flex; gap: 10px; align-items: center; }
+.filtros { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+.busca { flex: 1 1 240px; }
+.busca input { width: 100%; border: 1px solid var(--line); background: var(--surface); border-radius: 8px; padding: 10px 12px; font-size: 1rem; }
+.seg { display: inline-flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+.seg button { border: 0; background: var(--surface); padding: 9px 12px; cursor: pointer; color: var(--muted); font-size: 0.9rem; }
+.seg button + button { border-left: 1px solid var(--line); }
+.seg button b { color: var(--ink); font-variant-numeric: tabular-nums; margin-left: 4px; }
+.seg button[aria-pressed="true"] { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
+.ordem { display: flex; gap: 6px; align-items: center; font-size: 0.9rem; color: var(--muted); }
+.ordem select { width: auto; }
+.paginas { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
 @media (max-width: 560px) {
   .row2, .editor .row2 { grid-template-columns: 1fr; }
   .steps li { font-size: 0.8rem; padding-inline: 6px; }
@@ -203,16 +280,17 @@ tr.urgente td { color: var(--danger); font-weight: 600; }
 
   <ol class="steps" id="steps">
     <li data-s="1"><b>Enviar o cadastro</b>Planilha do ERP, SPED ou XMLs</li>
-    <li data-s="2"><b>Revisar o que ficou em dúvida</b>E conferir o que a regra aprovou</li>
+    <li data-s="2"><b>Decidir o que ficou em dúvida</b>E conferir o que a tabela confirmou</li>
     <li data-s="3"><b>Baixar a planilha</b>Com o cClassTrib de cada produto</li>
   </ol>
 
-  <!-- ===================== homepage: histórico e clientes ===================== -->
+  <!-- ===================== homepage: clientes (REQ-61 a REQ-64) ===================== -->
   <main id="v-home" class="stack" hidden>
+    <p id="h-voltar" hidden><a href="#analises" class="voltar">← Todos os clientes</a></p>
     <div class="home-head">
       <div>
-        <h1 id="h-titulo">Análises</h1>
-        <p class="lead" id="h-sub">Cada cadastro enviado vira uma análise. Abra uma para continuar a revisão ou baixar a planilha.</p>
+        <h1 id="h-titulo">Clientes</h1>
+        <p class="lead" id="h-sub"></p>
       </div>
       <div class="actions">
         <a class="btn" href="#credito">Recuperação de crédito</a>
@@ -221,25 +299,60 @@ tr.urgente td { color: var(--danger); font-weight: 600; }
     </div>
     <div id="h-erro"></div>
 
-    <section class="stack" id="h-clientes-sec" aria-labelledby="t-clientes">
-      <h2 id="t-clientes">Clientes</h2>
-      <div class="clientes" id="h-clientes"></div>
-    </section>
+    <!-- lista: o que está em aberto + todos os clientes -->
+    <div id="h-lista" class="stack">
+      <section class="panel stack" id="h-cont-sec" aria-labelledby="t-cont" hidden>
+        <div class="sec-head">
+          <h2 id="t-cont">Para continuar</h2>
+          <button class="btn link" type="button" id="h-cont-todos" hidden></button>
+        </div>
+        <ul class="cont" id="h-cont"></ul>
+      </section>
 
-    <section class="stack" aria-labelledby="t-analises">
-      <div class="sec-head">
-        <h2 id="t-analises">Histórico de análises</h2>
-        <a href="#analises" id="h-todos" hidden>Ver todos os clientes</a>
-      </div>
-      <div class="tbl-wrap tbl-card" id="h-tabela"><table>
-        <thead><tr><th>Data</th><th>Cliente e arquivo</th><th class="num">Produtos</th><th>Situação</th><th></th></tr></thead>
-        <tbody id="h-analises"></tbody>
-      </table></div>
+      <section class="stack" id="h-cli-sec" aria-labelledby="t-cli">
+        <h2 id="t-cli">Todos os clientes</h2>
+        <div class="filtros">
+          <label class="busca" for="h-busca"><span class="sr">Buscar cliente</span>
+            <input type="search" id="h-busca" placeholder="Buscar cliente pelo nome" autocomplete="off" maxlength="80"></label>
+          <div class="seg" role="group" aria-label="Filtrar clientes" id="h-filtros">
+            <button type="button" data-filtro="todos">Todos <b id="c-todos"></b></button>
+            <button type="button" data-filtro="pendentes">Com pendência <b id="c-pendentes"></b></button>
+            <button type="button" data-filtro="prontos">Prontos <b id="c-prontos"></b></button>
+          </div>
+          <label class="ordem" for="h-ordem">Ordenar
+            <select id="h-ordem">
+              <option value="recentes">Mais recentes</option>
+              <option value="nome">Nome (A a Z)</option>
+              <option value="pendencias">Pendências primeiro</option>
+            </select></label>
+        </div>
+        <div class="tbl-wrap tbl-card" id="h-cli-tab"><table>
+          <thead><tr><th>Cliente</th><th>Situação</th><th>Última análise</th><th class="num">Análises</th><th></th></tr></thead>
+          <tbody id="h-clientes"></tbody>
+        </table></div>
+        <p class="note" id="h-nada" hidden></p>
+        <div class="paginas" id="h-paginas">
+          <p class="note" id="h-mostrando" aria-live="polite"></p>
+          <div class="actions">
+            <button class="btn small" type="button" id="h-ant">← Anterior</button>
+            <button class="btn small" type="button" id="h-prox">Próxima →</button>
+          </div>
+        </div>
+      </section>
+
       <div class="panel stack vazio" id="h-vazio" hidden>
-        <h3>Nenhuma análise ainda</h3>
-        <p class="muted">Envie o cadastro de um cliente, ou teste com o exemplo de uma distribuidora fictícia. A análise fica gravada aqui.</p>
+        <h3>Nenhum cliente ainda</h3>
+        <p class="muted">Envie o cadastro de produtos de um cliente, ou teste com o exemplo de uma distribuidora fictícia. Cada cliente aparece aqui, com a situação da última análise.</p>
         <div class="actions"><a class="btn primary" href="#nova">Nova análise</a></div>
       </div>
+    </div>
+
+    <!-- página de um cliente: as análises dele -->
+    <section class="stack" id="h-um" hidden aria-labelledby="h-titulo">
+      <div class="tbl-wrap tbl-card"><table>
+        <thead><tr><th>Data</th><th>Arquivo</th><th class="num">Produtos</th><th>Situação</th><th></th></tr></thead>
+        <tbody id="h-analises"></tbody>
+      </table></div>
     </section>
 
     <footer>
@@ -421,36 +534,95 @@ tr.urgente td { color: var(--danger); font-weight: 600; }
     <section class="summary">
       <p class="muted" id="r-nome"></p>
       <h1 id="r-titulo"></h1>
-      <div class="bar" aria-hidden="true"><span class="a" id="b-a"></span><span class="c" id="b-c"></span><span class="p" id="b-p"></span></div>
+      <div class="bar" aria-hidden="true"><span class="a" id="b-a"></span><span class="c" id="b-c"></span><span class="d" id="b-d"></span><span class="p" id="b-p"></span></div>
       <div class="legend" id="legend"></div>
+      <p class="regra"><b>A IA sugere. A decisão final é sua.</b> A sugestão de cada produto é conferida com a tabela oficial da Receita. O que a tabela não confirmou aparece abaixo para você decidir, um produto por vez.</p>
+      <details class="glossario">
+        <summary>O que significam os termos desta tela?</summary>
+        <dl>
+          <dt>NCM</dt><dd>Nomenclatura Comum do Mercosul: o código de 8 números que identifica o tipo do produto. Está no cadastro e na nota fiscal.</dd>
+          <dt>IBS e CBS</dt><dd>Os dois impostos da Reforma Tributária que substituem PIS, Cofins, IPI, ICMS e ISS.</dd>
+          <dt>Alíquota zero</dt><dd>O produto não paga IBS nem CBS. Ex.: cesta básica (arroz, feijão, leite, carnes), frutas, ovos, absorventes.</dd>
+          <dt>Redução de 60%</dt><dd>O produto paga só 40% do IBS e da CBS. Ex.: mel, óleo vegetal, pão de forma, sabonete, creme dental, papel higiênico, fraldas.</dd>
+          <dt>Alíquota cheia</dt><dd>Paga o IBS e a CBS inteiros. É o caso da maioria dos produtos (ex.: shampoo, detergente, refrigerante).</dd>
+          <dt>Regime específico</dt><dd>Regra própria da lei, como a dos combustíveis. Quase sempre é caso para o contador.</dd>
+          <dt>cClassTrib</dt><dd>Código de classificação tributária: o número de 6 dígitos que vai na nota e diz qual dessas regras foi usada. O Copiloto preenche sozinho quando só existe um possível.</dd>
+          <dt>Tabela oficial</dt><dd>A lista de produtos por NCM que a Receita Federal publicou com a calculadora da reforma. É ela que confere a sugestão da IA.</dd>
+        </dl>
+      </details>
       <div id="r-avisos"></div>
     </section>
 
-    <section class="stack" id="fila-sec" aria-labelledby="t-fila">
+    <section class="panel stack pronto-sec" id="rel-sec" aria-labelledby="t-rel" hidden>
       <div>
-        <h2 id="t-fila">Para revisar</h2>
-        <p class="note">Cada produto mostra a sugestão da IA e por que ela não foi confirmada. Aceite ou escolha outro enquadramento.</p>
+        <h2 id="t-rel">Relatório para o cliente</h2>
+        <p class="note">Mostre ao empresário como os produtos dele ficaram e quanto imposto o enquadramento correto evita. Estimativa sobre as vendas, com as alíquotas aprovadas para 2027.</p>
       </div>
-      <div class="stack" id="fila"></div>
+      <div id="rel-corpo" aria-live="polite"></div>
+      <form id="rel-receitas" class="stack" hidden>
+        <p><b>Quanto o cliente vende por ano em cada grupo?</b> <span class="note">O cadastro não trouxe a receita destes grupos. Informe para calcular a economia em reais (pode ser aproximado).</span></p>
+        <div class="receitas" id="rel-campos"></div>
+        <div><button class="btn" type="submit">Calcular a economia</button></div>
+      </form>
+      <div class="actions"><a class="btn primary big" id="rel-abrir" target="_blank" rel="noopener" href="#">Abrir o relatório para o cliente</a>
+        <span class="note">Abre numa aba nova, pronto para imprimir ou salvar em PDF.</span></div>
+    </section>
+
+    <section class="panel stack pronto-sec" id="erp-sec" aria-labelledby="t-erp" hidden>
+      <div>
+        <h2 id="t-erp">Mandar para o sistema do cliente</h2>
+        <p class="note">Em vez de baixar a planilha e importar, o Copiloto manda o código de cada produto direto para o sistema de gestão (ERP) do cliente. <b>Nesta versão o envio é simulado:</b> nenhum dado sai do Copiloto.</p>
+      </div>
+      <div class="filtros">
+        <label class="ordem" for="erp-destino">Sistema do cliente
+          <select id="erp-destino"><option value="omie">Omie</option><option value="bling">Bling</option><option value="tiny">Tiny (Olist)</option></select></label>
+        <button class="btn primary big" type="button" id="erp-enviar"></button>
+      </div>
+      <div id="erp-res" role="status"></div>
+      <details class="tec" id="erp-hist-sec" hidden><summary>Envios anteriores desta análise</summary><ul class="lista-duv" id="erp-hist"></ul></details>
+    </section>
+
+    <section class="stack" id="fila-sec" aria-labelledby="t-fila">
+      <div class="sec-head">
+        <h2 id="t-fila">Produtos para você decidir</h2>
+        <p class="note" id="fila-pos" aria-live="polite"></p>
+      </div>
+      <nav class="trilha" id="trilha" aria-label="Produtos para decidir"></nav>
+      <div id="foco"></div>
+    </section>
+
+    <section class="panel stack" id="duv-sec" aria-labelledby="t-duv" hidden>
+      <div>
+        <h2 id="t-duv">Deixados para o contador</h2>
+        <p class="note">A planilha final só sai depois que alguém decidir estes produtos. Mande a lista para o contador; quando ele responder, abra o produto e escolha a opção.</p>
+      </div>
+      <ul class="lista-duv" id="duv-lista"></ul>
+      <div class="actions">
+        <a class="btn primary" id="duv-baixar" href="#">Baixar a lista para o contador</a>
+        <button class="btn" id="duv-copiar" type="button">Copiar a lista</button>
+        <span class="note" id="duv-copiado" role="status"></span>
+      </div>
     </section>
 
     <section class="panel stack" id="conf-sec" aria-labelledby="t-conf">
       <div>
-        <h2 id="t-conf">Aprovados pela regra</h2>
-        <p class="note">Nestes produtos a tabela oficial e a IA concordaram, com confiança alta e um único código possível. Isso ainda é uma sugestão: confira a lista abaixo e confirme. Pode alterar qualquer um.</p>
+        <h2 id="t-conf">Confira o que a tabela oficial confirmou</h2>
+        <p class="note">Nestes produtos a IA e a tabela oficial concordaram. Mesmo assim, passe o olho em cada grupo: se algum produto estiver no grupo errado, clique em "Alterar".</p>
       </div>
+      <div class="stack" id="grupos"></div>
       <div id="conf-estado"></div>
     </section>
 
-    <details class="auto" id="auto-sec">
-      <summary id="auto-titulo"></summary>
-      <div class="tbl-wrap"><table>
-        <thead><tr><th>Produto</th><th>NCM</th><th>Enquadramento</th><th>cClassTrib</th><th></th></tr></thead>
-        <tbody id="auto-body"></tbody>
-      </table></div>
-    </details>
+    <section class="panel stack" id="depois" hidden aria-labelledby="t-depois">
+      <h2 id="t-depois">Planilha baixada. E agora?</h2>
+      <ol class="como">
+        <li>Abra o arquivo <span class="mono">cadastro-com-cclasstrib.csv</span> no Excel ou no LibreOffice para conferir. A coluna <b>cclasstrib</b> tem o código de cada produto, e a coluna <b>decidido_por</b> diz se foi a regra ou uma pessoa.</li>
+        <li>Importe no sistema de gestão (ERP) do cliente, no cadastro de produtos, ou entregue ao responsável pelo sistema.</li>
+        <li>Guarde o arquivo: ele registra quem decidiu cada produto e por quê.</li>
+      </ol>
+    </section>
 
-<details class="auto integracoes">
+    <details class="auto integracoes">
       <summary>Como o Copiloto se conecta: o que entra, o que sai e quem faz</summary>
       <div class="tbl-wrap"><table>
         <thead><tr><th>Integração</th><th>Entra</th><th>Sai</th><th>Quando</th><th>Quem</th><th>Como está no MVP</th></tr></thead>
@@ -466,15 +638,15 @@ tr.urgente td { color: var(--danger); font-weight: 600; }
 
 <div class="dock" id="dock" hidden>
   <div class="dock-in">
-    <p id="dock-txt"></p>
-    <button class="btn primary" id="baixar" type="button">Baixar planilha para o ERP</button>
+    <p id="dock-txt" role="status"></p>
+    <button class="btn primary" id="baixar" type="button">Baixar a planilha</button>
   </div>
 </div>
 
 <script>
 "use strict";
 const ROT = { ALIQUOTA_ZERO: "Alíquota zero", REDUCAO_60: "Redução de 60%", PADRAO: "Alíquota cheia",
-  REGIME_ESPECIFICO: "Regime específico", REVISAO_HUMANA: "Incerto" };
+  REGIME_ESPECIFICO: "Regime específico", REVISAO_HUMANA: "A IA não soube" };
 const DICA = { ALIQUOTA_ZERO: "Cesta básica (Anexo I), hortícolas, frutas e ovos (Anexo XV), absorventes",
   REDUCAO_60: "Alimentos do Anexo VII, os 7 itens de higiene do Anexo VIII, medicamentos",
   PADRAO: "Sem redução. cClassTrib 000001", REGIME_ESPECIFICO: "Combustíveis e outros bens com regime próprio" };
@@ -548,47 +720,107 @@ async function rota() {
 window.addEventListener("hashchange", rota);
 
 const SITUACAO = {
-  EM_REVISAO: (a) => `<span class="pill rev">Em revisão · ${a.pendentes} ${a.pendentes === 1 ? "pendente" : "pendentes"}</span>`,
-  FALTA_CONFERIR: () => `<span class="pill rev">Falta conferir os aprovados</span>`,
-  PRONTA: () => `<span class="pill zero">Pronta para baixar</span>`,
+  EM_REVISAO: (a) => `<span class="pill rev">${a.pendentes} ${a.pendentes === 1 ? "produto para decidir" : "produtos para decidir"}</span>`,
+  FALTA_CONFERIR: () => `<span class="pill rev">Falta conferir</span>`,
+  PRONTA: () => `<span class="pill zero">Pronta</span>`,
 };
-const ORIGEM = { EXEMPLO: "Exemplo", SPED: "SPED", PLANILHA: "Planilha", XML: "XMLs das notas" };
+const ORIGEM = { EXEMPLO: "Exemplo", SPED: "SPED", PLANILHA: "Planilha", XML: "XMLs das notas", OMIE: "Omie" };
 const REGIME = { LUCRO_PRESUMIDO: "Lucro Presumido", LUCRO_REAL: "Lucro Real", SIMPLES: "Simples Nacional" };
+const LISTA = { busca: "", filtro: "todos", ordem: "recentes", pagina: 1 };
+const plural = (n, um, varios) => `${n.toLocaleString("pt-BR")} ${n === 1 ? um : varios}`;
 
 async function carregarHome(empresaId) {
   mostrar("v-home");
+  $("h-lista").hidden = !!empresaId;
+  $("h-um").hidden = !empresaId;
+  $("h-voltar").hidden = !empresaId;
+  if (empresaId) return carregarCliente(empresaId);
+  $("h-titulo").textContent = "Clientes";
+  $("h-nova").textContent = "Nova análise";
+  $("h-nova").dataset.cliente = "";
+  $("h-busca").value = LISTA.busca;
+  $("h-ordem").value = LISTA.ordem;
+  await listarClientes();
+}
+
+async function listarClientes() {
+  const q = new URLSearchParams({ busca: LISTA.busca, filtro: LISTA.filtro, ordem: LISTA.ordem, pagina: LISTA.pagina });
   let d;
-  try { d = await api("api/historico" + (empresaId ? "?empresa=" + empresaId : "")); }
+  try { d = await api("api/clientes?" + q); }
+  catch (e) { d = { erro_banco: e.message, clientes: [], total: 0, pagina: 1, paginas: 1, contagem: { todos: 0, pendentes: 0, prontos: 0 }, continuar: { total: 0, analises: [] } }; }
+  LISTA.pagina = d.pagina;
+  $("h-erro").innerHTML = d.erro_banco ? `<div class="msg warn">${esc(d.erro_banco)}</div>` : "";
+  const nenhum = !d.erro_banco && !LISTA.busca && d.contagem.todos === 0;
+  $("h-vazio").hidden = !nenhum;
+  $("h-cli-sec").hidden = nenhum;
+  const k = d.contagem;
+  $("h-sub").textContent = nenhum ? "" : LISTA.busca
+    ? `${plural(k.todos, "cliente encontrado", "clientes encontrados")} para “${LISTA.busca}”.`
+    : `${plural(k.todos, "cliente", "clientes")} · ${plural(k.pendentes, "com pendência", "com pendência")} · ${plural(k.prontos, "pronto", "prontos")}`;
+
+  // para continuar (REQ-64)
+  const c = d.continuar;
+  $("h-cont-sec").hidden = !c.total || !!LISTA.busca;
+  $("h-cont").innerHTML = c.analises.map((a) => `<li>
+      <span><b>${esc(a.cliente)}</b> <span class="note">· análise de ${esc(a.data)} · ${plural(a.produtos, "produto", "produtos")}</span></span>
+      <span class="cont-acao">${(SITUACAO[a.situacao] || (() => ""))(a)}
+        <a class="btn small primary" href="#analise-${encodeURIComponent(a.chave)}">Continuar</a></span></li>`).join("");
+  $("h-cont-todos").hidden = c.total <= c.analises.length;
+  $("h-cont-todos").textContent = `Ver os ${c.total} clientes com pendência`;
+
+  // filtros, tabela e páginas (REQ-61 a REQ-63)
+  $("c-todos").textContent = k.todos; $("c-pendentes").textContent = k.pendentes; $("c-prontos").textContent = k.prontos;
+  document.querySelectorAll("#h-filtros [data-filtro]").forEach((b) => b.setAttribute("aria-pressed", b.dataset.filtro === LISTA.filtro));
+  $("h-cli-tab").hidden = !d.clientes.length;
+  $("h-clientes").innerHTML = d.clientes.map((c) => `<tr>
+      <td><a href="#cliente-${c.id}"><b>${esc(c.apelido)}</b></a><br><span class="note">${esc(REGIME[c.regime] || c.regime)} · ${plural(c.produtos, "produto", "produtos")}</span></td>
+      <td>${(SITUACAO[c.situacao] || (() => ""))(c)}</td>
+      <td class="data">${esc(c.ultima)}</td>
+      <td class="num">${c.analises}</td>
+      <td><a class="btn small ${c.situacao === "PRONTA" ? "" : "primary"}" href="#analise-${encodeURIComponent(c.chave_ultima)}">${c.situacao === "PRONTA" ? "Abrir" : "Continuar"}</a></td></tr>`).join("");
+  $("h-nada").hidden = !!d.clientes.length || nenhum;
+  $("h-nada").innerHTML = LISTA.busca
+    ? `Nenhum cliente com “${esc(LISTA.busca)}” no nome. <button class="btn link" type="button" id="h-limpar">Limpar a busca</button>`
+    : LISTA.filtro === "pendentes" ? "Nenhum cliente com pendência. Tudo em dia." : "Nenhum cliente pronto ainda.";
+  const ini = d.total ? (d.pagina - 1) * d.por_pagina + 1 : 0, fim = Math.min(d.total, d.pagina * (d.por_pagina || 20));
+  $("h-paginas").hidden = d.paginas <= 1;
+  $("h-mostrando").textContent = `Mostrando ${ini} a ${fim} de ${d.total.toLocaleString("pt-BR")} · página ${d.pagina} de ${d.paginas}`;
+  $("h-ant").disabled = d.pagina <= 1;
+  $("h-prox").disabled = d.pagina >= d.paginas;
+}
+
+async function carregarCliente(empresaId) {
+  let d;
+  try { d = await api("api/historico?empresa=" + empresaId); }
   catch (e) { d = { clientes: [], analises: [], erro_banco: e.message }; }
   $("h-erro").innerHTML = d.erro_banco ? `<div class="msg warn">${esc(d.erro_banco)}</div>` : "";
   const cli = d.clientes.find((c) => c.id === empresaId);
-  if (empresaId && !cli) { location.hash = "#analises"; return; }
-  const total = d.clientes.reduce((n, c) => n + c.analises, 0);
-  $("h-titulo").textContent = cli ? cli.apelido : "Análises";
-  $("h-sub").textContent = cli
-    ? `${REGIME[cli.regime] || cli.regime} · ${cli.analises} ${cli.analises === 1 ? "análise" : "análises"} · ${cli.produtos} produtos · última em ${cli.ultima}`
-    : "Cada cadastro enviado vira uma análise. Abra uma para continuar a revisão ou baixar a planilha.";
-  $("h-nova").textContent = cli ? "Nova análise deste cliente" : "Nova análise";
-  $("h-nova").dataset.cliente = cli ? cli.apelido : "";
-  $("h-todos").hidden = !cli;
-  $("h-clientes-sec").hidden = !d.clientes.length;
-  $("h-clientes").innerHTML =
-    `<a class="cliente" href="#analises" aria-current="${!cli}"><b>Todos os clientes</b><span>${total} ${total === 1 ? "análise" : "análises"}</span></a>` +
-    d.clientes.map((c) => `<a class="cliente" href="#cliente-${c.id}" aria-current="${cli && cli.id === c.id}">
-      <b>${esc(c.apelido)}</b><span>${c.analises} ${c.analises === 1 ? "análise" : "análises"} · ${c.produtos} produtos</span>
-      <span>Última: ${esc(c.ultima)}</span></a>`).join("");
-  $("h-tabela").hidden = !d.analises.length;
-  $("h-vazio").hidden = !!d.analises.length || !!d.erro_banco;
+  if (!cli) { if (!d.erro_banco) location.hash = "#analises"; return; }
+  $("h-titulo").textContent = cli.apelido;
+  $("h-sub").textContent = `${REGIME[cli.regime] || cli.regime} · ${plural(cli.analises, "análise", "análises")} · ${plural(cli.produtos, "produto", "produtos")} · última em ${cli.ultima}`;
+  $("h-nova").textContent = "Nova análise deste cliente";
+  $("h-nova").dataset.cliente = cli.apelido;
   $("h-analises").innerHTML = d.analises.map((a) => `<tr>
       <td class="data">${esc(a.data)}</td>
-      <td>${cli ? `<b>${esc(a.cliente)}</b>` : `<a href="#cliente-${a.empresa_id}"><b>${esc(a.cliente)}</b></a>`}
-        <br><span class="note">${esc(a.arquivo || "")} · ${esc(ORIGEM[a.origem] || a.origem)}${a.ia === "gemini" ? " · IA: Gemini" : " · IA: resposta gravada"}</span></td>
+      <td>${esc(a.arquivo || "")}<br><span class="note">${esc(ORIGEM[a.origem] || a.origem)}${a.ia === "gemini" ? " · IA: Gemini" : " · IA: resposta gravada"}</span></td>
       <td class="num">${a.produtos}</td>
       <td>${(SITUACAO[a.situacao] || (() => ""))(a)}</td>
-      <td><a class="btn small" href="#analise-${encodeURIComponent(a.chave)}">Abrir</a></td></tr>`).join("");
+      <td><a class="btn small ${a.situacao === "PRONTA" ? "" : "primary"}" href="#analise-${encodeURIComponent(a.chave)}">${a.situacao === "PRONTA" ? "Abrir" : "Continuar"}</a></td></tr>`).join("");
 }
 
+let buscaTimer = null;
+$("h-busca").addEventListener("input", (e) => {
+  clearTimeout(buscaTimer);
+  buscaTimer = setTimeout(() => { LISTA.busca = e.target.value.trim(); LISTA.pagina = 1; listarClientes(); }, 250);
+});
+$("h-ordem").onchange = (e) => { LISTA.ordem = e.target.value; LISTA.pagina = 1; listarClientes(); };
+$("h-ant").onclick = () => { LISTA.pagina -= 1; listarClientes().then(() => $("t-cli").scrollIntoView({ block: "start" })); };
+$("h-prox").onclick = () => { LISTA.pagina += 1; listarClientes().then(() => $("t-cli").scrollIntoView({ block: "start" })); };
+$("h-cont-todos").onclick = () => { LISTA.filtro = "pendentes"; LISTA.pagina = 1; listarClientes().then(() => $("t-cli").scrollIntoView({ block: "start" })); };
 document.addEventListener("click", (e) => {
+  const f = e.target.closest("#h-filtros [data-filtro]");
+  if (f) { LISTA.filtro = f.dataset.filtro; LISTA.pagina = 1; listarClientes(); return; }
+  if (e.target.closest("#h-limpar")) { LISTA.busca = ""; $("h-busca").value = ""; LISTA.pagina = 1; listarClientes(); $("h-busca").focus(); return; }
   const nova = e.target.closest("#h-nova");
   if (nova && nova.dataset.cliente) $("empresa").value = nova.dataset.cliente;
 });
@@ -764,83 +996,194 @@ function resultadoUm(it, ia) {
   </div>`;
 }
 
-/* ------------------------------------------------ revisão */
+/* ------------------------------------------------ revisão: um produto por vez, em linguagem simples (REQ-56 a 59) */
+const OPCOES = ["ALIQUOTA_ZERO", "REDUCAO_60", "PADRAO", "REGIME_ESPECIFICO"];
+const EXPLICA = {
+  ALIQUOTA_ZERO: "Não paga IBS nem CBS. Ex.: cesta básica (arroz, feijão, leite, carnes), frutas, ovos, absorventes.",
+  REDUCAO_60: "Paga só 40% do IBS e da CBS. Ex.: mel, óleo vegetal, pão de forma, sabonete, creme dental, papel higiênico, fraldas, medicamentos.",
+  PADRAO: "Paga o IBS e a CBS inteiros. É o caso da maioria dos produtos (ex.: shampoo, detergente, refrigerante).",
+  REGIME_ESPECIFICO: "Regra própria da lei, como a dos combustíveis. Quase sempre é caso para o contador.",
+};
+const SEGURANCA = { alta: "a IA diz estar segura", media: "a IA não está totalmente segura", baixa: "a IA está em dúvida" };
+let FOCO = null;          // id do produto aberto na fila
+let PAINEL = "";           // "", "outra" ou "duvida": o que está aberto no cartão
+const editandoAuto = new Set();
+const pendente = (i) => !i.decisao && !i.duvida;
+
 function mostrarRevisao() {
   mostrar("v-revisao");
+  $("depois").hidden = true;
   render();
 }
 
+function filaDe(L) { return L.itens.filter((i) => i.status !== "AUTOMATICO"); }
+
 function render() {
-  const L = LOTE, r = L.resumo;
-  const fila = L.itens.filter((i) => i.status !== "AUTOMATICO");
-  const auto = L.itens.filter((i) => i.status === "AUTOMATICO");
+  const L = LOTE, r = L.resumo, fila = filaDe(L);
   const total = r.itens || 1;
   const pelaRegra = L.itens.filter((i) => i.decidido_por === "automático").length;
+  const duvidas = L.itens.filter((i) => i.duvida && !i.decisao);
+  const abertos = r.pendentes - duvidas.length;
   passo(L.pronto ? 3 : 2);
 
   $("r-nome").textContent = `${L.nome} · ${r.itens} produtos · ${L.ia === "gemini" ? "IA: Gemini" : "IA: resposta do Gemini gravada (demonstração)"}`;
-  $("r-titulo").textContent = r.pendentes
-    ? `${r.pendentes} ${r.pendentes === 1 ? "produto precisa" : "produtos precisam"} da sua revisão`
-    : L.pronto ? "Tudo revisado. A planilha está pronta."
-    : `Falta confirmar os ${pelaRegra} aprovados pela regra`;
-  const autoOk = auto.filter((i) => i.decidido_por === "automático").length;
-  $("b-a").style.width = (autoOk / total * 100) + "%";
+  $("r-titulo").textContent = abertos
+    ? `${abertos} ${abertos === 1 ? "produto precisa" : "produtos precisam"} da sua decisão`
+    : duvidas.length ? `${duvidas.length} ${duvidas.length === 1 ? "produto ficou" : "produtos ficaram"} para o contador`
+    : L.pronto ? "Tudo decidido. A planilha está pronta."
+    : `Falta conferir os ${pelaRegra} que a tabela oficial confirmou`;
+  $("b-a").style.width = (pelaRegra / total * 100) + "%";
   $("b-c").style.width = (r.revisados / total * 100) + "%";
-  $("b-p").style.width = (r.pendentes / total * 100) + "%";
+  $("b-d").style.width = (duvidas.length / total * 100) + "%";
+  $("b-p").style.width = (abertos / total * 100) + "%";
   $("legend").innerHTML =
-    `<span><i style="background:var(--ok)"></i><b>${autoOk}</b> aprovados pela regra${L.automaticos_conferidos ? " (conferidos)" : ""}</span>` +
+    `<span><i style="background:var(--ok)"></i><b>${pelaRegra}</b> confirmados pela tabela${L.automaticos_conferidos ? " (conferidos)" : ""}</span>` +
     `<span><i style="background:var(--accent)"></i><b>${r.revisados}</b> decididos por você</span>` +
-    `<span><i style="background:var(--warn)"></i><b>${r.pendentes}</b> pendentes</span>`;
+    (duvidas.length ? `<span><i style="background:#7a5bbf"></i><b>${duvidas.length}</b> para o contador</span>` : "") +
+    `<span><i style="background:var(--warn)"></i><b>${abertos}</b> em aberto</span>`;
   const avisos = [...L.avisos, ...L.falhas.map((f) => "Arquivo ignorado: " + f)];
   $("r-avisos").innerHTML = avisos.map((a) => `<div class="msg warn">${esc(a)}</div>`).join("");
 
+  // fila: um produto por vez
   $("fila-sec").hidden = !fila.length;
-  $("fila").innerHTML = fila.map(cartao).join("");
-  $("auto-sec").hidden = !auto.length;
-  $("conf-sec").hidden = !pelaRegra;
-  $("conf-estado").innerHTML = L.automaticos_conferidos
-    ? `<p class="decided-line">✓ Você confirmou que conferiu os ${pelaRegra} aprovados pela regra.
-        <button class="btn link" data-conferir="0">Desfazer</button></p>`
-    : `<div class="actions"><button class="btn ok" data-conferir="1">Conferi e confirmo os ${pelaRegra} aprovados pela regra</button></div>`;
-  $("auto-titulo").textContent = `Ver os aprovados pela regra (${auto.length})`;
-  $("auto-body").innerHTML = auto.map(linhaAuto).join("");
-
-  $("dock-txt").innerHTML = r.pendentes
-    ? `Faltam <b>${r.pendentes}</b> ${r.pendentes === 1 ? "produto" : "produtos"} para liberar a planilha.`
-    : !L.pronto ? `Falta confirmar que você conferiu os <b>${pelaRegra}</b> aprovados pela regra.`
-    : `<b>Pronto.</b> Importe a planilha no ERP do cliente.`;
-  $("baixar").disabled = !L.pronto;
-}
-
-function motivoTexto(it) {
-  if (it.erros.length) return `<b>Dados incompletos:</b> ${esc(it.erros.join(" "))}`;
-  return `<b>Por que veio para você:</b> ${esc(it.motivo)}`;
-}
-
-function cartao(it) {
-  const s = it.sugestao;
-  const head = `<div class="card-head"><h3>${esc(it.descricao || "(sem descrição)")}</h3>
-    <span class="note">${it.codigo ? "Cód. " + esc(it.codigo) + " · " : ""}NCM <span class="mono">${esc(it.ncm || "—")}</span></span></div>`;
-  if (it.decisao && !abertos.has(it.id)) {
-    return `<article class="card decided" id="it-${it.id}">${head}
-      <div class="decided-line">✓ Decidido: ${pill(it.decisao)} <span class="mono">${esc(it.cclasstrib)}</span>
-        <button class="btn link" data-acao="alterar" data-id="${it.id}">Alterar</button>
-        <button class="btn link" data-acao="desfazer" data-id="${it.id}">Desfazer</button></div>
-    </article>`;
+  if (fila.length) {
+    if (!fila.some((i) => i.id === FOCO)) FOCO = (fila.find(pendente) || fila[0]).id;
+    const pos = fila.findIndex((i) => i.id === FOCO);
+    $("fila-pos").textContent = `Produto ${pos + 1} de ${fila.length}`;
+    $("trilha").innerHTML = fila.map((i, n) => `<button type="button" data-foco="${i.id}"
+        class="${i.decisao ? "ok" : i.duvida ? "duv" : ""}" aria-current="${i.id === FOCO}"
+        title="${esc(i.descricao)}${i.decisao ? " · decidido" : i.duvida ? " · para o contador" : " · em aberto"}">${i.decisao ? "✓" : i.duvida ? "?" : n + 1}</button>`).join("");
+    $("foco").innerHTML = cartaoFoco(fila[pos], pos, fila.length);
   }
-  const sug = s ? `<p>Sugestão da IA: ${pill(s.enquadramento)} <span class="note">${esc(CONF[s.confianca] || "")}</span></p>
-      <p class="note">${esc(s.justificativa)}</p>` : `<p class="note">A IA não deu sugestão para este produto.</p>`;
-  const podeAceitar = s && ROT[s.enquadramento] && s.enquadramento !== "REVISAO_HUMANA" && s.enquadramento !== "REGIME_ESPECIFICO";
-  const aberto = abertos.has(it.id) || !podeAceitar;
-  return `<article class="card" id="it-${it.id}">${head}
-    ${sug}
-    <p class="why">${motivoTexto(it)}</p>
-    ${podeAceitar && !abertos.has(it.id) ? `<div class="actions">
-        <button class="btn ok small" data-acao="aceitar" data-id="${it.id}">Aceitar: ${esc(ROT[s.enquadramento])}</button>
-        <button class="btn small" data-acao="alterar" data-id="${it.id}">Escolher outro</button></div>` : ""}
-    ${aberto ? editor(it) : ""}
-    <div class="field-err" id="err-${it.id}" hidden></div>
-  </article>`;
+
+  // dúvidas para o contador
+  $("duv-sec").hidden = !duvidas.length;
+  $("duv-lista").innerHTML = duvidas.map((i) => `<li><b>${esc(i.descricao)}</b>${i.observacao ? ` · pergunta: ${esc(i.observacao)}` : ""}</li>`).join("");
+  $("duv-baixar").href = `api/lotes/${L.id}/duvidas.csv`;
+
+  // conferência agrupada dos confirmados pela tabela
+  const auto = L.itens.filter((i) => i.status === "AUTOMATICO");
+  $("conf-sec").hidden = !auto.length;
+  $("grupos").innerHTML = OPCOES.map((cat) => {
+    const doGrupo = auto.filter((i) => (i.decisao || i.sugestao?.enquadramento) === cat);
+    if (!doGrupo.length) return "";
+    return `<details class="grupo" open><summary><b>${doGrupo.length} com ${esc((ROT[cat] || cat).toLowerCase())}</b>
+        <span class="note">${esc(EXPLICA[cat])}</span></summary>
+      <ul>${doGrupo.map(linhaAuto).join("")}</ul></details>`;
+  }).join("");
+  $("conf-estado").innerHTML = !pelaRegra ? "" : L.automaticos_conferidos
+    ? `<p class="feito">✓ Você confirmou que conferiu os ${pelaRegra} produtos confirmados pela tabela.
+        <button class="btn link" data-conferir="0">Desfazer</button></p>`
+    : `<div class="actions"><button class="btn ok big" data-conferir="1">Conferi os grupos acima e confirmo os ${pelaRegra} produtos</button></div>`;
+
+  $("dock-txt").innerHTML = abertos
+    ? `Faltam <b>${abertos}</b> ${abertos === 1 ? "produto" : "produtos"} para você decidir${duvidas.length ? ` e <b>${duvidas.length}</b> com o contador` : ""}.`
+    : duvidas.length ? `A planilha sai quando o contador decidir ${duvidas.length === 1 ? "o produto" : `os ${duvidas.length} produtos`} da lista.`
+    : !L.pronto ? `Falta confirmar que você conferiu os <b>${pelaRegra}</b> produtos confirmados pela tabela.`
+    : `<b>Pronto.</b> Baixe a planilha para o sistema do cliente.`;
+  $("baixar").disabled = !L.pronto;
+  $("rel-sec").hidden = $("erp-sec").hidden = !L.pronto;
+  if (L.pronto) { renderErp(); carregarRelatorio(); } else { $("erp-res").innerHTML = ""; }
+}
+
+function situacao(it) {
+  const c = it.conferencia, s = it.sugestao;
+  if (it.erros.length) return `<p class="situ alerta"><b>Faltam dados no cadastro:</b> ${esc(it.erros.join(" "))} Corrija o cadastro e envie de novo, ou decida abaixo.</p>`;
+  if (!s) return `<p class="situ alerta">A IA não respondeu para este produto. Escolha a opção ou deixe para o contador.</p>`;
+  if (it.sugestao_ia === "REVISAO_HUMANA") return `<p class="situ alerta">A IA não soube enquadrar este produto.</p>`;
+  if (c && c.situacao === "DIVERGE") return `<p class="situ alerta"><b>A tabela oficial não confirma esta sugestão.</b> Não aceite sem conferir.</p>`;
+  if (c && c.situacao === "ATENCAO") return `<p class="situ alerta"><b>A tabela oficial indica que este produto pode pagar menos imposto.</b> Confira se ele está na lista antes de aceitar.</p>`;
+  if (c && c.situacao === "NAO_CONFERIDO") return `<p class="situ info">A tabela oficial não cobre este caso: não deu para conferir.</p>`;
+  return `<p class="situ info">A tabela oficial confirma o tipo, mas falta um detalhe.</p>`;
+}
+
+function previstas(it) {
+  const cats = new Set(it.candidatos.filter((c) => !c.depende_da_operacao).map((c) => c.categoria));
+  if (it.ncm && it.ncm !== "—" && !it.erros.length && !cats.size) cats.add("PADRAO");
+  return cats;
+}
+
+function sugeridaAceitavel(it) {
+  const cat = it.sugestao_ia;
+  if (!OPCOES.includes(cat) || cat === "REGIME_ESPECIFICO") return "";
+  if (it.conferencia && it.conferencia.situacao === "DIVERGE") return "";
+  return cat;
+}
+
+function cartaoFoco(it, pos, total) {
+  const head = `<div class="card-head"><h3>${esc(it.descricao || "(sem descrição)")}</h3>
+    <span class="note">${it.codigo ? "Código " + esc(it.codigo) + " · " : ""}<abbr title="Nomenclatura Comum do Mercosul: o código do tipo de produto">NCM</abbr> <span class="mono">${esc(it.ncm || "—")}</span></span></div>`;
+  const nav = `<div class="nav-foco">
+      <button class="btn" type="button" data-ir="-1" ${pos === 0 ? "disabled" : ""}>← Anterior</button>
+      <button class="btn" type="button" data-ir="1" ${pos === total - 1 ? "disabled" : ""}>Próximo →</button></div>`;
+  const s = it.sugestao;
+  const sug = it.sugestao_ia && it.sugestao_ia !== "REVISAO_HUMANA"
+    ? `<div class="sug"><span>A IA sugere: <b class="grande">${esc(ROT[it.sugestao_ia] || it.sugestao_ia)}</b>
+         ${it.conferencia?.situacao === "DIVERGE" ? "" : `<span class="note">(${esc(SEGURANCA[s?.confianca] || "")}${s?.confianca === "alta" ? ", o que não garante que esteja certa" : ""})</span>`}</span>
+         <span class="note">${esc(EXPLICA[it.sugestao_ia] || "")}</span>
+         ${s?.justificativa ? `<q>${esc(s.justificativa)}</q>` : ""}</div>`
+    : s?.justificativa ? `<div class="sug"><span>A IA disse:</span><q>${esc(s.justificativa)}</q></div>` : "";
+  const detalhes = `<details class="tec"><summary>Ver detalhes técnicos</summary><dl class="kv">
+      <dt>Por que está aqui</dt><dd>${esc(it.motivo)}</dd>
+      ${it.conferencia && it.conferencia.mensagem !== it.motivo ? `<dt>Tabela oficial</dt><dd>${esc(it.conferencia.mensagem)}</dd>` : ""}
+      ${it.candidatos.length ? `<dt>Códigos possíveis</dt><dd>${it.candidatos.map((c) => `<span class="mono">${esc(c.cclasstrib)}</span> ${esc(c.descricao)}${c.anexo && c.anexo !== "-" ? " (Anexo " + esc(c.anexo) + ")" : ""}${c.depende_da_operacao ? " · só em operação específica" : ""}`).join("<br>")}</dd>` : ""}
+    </dl></details>`;
+
+  if (it.decisao && PAINEL !== "outra") {
+    return `<article class="card foco decided" id="it-${it.id}">${head}
+      <p class="feito">✓ Decidido: ${pill(it.decisao)} <span class="note">código na nota <span class="mono">${esc(it.cclasstrib)}</span></span></p>
+      ${it.observacao ? `<p class="note">Observação: ${esc(it.observacao)}</p>` : ""}
+      <div class="actions"><button class="btn" type="button" data-acao="outra" data-id="${it.id}">Mudar a decisão</button>
+        <button class="btn link" type="button" data-acao="desfazer" data-id="${it.id}">Desfazer</button></div>
+      ${nav}</article>`;
+  }
+  if (it.duvida && !PAINEL) {
+    return `<article class="card foco duvida" id="it-${it.id}">${head}${sug}
+      <p class="feito">? Deixado para o contador${it.observacao ? `: “${esc(it.observacao)}”` : ""}</p>
+      <div class="actions"><button class="btn primary" type="button" data-acao="outra" data-id="${it.id}">O contador respondeu: decidir agora</button>
+        <button class="btn link" type="button" data-acao="tirar-duvida" data-id="${it.id}">Tirar da lista do contador</button></div>
+      ${detalhes}${nav}</article>`;
+  }
+
+  const aceitar = sugeridaAceitavel(it);
+  const cuidado = it.conferencia && it.conferencia.situacao !== "CONFERE";   // tabela pede atenção: aceitar não é o destaque
+  const botoes = PAINEL ? "" : `<div class="escolhas actions">
+      ${aceitar ? `<button class="btn ${cuidado ? "" : "ok"} big" type="button" data-acao="aceitar" data-id="${it.id}">Aceitar a sugestão: ${esc(ROT[aceitar])}</button>` : ""}
+      <button class="btn ${aceitar && !cuidado ? "" : "primary"} big" type="button" data-acao="outra" data-id="${it.id}">${aceitar ? "Escolher outra opção" : "Escolher a opção"}</button>
+      <button class="btn big" type="button" data-acao="duvida" data-id="${it.id}">Não sei, deixar para o contador</button></div>`;
+  return `<article class="card foco" id="it-${it.id}">${head}${situacao(it)}${sug}
+    ${botoes}
+    ${PAINEL === "outra" ? painelOpcoes(it) : ""}
+    ${PAINEL === "duvida" ? painelDuvida(it) : ""}
+    <div class="field-err" id="err-${it.id}" role="alert" hidden></div>
+    ${detalhes}${nav}</article>`;
+}
+
+function painelOpcoes(it) {
+  const prev = previstas(it);
+  const atual = it.decisao || sugeridaAceitavel(it) || "";
+  return `<div class="painel" data-painel="${it.id}">
+    <p><b>Qual destas vale para “${esc(it.descricao)}”?</b></p>
+    <div class="opcoes" role="radiogroup">
+      ${OPCOES.map((c) => `<label class="opcao"><input type="radio" name="op-${it.id}" value="${c}" ${c === atual ? "checked" : ""} data-op="${it.id}">
+        <span><b>${esc(ROT[c])}</b>${prev.has(c) ? '<span class="tag">a tabela oficial prevê para este NCM</span>' : ""}</span>
+        <span class="note">${esc(EXPLICA[c])}</span></label>`).join("")}
+    </div>
+    <div id="codbox-${it.id}">${campoCodigo(it, atual)}</div>
+    <label class="f" for="obs-${it.id}">Observação <small>opcional, vai na planilha</small>
+      <input type="text" id="obs-${it.id}" value="${esc(it.observacao)}" placeholder="Ex.: conferido com o fornecedor"></label>
+    <div class="actions"><button class="btn primary big" type="button" data-acao="confirmar" data-id="${it.id}">Confirmar esta opção</button>
+      <button class="btn link" type="button" data-acao="cancelar" data-id="${it.id}">Cancelar</button></div>
+  </div>`;
+}
+
+function painelDuvida(it) {
+  return `<div class="painel">
+    <label class="f" for="perg-${it.id}">O que você quer perguntar ao contador? <small>opcional; vai na lista que você manda para ele</small>
+      <textarea id="perg-${it.id}" placeholder="Ex.: é margarina comum ou creme vegetal?">${esc(it.observacao)}</textarea></label>
+    <div class="actions"><button class="btn primary big" type="button" data-acao="confirmar-duvida" data-id="${it.id}">Deixar para o contador</button>
+      <button class="btn link" type="button" data-acao="cancelar" data-id="${it.id}">Cancelar</button></div>
+  </div>`;
 }
 
 function opcoesCodigo(it, cat) {
@@ -850,78 +1193,82 @@ function opcoesCodigo(it, cat) {
     .filter((o, i, a) => a.findIndex((x) => x.v === o.v) === i);
 }
 
-function editor(it) {
-  const atual = it.decisao || (it.sugestao && ROT[it.sugestao.enquadramento] && it.sugestao.enquadramento !== "REVISAO_HUMANA" ? it.sugestao.enquadramento : "");
-  const cats = ["ALIQUOTA_ZERO", "REDUCAO_60", "PADRAO", "REGIME_ESPECIFICO"];
-  return `<div class="editor" data-editor="${it.id}">
-    <div class="row2">
-      <label class="f" for="cat-${it.id}">Enquadramento
-        <select id="cat-${it.id}" data-cat="${it.id}">
-          <option value="">Escolha…</option>
-          ${cats.map((c) => `<option value="${c}" ${c === atual ? "selected" : ""}>${ROT[c]}</option>`).join("")}
-        </select>
-        <small id="dica-${it.id}">${esc(DICA[atual] || "")}</small>
-      </label>
-      <label class="f" for="cod-${it.id}">cClassTrib
-        <span id="codbox-${it.id}">${campoCodigo(it, atual)}</span>
-      </label>
-    </div>
-    <label class="f" for="obs-${it.id}">Observação <small>opcional, vai na planilha</small>
-      <input type="text" id="obs-${it.id}" value="${esc(it.observacao)}" placeholder="Ex.: conferido com o fornecedor">
-    </label>
-    <div class="actions">
-      <button class="btn primary small" data-acao="confirmar" data-id="${it.id}">Confirmar</button>
-      ${it.decisao || abertos.has(it.id) ? `<button class="btn link" data-acao="cancelar" data-id="${it.id}">Cancelar</button>` : ""}
-    </div>
-  </div>`;
-}
-
 function campoCodigo(it, cat) {
-  const ops = cat ? opcoesCodigo(it, cat) : [];
-  if (ops.length) {
-    return `<select id="cod-${it.id}">${ops.map((o) => `<option value="${o.v}" ${o.v === it.cclasstrib ? "selected" : ""}>${esc(o.t)}</option>`).join("")}</select>`;
-  }
-  const ph = cat === "REGIME_ESPECIFICO" ? "Informe o código (6 dígitos)" : cat ? "Sem código na tabela: informe (6 dígitos)" : "Escolha o enquadramento";
-  return `<input type="text" id="cod-${it.id}" class="mono" inputmode="numeric" maxlength="6" placeholder="${ph}" value="${esc(it.cclasstrib)}">`;
+  if (!cat) return "";
+  const ops = opcoesCodigo(it, cat);
+  if (ops.length === 1) return `<p class="note">Código que vai na nota (cClassTrib): <span class="mono">${esc(ops[0].v)}</span>, preenchido pela tabela oficial.
+      <input type="hidden" id="cod-${it.id}" value="${esc(ops[0].v)}"></p>`;
+  if (ops.length) return `<label class="f" for="cod-${it.id}">Há mais de um código possível na tabela oficial: escolha o que vale
+      <select id="cod-${it.id}">${ops.map((o) => `<option value="${o.v}" ${o.v === it.cclasstrib ? "selected" : ""}>${esc(o.t)}</option>`).join("")}</select></label>`;
+  return `<label class="f" for="cod-${it.id}">Código que vai na nota (cClassTrib, 6 números)
+      <small>A tabela oficial não tem código para esta opção neste produto. Se não souber, deixe para o contador.</small>
+      <input type="text" id="cod-${it.id}" class="mono" inputmode="numeric" maxlength="6" value="${esc(it.cclasstrib)}"></label>`;
 }
 
 function linhaAuto(it) {
-  const ed = abertos.has(it.id)
-    ? `<tr><td colspan="5" class="ed">${editor(it)}<div class="field-err" id="err-${it.id}" hidden></div></td></tr>` : "";
-  return `<tr id="it-${it.id}"><td>${esc(it.descricao)}</td><td class="mono">${esc(it.ncm)}</td>
-    <td>${pill(it.decisao || it.sugestao?.enquadramento)}${it.decidido_por === "contador" ? ' <span class="note">alterado</span>' : ""}</td>
-    <td class="mono">${esc(it.cclasstrib)}</td>
-    <td><button class="btn link" data-acao="alterar" data-id="${it.id}">Alterar</button></td></tr>${ed}`;
+  const ed = editandoAuto.has(it.id);
+  return `<li id="it-${it.id}"><span>${esc(it.descricao)} <span class="note">NCM <span class="mono">${esc(it.ncm)}</span> · código ${esc(it.cclasstrib)}${it.decidido_por === "contador" ? " · alterado por você" : ""}</span></span>
+    ${ed ? "" : `<button class="btn link" type="button" data-acao="alterar-auto" data-id="${it.id}">Alterar</button>`}
+    ${ed ? `<div class="ed-auto">${painelOpcoes(it)}<div class="field-err" id="err-${it.id}" role="alert" hidden></div></div>` : ""}</li>`;
 }
 
-async function decidir(id, corpo) {
-  const err = $("err-" + id);
+function proximoPendente(depoisDe) {
+  const fila = filaDe(LOTE);
+  const pos = fila.findIndex((i) => i.id === depoisDe);
+  const seguinte = [...fila.slice(pos + 1), ...fila.slice(0, pos)].find(pendente);
+  return seguinte ? seguinte.id : depoisDe;
+}
+
+async function decidir(id, corpo, avancar) {
   try {
     const d = await api(`api/lotes/${LOTE.id}/itens/${id}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(corpo) });
     LOTE = d;
     if (d.erro_item) { render(); const e2 = $("err-" + id); if (e2) { e2.textContent = d.erro_item.mensagem; e2.hidden = false; } return; }
-    abertos.delete(id);
+    PAINEL = ""; editandoAuto.delete(id);
+    if (avancar && filaDe(LOTE).some((i) => i.id === id)) FOCO = proximoPendente(id);
     render();
+    if (avancar) $("fila-sec").scrollIntoView({ behavior: "smooth", block: "start" });
   } catch (x) {
+    const err = $("err-" + id);
     if (err) { err.textContent = x.message; err.hidden = false; }
     if (/não foi encontrado/.test(x.message)) { location.hash = "#analises"; }
   }
 }
 
 document.addEventListener("click", (e) => {
+  const f = e.target.closest("[data-foco]");
+  if (f && LOTE) { FOCO = +f.dataset.foco; PAINEL = ""; render(); return; }
+  const ir = e.target.closest("[data-ir]");
+  if (ir && LOTE) {
+    const fila = filaDe(LOTE), pos = fila.findIndex((i) => i.id === FOCO) + +ir.dataset.ir;
+    if (fila[pos]) { FOCO = fila[pos].id; PAINEL = ""; render(); }
+    return;
+  }
   const b = e.target.closest("[data-acao]");
   if (!b || !LOTE) return;
   const id = +b.dataset.id, it = LOTE.itens.find((i) => i.id === id);
   const acao = b.dataset.acao;
-  if (acao === "aceitar") decidir(id, { decisao: it.sugestao.enquadramento, cclasstrib: "" });
-  else if (acao === "alterar") { abertos.add(id); render(); $("cat-" + id)?.focus(); }
-  else if (acao === "cancelar") { abertos.delete(id); render(); }
-  else if (acao === "desfazer") decidir(id, { desfazer: true });
+  if (acao === "aceitar") decidir(id, { decisao: sugeridaAceitavel(it), cclasstrib: "" }, true);
+  else if (acao === "outra") { PAINEL = "outra"; render(); document.querySelector(`[data-op="${id}"]`)?.focus(); }
+  else if (acao === "duvida") { PAINEL = "duvida"; render(); $("perg-" + id)?.focus(); }
+  else if (acao === "alterar-auto") { editandoAuto.add(id); render(); document.querySelector(`[data-op="${id}"]`)?.focus(); }
+  else if (acao === "cancelar") { PAINEL = ""; editandoAuto.delete(id); render(); }
+  else if (acao === "desfazer") decidir(id, { desfazer: true }, false);
+  else if (acao === "tirar-duvida") decidir(id, { duvida: false }, false);
+  else if (acao === "confirmar-duvida") decidir(id, { duvida: true, observacao: $("perg-" + id).value }, true);
   else if (acao === "confirmar") {
-    const cat = $("cat-" + id).value, cod = ($("cod-" + id)?.value || "").trim(), obs = $("obs-" + id).value;
-    if (!cat) { const er = $("err-" + id); er.textContent = "Escolha o enquadramento."; er.hidden = false; return; }
-    decidir(id, { decisao: cat, cclasstrib: cod, observacao: obs });
+    const cat = document.querySelector(`input[name="op-${id}"]:checked`)?.value || "";
+    const cod = ($("cod-" + id)?.value || "").trim(), obs = $("obs-" + id).value;
+    if (!cat) { const er = $("err-" + id); er.textContent = "Escolha uma das opções."; er.hidden = false; return; }
+    decidir(id, { decisao: cat, cclasstrib: cod, observacao: obs }, it.status !== "AUTOMATICO");
   }
+});
+
+document.addEventListener("change", (e) => {
+  const r = e.target.closest("[data-op]");
+  if (!r || !LOTE) return;
+  const id = +r.dataset.op, it = LOTE.itens.find((i) => i.id === id);
+  $("codbox-" + id).innerHTML = campoCodigo({ ...it, cclasstrib: "" }, r.value);
 });
 
 document.addEventListener("click", async (e) => {
@@ -935,6 +1282,81 @@ document.addEventListener("click", async (e) => {
   } catch (x) { b.disabled = false; $("conf-estado").insertAdjacentHTML("beforeend", `<p class="field-err">${esc(x.message)}</p>`); }
 });
 
+
+/* ------------------------------------------------ relatório para o cliente e envio ao ERP (REQ-66 a REQ-69) */
+const RECEITA_GRUPO = {};     // receita anual por grupo informada na tela, por análise
+const NOME_GRUPO = { ALIQUOTA_ZERO: "alíquota zero", REDUCAO_60: "redução de 60%", PADRAO: "alíquota cheia", REGIME_ESPECIFICO: "regime específico" };
+const reais = (v) => BRL.format(v || 0);
+
+function paramsReceita() {
+  const r = RECEITA_GRUPO[LOTE.id] || {};
+  const q = new URLSearchParams();
+  Object.entries(r).forEach(([k, v]) => { if (v) q.set("r_" + k, v); });
+  if (LOTE.empresa) q.set("cliente", LOTE.empresa);
+  return q;
+}
+
+async function carregarRelatorio() {
+  if (!LOTE || !LOTE.pronto) return;
+  const q = paramsReceita();
+  $("rel-abrir").href = `api/lotes/${LOTE.id}/relatorio.html?${q}`;
+  let r;
+  try { r = await api(`api/lotes/${LOTE.id}/relatorio?${q}`); }
+  catch (e) { $("rel-corpo").innerHTML = `<div class="msg err">${esc(e.message)}</div>`; return; }
+  const grupos = r.grupos.filter((g) => g.quantidade);
+  const t = r.total;
+  $("rel-corpo").innerHTML = (t.economia > 0
+    ? `<div class="economia"><span>Em 2027, o enquadramento correto evita cerca de</span><strong>${reais(t.economia)}</strong>
+        <p>de imposto sobre ${reais(t.receita)} em vendas no ano, comparado a pagar a alíquota cheia (${String(r.aliquota_cheia).replace(".", ",")}%) em tudo.
+        Com a reforma completa (2033, indicativo): cerca de <b>${reais(t.economia_2033)}</b> por ano.</p></div>`
+    : `<p class="msg warn">Ainda sem receita para calcular a economia em reais.</p>`) +
+    `<div class="grupos-rel">${grupos.map((g) => `<div><b>${g.quantidade}</b><span>com ${esc(NOME_GRUPO[g.categoria])}</span>
+        <small>${g.economia == null ? "fora do cálculo" : g.receita ? `vendas ${reais(g.receita)}${g.receita_informada ? " (informada)" : ""} · economia ${reais(g.economia)}` : "sem receita"}</small></div>`).join("")}</div>` +
+    (r.sem_receita ? `<p class="note">${r.sem_receita} produto(s) sem receita no cadastro entram na contagem, mas não no valor.</p>` : "");
+  const semNada = grupos.filter((g) => g.economia != null && g.categoria !== "PADRAO" && (!g.receita || g.receita_informada));
+  $("rel-receitas").hidden = !semNada.length;
+  const atual = RECEITA_GRUPO[LOTE.id] || {};
+  $("rel-campos").innerHTML = semNada.map((g) => `<label class="f" for="rg-${g.categoria}">Vendas por ano com ${esc(NOME_GRUPO[g.categoria])} <small>${g.quantidade} produto(s), em R$</small>
+      <input id="rg-${g.categoria}" data-grupo="${g.categoria}" inputmode="decimal" placeholder="Ex.: 250.000,00" value="${esc(atual[g.categoria] || "")}"></label>`).join("");
+}
+
+$("rel-receitas").addEventListener("submit", (e) => {
+  e.preventDefault();
+  const r = (RECEITA_GRUPO[LOTE.id] = RECEITA_GRUPO[LOTE.id] || {});
+  document.querySelectorAll("#rel-campos [data-grupo]").forEach((i) => { r[i.dataset.grupo] = i.value.trim(); });
+  carregarRelatorio();
+});
+
+function renderErp() {
+  const n = LOTE.itens.length;
+  $("erp-enviar").textContent = `Enviar os ${n} produtos (simulação)`;
+  const h = LOTE.envios_erp || [];
+  $("erp-hist-sec").hidden = !h.length;
+  $("erp-hist").innerHTML = h.map((v) => `<li>${esc(v.enviado_em)} · ${esc({ omie: "Omie", bling: "Bling", tiny: "Tiny (Olist)" }[v.erp] || v.erp)} · protocolo <span class="mono">${esc(v.protocolo)}</span> · ${v.atualizados} atualizados, ${v.sem_mudanca} sem mudança, ${v.erros} com erro</li>`).join("");
+}
+
+$("erp-enviar").onclick = async () => {
+  const b = $("erp-enviar"), destino = $("erp-destino").value;
+  b.disabled = true; const orig = b.textContent; b.innerHTML = '<span class="spin" aria-hidden="true"></span>Enviando…';
+  try {
+    const e = await api(`api/lotes/${LOTE.id}/erp`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ erp: destino }) });
+    LOTE.envios_erp = e.envios;
+    const erros = e.resultados.filter((r) => r.situacao === "ERRO");
+    $("erp-res").innerHTML = `<div class="erp-ok"><b>✓ Enviado para o ${esc(e.erp)} · protocolo ${esc(e.protocolo)}</b>
+        <p>${e.atualizados} ${e.atualizados === 1 ? "produto atualizado" : "produtos atualizados"}${e.sem_mudanca ? `, ${e.sem_mudanca} já estavam iguais no sistema` : ""}${e.erros ? `, <b>${e.erros} com erro</b>` : ""}.</p>
+        ${erros.length ? `<ul class="lista-duv">${erros.map((r) => `<li><b>${esc(r.descricao)}</b>: ${esc(r.motivo)}</li>`).join("")}</ul>` : ""}
+        ${e.exemplo_payload ? `<details class="tec"><summary>Ver o que foi enviado (exemplo de um produto)</summary><pre class="mono">${esc(JSON.stringify(e.exemplo_payload, null, 2))}</pre></details>` : ""}</div>`;
+    renderErp();
+  } catch (x) { $("erp-res").innerHTML = `<div class="msg err">${esc(x.message)}</div>`; }
+  finally { b.disabled = false; b.textContent = orig; }
+};
+
+$("duv-copiar").onclick = async () => {
+  const texto = LOTE.itens.filter((i) => i.duvida && !i.decisao).map((i) =>
+    `- ${i.descricao} (código ${i.codigo || "sem código"}, NCM ${i.ncm || "não informado"}). A IA sugeriu: ${i.sugestao_em_palavras}.${i.observacao ? " Pergunta: " + i.observacao : ""}`).join("\n");
+  try { await navigator.clipboard.writeText(`Dúvidas do cadastro "${LOTE.nome}":\n${texto}`); $("duv-copiado").textContent = "Lista copiada. Cole na mensagem para o contador."; }
+  catch (x) { $("duv-copiado").textContent = "Não deu para copiar. Use o botão de baixar."; }
+};
 function integracoes(ia) {
   const linhas = [
     ["Cadastro do cliente (ERP)", "Planilha CSV ou Excel, SPED (registro 0200), XMLs das notas ou chaves do Omie", "Produtos com código, descrição e NCM", "A cada envio", "Contador", "Manual (arquivo) ou automático pela API do Omie, com as chaves informadas a cada importação"],
@@ -948,15 +1370,12 @@ function integracoes(ia) {
   });
 }
 
-document.addEventListener("change", (e) => {
-  const sel = e.target.closest("[data-cat]");
-  if (!sel || !LOTE) return;
-  const id = +sel.dataset.cat, it = LOTE.itens.find((i) => i.id === id);
-  $("dica-" + id).textContent = DICA[sel.value] || "";
-  $("codbox-" + id).innerHTML = campoCodigo({ ...it, cclasstrib: "" }, sel.value);
-});
-
-$("baixar").onclick = () => { if (LOTE && LOTE.pronto) window.location.href = `api/lotes/${LOTE.id}/planilha.csv`; };
+$("baixar").onclick = () => {
+  if (!LOTE || !LOTE.pronto) return;
+  window.location.href = `api/lotes/${LOTE.id}/planilha.csv`;
+  $("depois").hidden = false;
+  $("depois").scrollIntoView({ behavior: "smooth", block: "start" });
+};
 
 iniciar();
 </script>

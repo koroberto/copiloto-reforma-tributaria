@@ -32,6 +32,15 @@ ROTULOS = {
     "REVISAO_HUMANA": "Precisa de revisão humana",
 }
 
+# Nome curto de cada categoria para as mensagens ao usuário: o código interno não aparece na tela (REQ-57).
+NOMES = {
+    "ALIQUOTA_ZERO": "alíquota zero",
+    "REDUCAO_60": "redução de 60%",
+    "PADRAO": "alíquota cheia",
+    "REGIME_ESPECIFICO": "regime específico",
+    "REVISAO_HUMANA": "revisão humana",
+}
+
 # Prompt V3 (Aula 04). Mudança em relação à V2 da Aula 03: os exemplos de cada opção foram
 # conferidos nos Anexos I, VII, VIII e XV da LC 214/2025, pela base da calculadora oficial da Receita.
 # A V2 punha carnes, queijos e massas em REDUCAO_60 (são Anexo I, alíquota zero) e tratava qualquer
@@ -85,7 +94,7 @@ def verificar_entrada(descricao: str | None, ncm: str | None) -> Verificacao:
     if ncm_digitos and not re.fullmatch(r"\d{8}", ncm_digitos):
         erros.append("O NCM deve ter 8 dígitos (ex.: 1006.30.21). Corrija ou deixe em branco.")
     elif not ncm_digitos and descricao:
-        avisos.append("Sem NCM: a sugestão tende a ser REVISAO_HUMANA.")
+        avisos.append("Sem NCM: a sugestão tende a ficar para revisão humana.")
 
     if erros:
         return Verificacao(ok=False, erros=erros, avisos=avisos)
@@ -150,7 +159,7 @@ def conferir_resposta(texto: str | None, origem: str) -> Sugestao:
         alertas.append(f"Confiança inválida ({confianca or 'vazia'}): considerada baixa.")
         confianca = "baixa"
     if enquadramento == "REVISAO_HUMANA" and confianca != "baixa":
-        alertas.append("REVISAO_HUMANA sempre leva confiança baixa (regra do prompt).")
+        alertas.append("Revisão humana sempre leva confiança baixa (regra do prompt).")
         confianca = "baixa"
     if not justificativa:
         alertas.append("A IA não justificou: confira antes de aceitar.")
