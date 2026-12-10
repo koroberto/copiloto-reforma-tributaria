@@ -59,7 +59,7 @@ th, td { text-align: left; padding: 8px 6px; border-bottom: 1px solid var(--line
 th { font-weight: 600; color: var(--muted); font-size: 0.82rem; }
 td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
 ul.pend { margin: 0; padding-left: 18px; }
-h3 { font-size: 1.05rem; }
+#p-conf h3 { font-size: 1.05rem; }
 .kpi.danger b { color: var(--danger); }
 .btn:disabled { opacity: .6; cursor: progress; }
 .tbl-wrap { overflow-x: auto; }
@@ -150,7 +150,7 @@ h3 { font-size: 1.05rem; }
       </div>
       <div id="p-conf-mes" class="stack" hidden></div>
       <div id="p-conf-meses" class="stack" hidden>
-        <h3>Meses anteriores</h3>
+        <h3>Outros meses</h3>
         <div class="tbl-wrap"><table class="cartoes">
           <thead><tr><th>Mês</th><th class="num">Notas</th><th>Resultado</th><th>Enviado em</th><th></th></tr></thead>
           <tbody id="p-conf-lista"></tbody>
@@ -197,9 +197,9 @@ async function iniciar() {
   $("empresa").textContent = eu.empresa;
   document.title = `${eu.empresa} · Portal do cliente`;
   EMPRESA = eu.empresa_id;
-  const h = await api("api/historico");
   $("conteudo").hidden = false;
-  carregarConferencias();                    // com ou sem análise (REQ-115, REQ-116)
+  carregarConferencias();                    // com ou sem análise, mesmo se o histórico falhar (REQ-115, REQ-116)
+  const h = await api("api/historico");
   if (!h.analises.length) { $("sem-analise").hidden = false; return; }
   const ult = h.analises[0];
   const lote = await api("api/lotes/" + encodeURIComponent(ult.chave));
@@ -278,7 +278,7 @@ async function carregarConferencias(abrir) {
 async function verMes(competencia) {
   let d;
   try { d = await api(`api/clientes/${EMPRESA}/conferencias?competencia=${encodeURIComponent(competencia)}`); }
-  catch (e) { msgConf(e.message); return; }
+  catch (e) { msgConf(e.message); return false; }
   MES_ABERTO = competencia;
   const r = d.resumo, fora = r.itens - r.contagens.OK;
   $("p-conf-mes").innerHTML = `
@@ -311,6 +311,7 @@ async function verMes(competencia) {
       <ul class="lista">${d.nao_lidos.map((n) => `<li><b>${esc(n.arquivo)}</b>: ${esc(n.motivo)}</li>`).join("")}</ul></div>` : ""}`;
   $("p-conf-mes").hidden = false;
   listarMeses();
+  return true;
 }
 
 let ENVIANDO = false;                         // um envio por vez (soltar arquivos durante o envio não duplica)
@@ -345,7 +346,9 @@ $("p-conf-arquivos").addEventListener("change", (e) => enviarNotas(e.target.file
 })();
 $("p-conf-lista").addEventListener("click", (e) => {
   const b = e.target.closest("[data-mes]");
-  if (b) verMes(b.dataset.mes).then(() => $("p-conf-mes").scrollIntoView({ block: "start", behavior: "smooth" }));
+  if (!b) return;
+  msgConf("");                                 // a mensagem do último envio não vale para o mês escolhido
+  verMes(b.dataset.mes).then((abriu) => { if (abriu) $("p-conf-mes").scrollIntoView({ block: "start", behavior: "smooth" }); });
 });
 
 iniciar().catch((e) => { $("erro").textContent = e.message; $("erro").hidden = false; });

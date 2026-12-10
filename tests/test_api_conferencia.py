@@ -312,4 +312,4 @@ def test_REQ116_sem_notas_a_lista_vem_vazia_e_o_portal_explica_o_envio(ambiente)
     assert 'id="p-conf-vazio"' in pagina and "Como enviar" in pagina
     assert "Em breve" not in pagina
     assert "produtos-novos.csv" not in pagina              # sem link para a planilha no portal
-    assert "CCLASSTRIB_DIVERGENTE" not in pagina           # a situação vem em palavras da API (REQ-57)
+    assert "CCLASSTRIB_DIVERGENTE" not in pagina           # o HTML não traz código interno escrito à mão; a tela com dados é conferida no navegador
