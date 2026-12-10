@@ -9,6 +9,8 @@ from __future__ import annotations
 
 import csv
 import json
+import re
+import unicodedata
 from dataclasses import dataclass, field, replace
 from functools import lru_cache
 from pathlib import Path
@@ -231,8 +233,6 @@ def codigo_oficial(cclasstrib: str) -> CodigoOficial | None:
 
 def _palavras(texto: str) -> set[str]:
     """Palavras de 4 letras ou mais, sem acento e sem o plural (\"absorventes higiênicos\" = \"absorvente higienico\")."""
-    import re
-    import unicodedata
     simples = unicodedata.normalize("NFKD", texto or "").encode("ascii", "ignore").decode().lower()
     palavras = set()
     for p in re.findall(r"[a-z]{4,}", simples):
