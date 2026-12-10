@@ -1141,6 +1141,7 @@ const MESES = ["janeiro", "fevereiro", "março", "abril", "maio", "junho", "julh
 const mesExtenso = (c) => /^\d{4}-\d{2}$/.test(c) ? `${MESES[+c.slice(5) - 1]} de ${c.slice(0, 4)}` : "notas sem data";
 const MODELO = { "55": "NF-e", "65": "NFC-e" };
 let CONF_ABERTA = null;
+const outroCliente = (empresaId) => !CLIENTE_ABERTO || CLIENTE_ABERTO.id !== empresaId;   // trocou durante a consulta
 
 function msgConf(texto, tipo) {
   const el = $("h-conf-msg");
@@ -1151,7 +1152,8 @@ async function carregarConferencias(empresaId, abrir) {
   $("h-conf-detalhe").hidden = true;
   let d;
   try { d = await api(`api/clientes/${empresaId}/conferencias`); }
-  catch (e) { msgConf(e.message, "warn"); $("h-conf-vazio").hidden = true; $("h-conf-tab").hidden = true; return; }
+  catch (e) { if (outroCliente(empresaId)) return; msgConf(e.message, "warn"); $("h-conf-vazio").hidden = true; $("h-conf-tab").hidden = true; return; }
+  if (outroCliente(empresaId)) return;
   const lista = d.competencias;
   $("h-conf-vazio").hidden = lista.length > 0;
   $("h-conf-tab").hidden = !lista.length;
@@ -1172,7 +1174,8 @@ async function carregarConferencias(empresaId, abrir) {
 async function verCompetencia(empresaId, competencia) {
   let d;
   try { d = await api(`api/clientes/${empresaId}/conferencias?competencia=${encodeURIComponent(competencia)}`); }
-  catch (e) { msgConf(e.message); return; }
+  catch (e) { if (!outroCliente(empresaId)) msgConf(e.message); return; }
+  if (outroCliente(empresaId)) return;
   CONF_ABERTA = competencia;
   const r = d.resumo, el = $("h-conf-detalhe");
   const planilha = `api/clientes/${empresaId}/conferencias/produtos-novos.csv?competencia=${encodeURIComponent(competencia)}`;
@@ -1210,6 +1213,7 @@ async function enviarNotas(files) {
   botao.disabled = true; botao.innerHTML = `<span class="spin" aria-hidden="true"></span>Conferindo as notas…`;
   try {
     const r = await api(`api/clientes/${empresaId}/notas`, { method: "POST", body: fd });
+    if (outroCliente(empresaId)) return;
     if (r.resumo.length) {
       const ignorados = r.nao_lidos.length ? ` ${plural(r.nao_lidos.length, "arquivo não foi lido", "arquivos não foram lidos")}: veja o motivo no mês.` : "";
       msgConf(`Notas conferidas e guardadas: ${r.resumo.map((b) => mesExtenso(b.competencia)).join(", ")}.${ignorados}`, "ok");
@@ -1217,7 +1221,7 @@ async function enviarNotas(files) {
       msgConf(`Nenhuma nota foi lida. ${r.nao_lidos.map((n) => `${n.arquivo}: ${n.motivo}`).join(" · ")}`, "warn");
     }
     await carregarConferencias(empresaId, r.resumo.length ? r.resumo[0].competencia : null);
-  } catch (e) { msgConf(e.message); }
+  } catch (e) { if (!outroCliente(empresaId)) msgConf(e.message); }
   finally { botao.disabled = false; botao.innerHTML = original; $("h-conf-arquivos").value = ""; }
 }
 

@@ -17,8 +17,8 @@ import json
 import sqlite3
 
 from copiloto.banco import para_brasilia
-from copiloto.conferencia_mensal import (O_QUE_FAZER, SEM_DATA, SITUACOES, _codigo, _ncm, _normalizar, _resumo,
-                                         conferir_notas, ler_notas)
+from copiloto.conferencia_mensal import (O_QUE_FAZER, SEM_DATA, SITUACOES, _codigo, _Indice, _ncm, _normalizar,
+                                         _resumo, conferir_notas, ler_notas)
 from copiloto.nfe import NFe
 
 # A situação em palavras, para a tela (nunca o código interno, REQ-57 e REQ-114).
@@ -76,20 +76,33 @@ def enquadramento_aprovado(con: sqlite3.Connection, empresa_id: int) -> list[dic
 # ---------------------------------------------------------------- gravação do envio (REQ-109, REQ-110)
 
 SEM_CHAVE = "A nota não tem chave de acesso: sem ela não dá para reconhecer um reenvio."
+ITEM_REPETIDO = "A nota tem item sem número ou com o número repetido (nItem): não dá para guardar os itens dela."
+
+
+def _motivo_nao_gravavel(nota: NFe) -> str:
+    """Por que a nota não pode ser gravada (vazio = pode): sem chave, ou item sem número ou repetido."""
+    if not nota.chave:
+        return SEM_CHAVE
+    numeros = [it.numero for it in nota.itens]
+    if 0 in numeros or len(set(numeros)) != len(numeros):
+        return ITEM_REPETIDO
+    return ""
 
 
 def ler_envio(arquivos: list[tuple[str, bytes]]) -> tuple[list[NFe], list[dict]]:
     """Lê os XMLs (nome, conteúdo) como `conferencia_mensal.ler_notas` e põe nos não lidos, com o nome do arquivo,
-    a nota sem chave de acesso. Não usa o banco: a API chama numa thread, para não travar o servidor."""
+    a nota sem chave de acesso ou com item sem número ou repetido. Não usa o banco: a API chama numa thread, para
+    não travar o servidor."""
     notas, nao_lidos = [], []
     for nome, conteudo in arquivos:
         lidas, falhas = ler_notas([(nome, conteudo)])
         nao_lidos += falhas
         for nota in lidas:
-            if nota.chave:
-                notas.append(nota)
+            motivo = _motivo_nao_gravavel(nota)
+            if motivo:
+                nao_lidos.append({"arquivo": nome, "motivo": motivo})
             else:
-                nao_lidos.append({"arquivo": nome, "motivo": SEM_CHAVE})
+                notas.append(nota)
     return notas, nao_lidos
 
 
@@ -113,12 +126,13 @@ def gravar_notas(con: sqlite3.Connection, empresa_id: int, arquivos: int, notas:
     nao_lidos = list(nao_lidos)
     com_chave = []
     for nota in notas:
-        if nota.chave:
-            com_chave.append(nota)
+        motivo = _motivo_nao_gravavel(nota)
+        if motivo:
+            nao_lidos.append({"arquivo": f"nota {nota.numero or 'sem número'}", "motivo": motivo})
         else:
-            nao_lidos.append({"arquivo": f"nota {nota.numero or 'sem número'}", "motivo": SEM_CHAVE})
+            com_chave.append(nota)
     conferidos = iter(conferir_notas(com_chave, aprovado)["itens"])   # mesma ordem: nota por nota, item por item
-    produto_do_codigo = {l["codigo"]: l["produto_id"] for l in aprovado if l["codigo"]}
+    indice = _Indice(aprovado)    # o mesmo casamento da conferência, para ligar o item ao produto aprovado
     competencias = []
     with con:
         envio_id = con.execute("INSERT INTO envio_nota (empresa_id, arquivos, nao_lidos) VALUES (?, ?, ?)",
@@ -145,7 +159,8 @@ def gravar_notas(con: sqlite3.Connection, empresa_id: int, arquivos: int, notas:
                     "quantidade, valor, icms, ipi, pis, cofins, cst_emitido, cclasstrib_emitido, cclasstrib_aprovado, "
                     "enquadramento_aprovado, codigo_aprovado, casou_por, situacao) "
                     "VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
-                    (nota_id, produto_do_codigo.get(c["codigo_aprovado"]) if c["codigo_aprovado"] else None,
+                    (nota_id,
+                     indice.achar(it.codigo, it.ncm, it.descricao)[0]["produto_id"] if c["casou_por"] else None,
                      it.numero, it.codigo, it.descricao, it.ncm, it.cfop, it.ean or None, it.unidade or None,
                      str(it.quantidade), str(it.valor_produto), str(it.icms), str(it.ipi), str(it.pis),
                      str(it.cofins), c["cst_emitido"], c["cclasstrib_emitido"], c["cclasstrib_aprovado"],
@@ -222,6 +237,11 @@ def listar_competencias(con: sqlite3.Connection, empresa_id: int) -> list[dict]:
     return _blocos(con, empresa_id)
 
 
+def _numero_da_nota(numero: str) -> tuple:
+    """nNF como número quando for só dígitos ("999" antes de "1000"); o resto depois, em ordem de texto."""
+    return (0, int(numero), "") if numero.isdigit() else (1, 0, numero)
+
+
 def detalhe_competencia(con: sqlite3.Connection, empresa_id: int, competencia: str) -> dict | None:
     """Itens fora do OK, produtos novos e arquivos não lidos dos envios da competência; None se não houver notas."""
     blocos = _blocos(con, empresa_id, competencia)
@@ -230,7 +250,7 @@ def detalhe_competencia(con: sqlite3.Connection, empresa_id: int, competencia: s
     itens = _itens(con, empresa_id, competencia)
     prioridade = {s: n for n, s in enumerate(SITUACOES)}
     fora = sorted((i for i in itens if i["situacao"] != "OK"),
-                  key=lambda i: (prioridade.get(i["situacao"], len(SITUACOES)), i["nota"], i["item"]))
+                  key=lambda i: (prioridade.get(i["situacao"], len(SITUACOES)), _numero_da_nota(i["nota"]), i["item"]))
     nao_lidos = []
     for (texto,) in con.execute("SELECT nao_lidos FROM envio_nota WHERE id IN (SELECT envio_id FROM nota_fiscal "
                                 "WHERE empresa_id = ? AND competencia = ?) ORDER BY id", (empresa_id, competencia)):

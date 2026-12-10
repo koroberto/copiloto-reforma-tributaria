@@ -21,6 +21,7 @@ from pathlib import Path
 
 from starlette.applications import Starlette
 from starlette.concurrency import run_in_threadpool
+from starlette.exceptions import HTTPException
 from starlette.requests import Request
 from starlette.responses import FileResponse, HTMLResponse, JSONResponse, Response
 from starlette.routing import Mount, Route
@@ -693,7 +694,15 @@ async def enviar_notas(request: Request) -> JSONResponse:
     empresa_id = _empresa_da_rota(request)
     if empresa_id is None:
         return erro(CLIENTE_NAO_ACHADO, 404)
-    form = await request.form()
+    try:                                    # REQ-112: recusa antes de ler os arquivos
+        conferencia_historico.enquadramento_aprovado(con_banco(), empresa_id)
+    except conferencia_historico.SemAnaliseLiberada as e:
+        return erro(str(e), 409)
+    limite = f"Envie até {MAX_NOTAS:,} notas por vez.".replace(",", ".")
+    try:    # o padrão do Starlette para em 1.000 arquivos, com a mensagem dele em inglês
+        form = await request.form(max_files=MAX_NOTAS + 1, max_fields=MAX_NOTAS + 1)
+    except HTTPException as e:
+        return erro(limite if "Too many" in str(e.detail) else "Não deu para ler o envio. Escolha os XMLs de novo.")
     arquivos = []
     for a in form.getlist("arquivos"):
         if hasattr(a, "read"):
@@ -704,7 +713,7 @@ async def enviar_notas(request: Request) -> JSONResponse:
     if not arquivos:
         return erro("Escolha os XMLs das notas emitidas no mês (NF-e e NFC-e).")
     if len(arquivos) > MAX_NOTAS:
-        return erro(f"Envie até {MAX_NOTAS:,} notas por vez.".replace(",", "."))
+        return erro(limite)
     notas, nao_lidos = await run_in_threadpool(conferencia_historico.ler_envio, arquivos)   # o banco fica aqui
     try:
         r = conferencia_historico.gravar_notas(con_banco(), empresa_id, len(arquivos), notas, nao_lidos)

@@ -178,3 +178,22 @@ def test_INV1_cliente_recebe_403_no_envio(ambiente):
     assert enviar(cli, empresa, xmls_do_exemplo()).status_code == 403
     assert cli.get(f"/api/clientes/{empresa}/conferencias").status_code == 403
     assert notas_gravadas(con) == 0
+
+
+def test_REQ109_limite_de_arquivos_por_envio_tem_mensagem_propria(ambiente, monkeypatch):
+    api, con, _, empresa = ambiente
+    analise(con, empresa)
+    monkeypatch.setattr(api, "MAX_NOTAS", 3)
+    r = enviar(entrar(api, "contador@a.test"), empresa, xmls_do_exemplo())
+    assert r.status_code == 400 and "até 3 notas" in r.json()["erro"]
+    assert notas_gravadas(con) == 0
+
+
+def test_REQ112_recusa_antes_de_ler_os_arquivos(ambiente, monkeypatch):
+    api, con, _, empresa = ambiente
+    analise(con, empresa, pendente=True)
+    def nao_pode_ler(*_):
+        raise AssertionError("leu os XMLs antes de recusar")
+    monkeypatch.setattr(api.conferencia_historico, "ler_envio", nao_pode_ler)
+    r = enviar(entrar(api, "contador@a.test"), empresa, xmls_do_exemplo())
+    assert r.status_code == 409 and "terminar e liberar a análise" in r.json()["erro"]

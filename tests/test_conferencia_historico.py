@@ -338,3 +338,28 @@ def test_REQ109_nota_sem_chave_tambem_e_barrada_na_gravacao(con, empresa):
     r = ch.gravar_notas(con, empresa, 1, notas, [])
     assert r["nao_lidos"] == [{"arquivo": "nota 101", "motivo": ch.SEM_CHAVE}]
     assert contar(con, "nota_fiscal") == 0
+
+
+def test_REQ109_nota_com_numero_de_item_repetido_ou_ausente_vai_para_nao_lidos(con, empresa):
+    repetido = (NOTAS / "nfe-102.xml").read_bytes().replace(b'<det nItem="2">', b'<det nItem="1">')
+    sem_numero = (NOTAS / "nfe-103.xml").read_bytes().replace(b'<det nItem="1">', b"<det>")
+    xmls = [x for x in xmls_do_exemplo() if x[0] not in ("nfe-102.xml", "nfe-103.xml")]
+    r = ch.gravar_envio(con, empresa, xmls + [("repetido.xml", repetido), ("sem-numero.xml", sem_numero)])
+    assert r["nao_lidos"] == [{"arquivo": "repetido.xml", "motivo": ch.ITEM_REPETIDO},
+                              {"arquivo": "sem-numero.xml", "motivo": ch.ITEM_REPETIDO}]
+    assert (bloco(con, empresa)["notas"], bloco(con, empresa)["itens"]) == (4, 10)
+
+
+def test_REQ109_item_casado_por_ncm_e_descricao_fica_ligado_ao_produto(con, empresa):
+    ch.gravar_envio(con, empresa, xmls_do_exemplo())
+    acucar = con.execute("SELECT id FROM produto WHERE codigo = '1005'").fetchone()[0]
+    assert con.execute("SELECT produto_id, casou_por FROM item_nota WHERE codigo = 'AC-5'").fetchone() == (
+        acucar, "ncm_descricao")
+
+
+def test_REQ113_itens_ordenados_pelo_numero_da_nota(con, empresa):
+    xml = (NOTAS / "nfe-102.xml").read_bytes()
+    n999 = xml.replace(b"<nNF>102<", b"<nNF>999<")
+    n1000 = xml.replace(b"<nNF>102<", b"<nNF>1000<").replace(b'Id="NFe352611', b'Id="NFe352697')
+    ch.gravar_envio(con, empresa, [("a.xml", n1000), ("b.xml", n999)])
+    assert [i["nota"] for i in ch.detalhe_competencia(con, empresa, "2026-11")["itens"]] == ["999", "1000"]
