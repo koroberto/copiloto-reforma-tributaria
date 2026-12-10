@@ -313,3 +313,68 @@ def test_REQ116_sem_notas_a_lista_vem_vazia_e_o_portal_explica_o_envio(ambiente)
     assert "Em breve" not in pagina
     assert "produtos-novos.csv" not in pagina              # sem link para a planilha no portal
     assert "CCLASSTRIB_DIVERGENTE" not in pagina           # o HTML não traz código interno escrito à mão; a tela com dados é conferida no navegador
+
+
+# ---------------------------------------------------------------- limite total por envio (REQ-109, decisão de 10/12/2026)
+
+MB = 1024 * 1024
+
+
+def test_REQ109_envio_acima_de_100_mb_no_total_e_recusado_sem_gravar(ambiente, monkeypatch):
+    api, con, _, empresa = ambiente
+    analise(con, empresa)
+    assert api.MAX_ENVIO == 100 * MB                      # o limite decidido; o teste usa 1 MB para não gerar 100 MB
+    monkeypatch.setattr(api, "MAX_ENVIO", MB)
+    c = entrar(api, "contador@a.test")
+    r = enviar(c, empresa, xmls_do_exemplo() + [("enchimento.xml", b" " * MB)])   # cada um abaixo de 5 MB
+    assert r.status_code == 413
+    assert "1 MB" in r.json()["erro"] and "Nada foi gravado" in r.json()["erro"]
+    assert notas_gravadas(con) == 0
+    assert con.execute("SELECT COUNT(*) FROM envio_nota").fetchone()[0] == 0
+    no_limite = sum(len(d) for _, d in xmls_do_exemplo())
+    monkeypatch.setattr(api, "MAX_ENVIO", no_limite)       # exatamente no limite passa
+    assert enviar(c, empresa, xmls_do_exemplo()).status_code == 200
+
+
+def test_REQ109_envio_acima_de_100_mb_vale_para_o_cliente(ambiente, monkeypatch):
+    api, con, a, empresa = ambiente
+    analise(con, empresa)
+    monkeypatch.setattr(api, "MAX_ENVIO", MB)
+    r = enviar(cliente(api, con, a, empresa), empresa, xmls_do_exemplo() + [("enchimento.xml", b" " * MB)])
+    assert r.status_code == 413 and "1 MB" in r.json()["erro"]
+    assert notas_gravadas(con) == 0
+
+
+def test_REQ109_envio_acima_de_100_mb_recusa_durante_o_recebimento(ambiente, monkeypatch):
+    api, con, _, empresa = ambiente
+    analise(con, empresa)
+    monkeypatch.setattr(api, "MAX_ENVIO", MB)
+    monkeypatch.setattr(api, "MARGEM_ENVIO", 0)
+    def nao_pode_ler(*_):
+        raise AssertionError("leu os XMLs de um envio acima do limite")
+    monkeypatch.setattr(api.conferencia_historico, "ler_envio", nao_pode_ler)
+    enchimento = [(f"enchimento-{n}.xml", b" " * MB) for n in range(3)]
+    r = enviar(entrar(api, "contador@a.test"), empresa, xmls_do_exemplo() + enchimento)
+    assert r.status_code == 413 and "1 MB" in r.json()["erro"]
+    assert notas_gravadas(con) == 0
+
+
+def test_REQ109_envio_acima_de_100_mb_para_de_receber_no_limite():
+    """O pedido é contado enquanto chega: passou do limite, para de receber e não guarda o resto."""
+    import asyncio
+
+    from web import api
+    pedidos = []
+
+    async def receive():
+        pedidos.append(1)
+        return {"type": "http.request", "body": b"x" * 100, "more_body": True}
+
+    async def receber_tudo():
+        r = api._receive_limitado(receive, 250)
+        while True:
+            await r()
+
+    with pytest.raises(api.EnvioGrande):
+        asyncio.run(receber_tudo())
+    assert len(pedidos) == 3                                # 100 + 100 + 100 > 250: o terceiro já recusa

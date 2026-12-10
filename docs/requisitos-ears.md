@@ -183,7 +183,7 @@ Todo mês a empresa envia os XMLs das NF-e e NFC-e que emitiu, e o Copiloto conf
 
 ### Histórico da conferência no banco e na página do cliente
 
-- **REQ-109** Quando o contador envia os XMLs de NF-e e NFC-e emitidos por um cliente, o sistema deve gravar cada nota, cada item e a situação do item, e devolver o resumo de cada competência recebida, como no REQ-106. Se um arquivo passar de 5 MB, o sistema deve recusar o envio inteiro, dizendo o nome do arquivo, sem gravar nada. Se um arquivo não for NF-e ou NFC-e lida, ou se a nota não tiver chave de acesso, o sistema deve listá-lo como não lido, com o motivo, e gravar os outros (REQ-107).
+- **REQ-109** Quando o contador envia os XMLs de NF-e e NFC-e emitidos por um cliente, o sistema deve gravar cada nota, cada item e a situação do item, e devolver o resumo de cada competência recebida, como no REQ-106. Se um arquivo passar de 5 MB, o sistema deve recusar o envio inteiro, dizendo o nome do arquivo, sem gravar nada. Se a soma dos arquivos de um envio passar de 100 MB, o sistema deve recusar o envio inteiro, dizendo o limite, sem gravar nada e sem guardar mais do que o limite enquanto recebe o envio; o limite vale para o envio do contador e do CLIENTE (REQ-115). Se um arquivo não for NF-e ou NFC-e lida, ou se a nota não tiver chave de acesso, o sistema deve listá-lo como não lido, com o motivo, e gravar os outros (REQ-107).
 - **REQ-110** Se chegar uma nota com chave de acesso já gravada no mesmo cliente, o sistema deve substituir a nota anterior e os itens dela, de modo que o resumo conte cada nota e cada item uma vez só. A mesma chave em clientes diferentes são notas diferentes: o reenvio num cliente não muda o outro.
 - **REQ-111** O sistema deve conferir cada produto contra a decisão mais recente dele entre as análises do cliente com planilha liberada (sem item na fila e com os aprovados pela regra conferidos, REQ-18, REQ-39). Se o produto só tiver decisão em análise ainda não liberada, essa decisão não conta.
 - **REQ-112** Se o cliente não tiver nenhuma análise com planilha liberada, o sistema deve recusar o envio das notas, sem gravar nenhuma, e dizer que é preciso terminar e liberar a análise do cadastro antes.
@@ -242,6 +242,7 @@ Todo mês a empresa envia os XMLs das NF-e e NFC-e que emitiu, e o Copiloto conf
 | REQ-102 a REQ-108 | `test_conferencia_mensal.py::test_REQ102_*` a `test_REQ108_*`; os erros plantados no exemplo do mês em `test_conferencia_mensal.py::test_REQ103_REQ104_REQ105_exemplo_*` |
 | REQ-109 a REQ-113, REQ-119 | `test_conferencia_historico.py::test_REQ109_*` a `test_REQ113_*`, `test_api_conferencia.py::test_REQ109_*` a `test_REQ119_*`; escopo de acesso em `test_api_conferencia.py::test_INV1_*` |
 | REQ-114 | `test_api_conferencia.py::test_REQ114_*` (a seção existe na página; a tela é conferida no navegador) |
+| REQ-109 (limite de 100 MB por envio) | `test_api_conferencia.py::test_REQ109_envio_acima_de_100_mb_*` (contador e CLIENTE, recusa durante o recebimento) |
 | REQ-115, REQ-116 | `test_api_conferencia.py::test_REQ115_*`, `test_REQ116_*`; escopo e enquadramento intocado em `test_api_conferencia.py::test_INV1_*`, `test_INV2_*` (o portal é conferido no navegador) |
 | REQ-18 | `test_lote.py::test_REQ18_*` (contagem de pendentes; o botão desabilitado foi conferido na tela) |
 
