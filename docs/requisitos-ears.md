@@ -133,6 +133,16 @@ Formato EARS, como na Aula 07 de Construção de Assistentes (EARS → BDD → T
 
 - **REQ-77** Quando o contador escolhe a opção de um produto (alíquota zero, redução de 60% ou regime específico), o sistema deve listar os cClassTrib oficiais dessa opção (tabela completa de IBS e CBS para NF-e e NFC-e, extraída da calculadora da Receita, dados/receita/cclasstrib.csv), com número, descrição e artigo da LC 214/2025, nesta ordem: os que a tabela prevê para o NCM, os que a lei liga ao produto e não ao NCM (ex.: absorventes no 9619), os parecidos com a descrição e os demais, com os de operação específica no fim de cada grupo. Se o código escolhido ou digitado não existir na tabela oficial ou for de outra opção, o sistema deve recusar e dizer por quê; se a tabela não ligar o código ao NCM do produto, o sistema deve exigir o motivo na observação, que vai para a planilha.
 
+## Jev como IA principal, Gemini de reserva (10/12/2026)
+
+- **REQ-78** O sistema deve mandar ao Jev (TypeSafe, `POST /v1/systemone`) só a descrição e o NCM de cada item, com a versão do modelo fixada (`jev-1.14.0`, trocável por `JEV_MODEL`), numa única pergunta de escolha entre as 5 categorias do prompt V3.
+- **REQ-79** Quando o Jev responder, o sistema deve converter a confiança calibrada em "alta" (≥ 0,95), "média" (≥ 0,70) ou "baixa" e escrever a justificativa com a opção escolhida, a confiança e a segunda opção mais provável quando ela tiver pelo menos 5%; a aprovação pela regra continua exigindo tabela oficial de acordo, confiança alta e um único cClassTrib.
+- **REQ-80** Se o Jev devolver uma opção fora da lista ou uma resposta sem a escolha, o sistema deve tratar o item como no REQ-08: revisão humana, confiança baixa e o motivo de recusa da aplicação.
+- **REQ-81** Se a resposta vier de um modelo cujo nome não comece com "jev", o sistema deve mandar o item para a fila com o aviso, mesmo com confiança alta.
+- **REQ-82** Se o Jev responder 429 ou 529, ou a rede falhar, o sistema deve tentar de novo até 3 vezes com espera crescente; se ainda assim falhar (ou responder 401 ou 422), o item deve ser classificado pelo Gemini de reserva, com um aviso de quantos itens foram para a reserva e por quê; se o Gemini também falhar, o item vai para a fila (REQ-10).
+- **REQ-83** Onde houver `TYPESAFE_API_KEY`, o sistema deve usar o Jev como IA principal e informar "jev" em `/api/info` e em cada análise; sem ela, o sistema segue com o Gemini, e sem as duas chaves, no modo demonstração.
+- **REQ-84** O sistema deve aceitar "jev" como IA da análise no banco, refazendo a tabela de bancos antigos sem perder análises.
+
 ## Requisito → teste
 
 | Requisito | Testes (pytest) |
@@ -171,6 +181,9 @@ Formato EARS, como na Aula 07 de Construção de Assistentes (EARS → BDD → T
 | REQ-70 a REQ-75 | `test_integracoes.py::test_REQ70_*` a `test_REQ75_*` |
 | REQ-76 | `test_omie_demo.py::test_REQ76_*` |
 | REQ-77 | `test_cclasstrib.py::test_REQ77_*` |
+| REQ-78 a REQ-82 | `test_jev.py::test_REQ78_*` a `test_REQ82_*`, `test_lote.py::test_REQ79_*`, `test_lote.py::test_REQ82_*` |
+| REQ-83 | `test_jev.py::test_REQ83_*` |
+| REQ-84 | `test_banco.py::test_REQ84_*` |
 | REQ-18 | `test_lote.py::test_REQ18_*` (contagem de pendentes; o botão desabilitado foi conferido na tela) |
 
 ## Teste de mutação

@@ -320,3 +320,35 @@ def test_REQ69_envio_ao_erp_gravado_e_estado_reaberto(tmp_path):
     assert banco.estado_erp(con, "abc", "omie") == estado and len(estado) == 34
     envios = banco.envios_erp(con, "abc")
     assert envios[0]["protocolo"] == envio["protocolo"] and envios[0]["atualizados"] == 34
+
+
+def test_REQ84_banco_novo_aceita_ia_jev(tmp_path):
+    con = banco.conectar(tmp_path / "c.db")
+    itens, avisos = exemplo()
+    banco.salvar_cadastro(con, banco.obter_empresa(con, "Cliente"), "j1", "PLANILHA", "cadastro.csv", "jev", avisos, itens)
+    assert banco.listar_analises(con)[0]["ia"] == "jev"
+
+
+def test_REQ84_banco_antigo_reconstruido_sem_perder_analises(tmp_path):
+    import sqlite3
+    arquivo = tmp_path / "antigo.db"
+    con = banco.conectar(arquivo)
+    gravar(con, "velha")
+    banco.registrar_conferencia(con, "velha", True)
+    sql = con.execute("SELECT sql FROM sqlite_master WHERE name = 'cadastro'").fetchone()[0]
+    con.execute("PRAGMA writable_schema = ON")
+    con.execute("UPDATE sqlite_master SET sql = ? WHERE name = 'cadastro'", (sql.replace(", 'jev'", ""),))
+    con.commit()
+    con.close()
+    velho = sqlite3.connect(arquivo)
+    assert "'jev'" not in velho.execute("SELECT sql FROM sqlite_master WHERE name = 'cadastro'").fetchone()[0]
+    velho.close()
+
+    con = banco.conectar(arquivo)
+    assert "'jev'" in con.execute("SELECT sql FROM sqlite_master WHERE name = 'cadastro'").fetchone()[0]
+    reaberta = banco.carregar_cadastro(con, "velha")
+    assert len(reaberta["itens"]) == 34 and reaberta["automaticos_conferidos"] is True
+    assert con.execute("PRAGMA foreign_key_check").fetchall() == []
+    itens, avisos = exemplo()
+    banco.salvar_cadastro(con, banco.obter_empresa(con, "Cliente"), "j1", "PLANILHA", "c.csv", "jev", avisos, itens)
+    assert [a["ia"] for a in banco.listar_analises(con)][0] == "jev"
