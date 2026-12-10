@@ -16,9 +16,18 @@ from pathlib import Path
 
 from cryptography.fernet import Fernet, InvalidToken
 
-from copiloto import banco, omie
+from copiloto import banco, omie, omie_demo
 
 SISTEMAS = {"OMIE": "Omie"}                 # sistemas com importação de produtos (Bling e Tiny: próximas versões)
+DEMONSTRACAO = "OMIE_DEMO"                  # Omie de demonstração: dados fictícios, sem chaves (REQ-76)
+CHAVE_DEMO = "DEMO"
+
+
+def funcoes(demonstracao: bool):
+    """(testar_conexao, listar_produtos) do Omie real ou do de demonstração: o resto do caminho é o mesmo."""
+    if demonstracao:
+        return omie_demo.testar_conexao, omie_demo.listar_produtos
+    return omie.testar_conexao, omie.listar_produtos
 VARIAVEL = "COPILOTO_CHAVE_INTEGRACOES"
 ARQUIVO_CHAVE = "chave-integracoes.key"
 
@@ -95,17 +104,23 @@ DE_NOVO = "{} Se as chaves mudaram no ERP, use \"Trocar as chaves\"."
 
 def preparar_cadastro(nome: str, sistema: str, app_key: str, app_secret: str, cliente: str = "") -> dict:
     sistema = (sistema or "").upper()
+    demonstracao = sistema == DEMONSTRACAO
+    if demonstracao:                        # sem chaves: as digitadas, se houver, são ignoradas
+        sistema, app_key, app_secret = "OMIE", CHAVE_DEMO, CHAVE_DEMO
     if sistema not in SISTEMAS:
         raise IntegracaoErro("Nesta versão a integração é com o Omie.")
     cliente = (cliente or "").strip()[:80]
-    nome = (nome or "").strip()[:80] or f"{SISTEMAS[sistema]} de {cliente[:60] or 'um cliente'}"
+    padrao = "Omie de demonstração" if demonstracao else SISTEMAS[sistema]
+    nome = (nome or "").strip()[:80] or f"{padrao} de {cliente[:60] or 'um cliente'}"
     app_key, app_secret = _limpar(app_key, app_secret)
-    return {"nome": nome, "sistema": sistema, "app_key": app_key, "app_secret": app_secret, "cliente": cliente}
+    return {"nome": nome, "sistema": sistema, "app_key": app_key, "app_secret": app_secret, "cliente": cliente,
+            "demonstracao": demonstracao}
 
 
 def gravar_cadastro(con: sqlite3.Connection, chave: bytes, dados: dict, produtos: int) -> dict:
     iid = banco.criar_integracao(con, dados["nome"], dados["sistema"],
-                                 cifrar(chave, dados["app_key"], dados["app_secret"]), dados["app_key"][-4:], produtos)
+                                 cifrar(chave, dados["app_key"], dados["app_secret"]), dados["app_key"][-4:], produtos,
+                                 dados.get("demonstracao", False))
     if dados["cliente"]:
         banco.associar_integracao(con, banco.obter_empresa(con, dados["cliente"]), iid)
     return banco.obter_integracao(con, iid)
@@ -115,13 +130,19 @@ def cadastrar(con: sqlite3.Connection, chave: bytes, nome: str, sistema: str, ap
               cliente: str = "", testar=omie.testar_conexao) -> dict:
     """Testa a conexão e, se o ERP aceitar, grava a integração cifrada e associa o cliente informado (REQ-70)."""
     dados = preparar_cadastro(nome, sistema, app_key, app_secret, cliente)
+    if dados["demonstracao"]:
+        testar = funcoes(True)[0]
     produtos = testar_chaves(dados["app_key"], dados["app_secret"], testar)
     return gravar_cadastro(con, chave, dados, produtos)
 
 
 def preparar_troca(con: sqlite3.Connection, iid: int, app_key: str, app_secret: str) -> tuple[str, str]:
-    if banco.obter_integracao(con, iid) is None:
+    atual = banco.obter_integracao(con, iid)
+    if atual is None:
         raise IntegracaoErro("Esta integração não existe mais.")
+    if atual["demonstracao"]:
+        raise IntegracaoErro("A integração de demonstração usa dados fictícios e não tem chaves para trocar. "
+                             "Para um Omie de verdade, cadastre uma integração nova.")
     return _limpar(app_key, app_secret)
 
 
@@ -137,11 +158,12 @@ def trocar_chaves(con: sqlite3.Connection, chave: bytes, iid: int, app_key: str,
     return gravar_troca(con, chave, iid, app_key, app_secret, produtos)
 
 
-def chaves_guardadas(con: sqlite3.Connection, chave: bytes, iid: int) -> tuple[str, str]:
+def chaves_guardadas(con: sqlite3.Connection, chave: bytes, iid: int) -> tuple[dict, str, str]:
+    """A integração (com a marca de demonstração) e as chaves decifradas."""
     texto = banco.credencial_integracao(con, iid)
     if texto is None:
         raise IntegracaoErro("Esta integração não existe mais.")
-    return decifrar(chave, texto)
+    return (banco.obter_integracao(con, iid), *decifrar(chave, texto))
 
 
 def gravar_teste(con: sqlite3.Connection, iid: int, produtos: int) -> dict:
@@ -151,7 +173,9 @@ def gravar_teste(con: sqlite3.Connection, iid: int, produtos: int) -> dict:
 
 def testar_guardada(con: sqlite3.Connection, chave: bytes, iid: int, testar=omie.testar_conexao) -> dict:
     """Testa de novo com as chaves guardadas e registra o resultado."""
-    app_key, app_secret = chaves_guardadas(con, chave, iid)
+    integ, app_key, app_secret = chaves_guardadas(con, chave, iid)
+    if integ["demonstracao"]:
+        testar = funcoes(True)[0]
     return gravar_teste(con, iid, testar_chaves(app_key, app_secret, testar, DE_NOVO))
 
 

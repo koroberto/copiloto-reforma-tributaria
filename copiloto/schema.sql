@@ -107,7 +107,8 @@ CREATE TABLE IF NOT EXISTS integracao (
     final_chave  TEXT NOT NULL,                -- 4 últimos dígitos da App Key, para reconhecer na tela
     produtos     INTEGER,                      -- produtos no ERP no último teste
     testada_em   TEXT,
-    criada_em    TEXT NOT NULL DEFAULT (datetime('now'))
+    criada_em    TEXT NOT NULL DEFAULT (datetime('now')),
+    demonstracao INTEGER NOT NULL DEFAULT 0     -- 1 = Omie de demonstração, dados fictícios (REQ-76)
 );
 
 -- Qual integração cada cliente usa: uma por cliente; a mesma integração pode servir a mais de um.

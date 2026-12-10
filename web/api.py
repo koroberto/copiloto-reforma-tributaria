@@ -188,7 +188,8 @@ async def nova_integracao(request: Request) -> JSONResponse:
                                               str(c.get("cliente") or ""))
         chave = chave_cifra()
         # só a chamada ao ERP vai para outra thread; o banco fica na thread do servidor
-        produtos = await run_in_threadpool(integracoes.testar_chaves, dados["app_key"], dados["app_secret"])
+        testar = integracoes.funcoes(dados["demonstracao"])[0]
+        produtos = await run_in_threadpool(integracoes.testar_chaves, dados["app_key"], dados["app_secret"], testar)
         return JSONResponse(integracoes.gravar_cadastro(con_banco(), chave, dados, produtos))
     except integracoes.IntegracaoErro as e:
         return erro(str(e))
@@ -197,9 +198,9 @@ async def nova_integracao(request: Request) -> JSONResponse:
 async def testar_integracao(request: Request) -> JSONResponse:
     iid = _id_integracao(request)
     try:
-        app_key, app_secret = integracoes.chaves_guardadas(con_banco(), chave_cifra(), iid)
+        integ, app_key, app_secret = integracoes.chaves_guardadas(con_banco(), chave_cifra(), iid)
         produtos = await run_in_threadpool(integracoes.testar_chaves, app_key, app_secret,
-                                           erro=integracoes.DE_NOVO)
+                                           integracoes.funcoes(integ["demonstracao"])[0], integracoes.DE_NOVO)
         return JSONResponse(integracoes.gravar_teste(con_banco(), iid, produtos))
     except integracoes.IntegracaoErro as e:
         return erro(str(e))
@@ -355,8 +356,11 @@ async def criar_lote(request: Request) -> JSONResponse:
             return erro("Informe o cliente para buscar os produtos pela integração dele.")
         try:
             integ, app_key, app_secret = integracoes.credenciais_do_cliente(con_banco(), chave_cifra(), empresa)
-            origem, nome = "OMIE", f"Cadastro de produtos do Omie ({integ['nome']})"
-            linhas, leitura = await run_in_threadpool(omie.listar_produtos, app_key, app_secret, MAX_ITENS)
+            origem = "OMIE"
+            nome = (f"Omie de demonstração, dados fictícios ({integ['nome']})" if integ["demonstracao"]
+                    else f"Cadastro de produtos do Omie ({integ['nome']})")
+            listar = integracoes.funcoes(integ["demonstracao"])[1]
+            linhas, leitura = await run_in_threadpool(listar, app_key, app_secret, MAX_ITENS)
         except integracoes.IntegracaoErro as e:
             return erro(str(e))
         except omie.OmieErro as e:
