@@ -214,6 +214,15 @@ def _resumo_clientes(con: sqlite3.Connection) -> list[dict]:
     return clientes
 
 
+def cliente_sem_analise(con: sqlite3.Connection, empresa_id: int) -> dict | None:
+    """Cliente criado sem análise (ex.: na integração), no mesmo formato da lista de clientes."""
+    linha = con.execute("SELECT id, apelido, regime FROM empresa WHERE id = ?", (empresa_id,)).fetchone()
+    if linha is None:
+        return None
+    return {"id": linha[0], "apelido": linha[1], "regime": linha[2], "analises": 0, "produtos": 0, "ultima": "",
+            "criado_utc": None, "chave_ultima": None, "itens_ultima": 0, "pendentes": 0, "situacao": None}
+
+
 def listar_clientes(con: sqlite3.Connection) -> list[dict]:
     """Clientes com pelo menos uma análise, do que teve análise mais recente para o mais antigo."""
     return _resumo_clientes(con)

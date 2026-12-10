@@ -183,31 +183,38 @@ async def listar_integracoes(_: Request) -> JSONResponse:
 async def nova_integracao(request: Request) -> JSONResponse:
     c = await _corpo(request)
     try:
-        integ = await run_in_threadpool(integracoes.cadastrar, con_banco(), chave_cifra(), str(c.get("nome") or ""),
-                                        str(c.get("sistema") or "OMIE"), str(c.get("app_key") or ""),
-                                        str(c.get("app_secret") or ""), str(c.get("cliente") or ""))
+        dados = integracoes.preparar_cadastro(str(c.get("nome") or ""), str(c.get("sistema") or "OMIE"),
+                                              str(c.get("app_key") or ""), str(c.get("app_secret") or ""),
+                                              str(c.get("cliente") or ""))
+        chave = chave_cifra()
+        # só a chamada ao ERP vai para outra thread; o banco fica na thread do servidor
+        produtos = await run_in_threadpool(integracoes.testar_chaves, dados["app_key"], dados["app_secret"])
+        return JSONResponse(integracoes.gravar_cadastro(con_banco(), chave, dados, produtos))
     except integracoes.IntegracaoErro as e:
         return erro(str(e))
-    return JSONResponse(integ)
 
 
 async def testar_integracao(request: Request) -> JSONResponse:
+    iid = _id_integracao(request)
     try:
-        integ = await run_in_threadpool(integracoes.testar_guardada, con_banco(), chave_cifra(),
-                                        _id_integracao(request))
+        app_key, app_secret = integracoes.chaves_guardadas(con_banco(), chave_cifra(), iid)
+        produtos = await run_in_threadpool(integracoes.testar_chaves, app_key, app_secret,
+                                           erro=integracoes.DE_NOVO)
+        return JSONResponse(integracoes.gravar_teste(con_banco(), iid, produtos))
     except integracoes.IntegracaoErro as e:
         return erro(str(e))
-    return JSONResponse(integ)
 
 
 async def trocar_chaves_integracao(request: Request) -> JSONResponse:
-    c = await _corpo(request)
+    c, iid = await _corpo(request), _id_integracao(request)
     try:
-        integ = await run_in_threadpool(integracoes.trocar_chaves, con_banco(), chave_cifra(), _id_integracao(request),
-                                        str(c.get("app_key") or ""), str(c.get("app_secret") or ""))
+        app_key, app_secret = integracoes.preparar_troca(con_banco(), iid, str(c.get("app_key") or ""),
+                                                         str(c.get("app_secret") or ""))
+        chave = chave_cifra()
+        produtos = await run_in_threadpool(integracoes.testar_chaves, app_key, app_secret)
+        return JSONResponse(integracoes.gravar_troca(con_banco(), chave, iid, app_key, app_secret, produtos))
     except integracoes.IntegracaoErro as e:
         return erro(str(e))
-    return JSONResponse(integ)
 
 
 async def remover_integracao(request: Request) -> JSONResponse:
@@ -299,6 +306,10 @@ async def historico(request: Request) -> JSONResponse:
     if clientes is None or analises is None:
         return JSONResponse({"clientes": [], "analises": [], "erro_banco":
                              "O histórico está indisponível agora. Dá para fazer uma nova análise normalmente."})
+    if empresa is not None and not any(c["id"] == empresa for c in clientes):
+        sem = no_banco(banco.cliente_sem_analise, empresa)     # cliente criado na integração, ainda sem análise
+        if sem:
+            clientes = clientes + [sem]
     return JSONResponse({"clientes": clientes, "analises": analises})
 
 

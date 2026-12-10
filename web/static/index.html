@@ -282,7 +282,9 @@ details.tec .kv { margin-top: 8px; }
 .chip a { text-decoration: none; color: var(--ink); }
 .chip button { border: 0; background: none; cursor: pointer; color: var(--muted); padding: 2px 8px; font-size: 1rem; line-height: 1; border-radius: 99px; }
 .chip button:hover { background: var(--danger-soft); color: var(--danger); }
-.integ select { padding: 6px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); }
+.integ select, .assoc input { padding: 6px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); }
+.assoc { display: inline-flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+.assoc input { width: min(260px, 60vw); }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation-duration: 0s !important; } }
 </style>
 </head>
@@ -376,7 +378,8 @@ details.tec .kv { margin-top: 8px; }
         <div id="h-integ" class="stack"></div>
       </section>
       <h2>Análises</h2>
-      <div class="tbl-wrap tbl-card"><table>
+      <p class="note" id="h-sem-analise" hidden>Nenhuma análise ainda. Use a integração acima ou "Nova análise deste cliente".</p>
+      <div class="tbl-wrap tbl-card" id="h-analises-tab"><table>
         <thead><tr><th>Data</th><th>Arquivo</th><th class="num">Produtos</th><th>Situação</th><th></th></tr></thead>
         <tbody id="h-analises"></tbody>
       </table></div>
@@ -861,7 +864,11 @@ async function carregarCliente(empresaId) {
   const cli = d.clientes.find((c) => c.id === empresaId);
   if (!cli) { if (!d.erro_banco) location.hash = "#analises"; return; }
   $("h-titulo").textContent = cli.apelido;
-  $("h-sub").textContent = `${REGIME[cli.regime] || cli.regime} · ${plural(cli.analises, "análise", "análises")} · ${plural(cli.produtos, "produto", "produtos")} · última em ${cli.ultima}`;
+  $("h-sub").textContent = cli.analises
+    ? `${REGIME[cli.regime] || cli.regime} · ${plural(cli.analises, "análise", "análises")} · ${plural(cli.produtos, "produto", "produtos")} · última em ${cli.ultima}`
+    : `${REGIME[cli.regime] || cli.regime} · nenhuma análise ainda`;
+  $("h-sem-analise").hidden = d.analises.length > 0;
+  $("h-analises-tab").hidden = !d.analises.length;
   $("h-nova").textContent = "Nova análise deste cliente";
   $("h-nova").dataset.cliente = cli.apelido;
   CLIENTE_ABERTO = cli;
@@ -888,8 +895,8 @@ document.addEventListener("click", (e) => {
   const f = e.target.closest("#h-filtros [data-filtro]");
   if (f) { LISTA.filtro = f.dataset.filtro; LISTA.pagina = 1; listarClientes(); return; }
   if (e.target.closest("#h-limpar")) { LISTA.busca = ""; $("h-busca").value = ""; LISTA.pagina = 1; listarClientes(); $("h-busca").focus(); return; }
-  const nova = e.target.closest("#h-nova, [data-nova-cliente]");
-  if (nova && (nova.dataset.cliente || nova.dataset.novaCliente)) $("empresa").value = nova.dataset.cliente || nova.dataset.novaCliente;
+  const nova = e.target.closest('a[href="#nova"]');
+  if (nova) $("empresa").value = nova.dataset.cliente || nova.dataset.novaCliente || "";
   const cad = e.target.closest("[data-integ-cliente]");
   if (cad) I_PREFILL = cad.dataset.integCliente;
 });
@@ -998,7 +1005,7 @@ function mostrarCredito(d) {
 }
 
 /* ------------------------------------------------ integrações com o ERP (REQ-70 a REQ-75) */
-let INTEG = { sistemas: { OMIE: "Omie" }, integracoes: [], clientes: [] };
+let INTEG = { sistemas: { OMIE: "Omie" }, integracoes: [], clientes: [], porNome: new Map(), dona: new Map() };
 let I_PREFILL = "";          // cliente vindo da página do cliente ("Cadastrar integração")
 let CLIENTE_ABERTO = null;
 const postJson = (url, corpo, method = "POST") =>
@@ -1010,11 +1017,18 @@ async function carregarInteg() {
   try { INTEG = await api("api/integracoes"); INTEG.erro = ""; }
   catch (e) { INTEG = { sistemas: { OMIE: "Omie" }, integracoes: [], clientes: [], erro: e.message }; }
   $("lista-clientes").innerHTML = INTEG.clientes.map((c) => `<option value="${esc(c.apelido)}"></option>`).join("");
+  indexarInteg();
   return INTEG;
 }
+// com 1.000 clientes, nada de varrer listas a cada cartão: um índice por nome e um por cliente → integração
+function indexarInteg() {
+  INTEG.porNome = new Map(INTEG.clientes.map((c) => [c.apelido, c]));
+  INTEG.dona = new Map();
+  INTEG.integracoes.forEach((i) => i.clientes.forEach((c) => INTEG.dona.set(c.id, i)));
+}
 const integDoCliente = (apelido) => {
-  const a = (apelido || "").trim();
-  return a ? INTEG.integracoes.find((i) => i.clientes.some((c) => c.apelido === a)) : undefined;
+  const c = INTEG.porNome && INTEG.porNome.get((apelido || "").trim());
+  return c ? INTEG.dona.get(c.id) : undefined;
 };
 function caixaMsg(el, texto, tipo) {
   el.hidden = !texto; el.className = "msg " + (tipo || "err"); el.textContent = texto || "";
@@ -1048,9 +1062,9 @@ $("integ-importar").onclick = () => {
 function integracaoDoClienteNaTela() {
   const cli = CLIENTE_ABERTO, el = $("h-integ");
   if (!cli) return;
-  $("h-nova").classList.toggle("primary", !INTEG.integracoes.some((i) => i.clientes.some((c) => c.id === cli.id)));
+  $("h-nova").classList.toggle("primary", !INTEG.dona.has(cli.id));
   if (INTEG.erro) { el.innerHTML = `<p class="msg warn">${esc(INTEG.erro)}</p>`; return; }
-  const atual = INTEG.integracoes.find((i) => i.clientes.some((c) => c.id === cli.id));
+  const atual = INTEG.dona.get(cli.id);
   const outras = INTEG.integracoes.filter((i) => !atual || i.id !== atual.id);
   const escolher = outras.length ? `<label class="ordem" for="h-integ-sel">${atual ? "Trocar por" : "Usar a integração"}
       <select id="h-integ-sel"><option value="">Escolha…</option>${outras.map((i) => `<option value="${i.id}">${esc(i.nome)} (${esc(nomeSistema(i.sistema))}, final ${esc(i.final_chave)})</option>`).join("")}</select></label>` : "";
@@ -1064,7 +1078,7 @@ function integracaoDoClienteNaTela() {
        <div class="actions">${escolher}${cadastrar}</div><div id="h-integ-msg" hidden></div>`;
 }
 async function associar(empresaId, integracaoId, msgEl) {
-  try { const d = await postJson("api/clientes/integracao", { empresa_id: empresaId, integracao_id: integracaoId }); INTEG.integracoes = d.integracoes; return true; }
+  try { const d = await postJson("api/clientes/integracao", { empresa_id: empresaId, integracao_id: integracaoId }); INTEG.integracoes = d.integracoes; indexarInteg(); return true; }
   catch (e) { if (msgEl) caixaMsg(msgEl, e.message); return false; }
 }
 $("h-integ").addEventListener("change", async (e) => {
@@ -1090,7 +1104,7 @@ $("h-integ").addEventListener("click", async (e) => {
 async function telaIntegracoes() {
   mostrar("v-integ");
   await carregarInteg();
-  $("i-aviso").innerHTML = INTEG.erro ? `<div class="msg warn">${esc(INTEG.erro)}</div>` : $("i-aviso").innerHTML;
+  $("i-aviso").innerHTML = INTEG.erro ? `<div class="msg warn">${esc(INTEG.erro)}</div>` : "";
   if (I_PREFILL || (!INTEG.integracoes.length && !INTEG.erro)) abrirFormInteg(I_PREFILL);
   I_PREFILL = "";
   listarIntegracoes();
@@ -1124,9 +1138,6 @@ $("i-salvar").onclick = async () => {
 };
 
 function cardInteg(i) {
-  const ligados = new Set(i.clientes.map((c) => c.id));
-  const dona = (c) => INTEG.integracoes.find((x) => x.id !== i.id && x.clientes.some((y) => y.id === c.id));
-  const outros = INTEG.clientes.filter((c) => !ligados.has(c.id));
   return `<li class="integ" data-id="${i.id}">
     <div class="integ-topo">
       <div><b>${esc(i.nome)}</b><br><span class="note">${esc(nomeSistema(i.sistema))} · App Key terminada em <span class="mono">${esc(i.final_chave)}</span> · ${esc(testada(i))}</span></div>
@@ -1136,8 +1147,9 @@ function cardInteg(i) {
     </div>
     <div class="chips"><span class="note">${i.clientes.length ? "Clientes:" : "Nenhum cliente associado ainda."}</span>
       ${i.clientes.map((c) => `<span class="chip"><a href="#cliente-${c.id}">${esc(c.apelido)}</a><button type="button" data-tirar="${c.id}" aria-label="Desassociar ${esc(c.apelido)}" title="Desassociar">×</button></span>`).join("")}
-      ${outros.length ? `<label><span class="sr">Associar um cliente a ${esc(i.nome)}</span><select data-associar>
-        <option value="">+ Associar cliente…</option>${outros.map((c) => `<option value="${c.id}">${esc(c.apelido)}${dona(c) ? ` (hoje usa ${esc(dona(c).nome)})` : ""}</option>`).join("")}</select></label>` : ""}
+      ${INTEG.clientes.length > i.clientes.length ? `<form class="assoc" data-associar><label><span class="sr">Associar um cliente a ${esc(i.nome)}</span>
+        <input type="text" list="lista-clientes" maxlength="80" autocomplete="off" placeholder="Associar cliente: digite o nome"></label>
+        <button class="btn small" type="submit">Associar</button></form>` : ""}
     </div>
     <div class="stack" data-caixa="trocar" hidden>
       <div class="row2 row2-igual">
@@ -1159,11 +1171,21 @@ function listarIntegracoes() {
   $("i-vazio").hidden = !!INTEG.integracoes.length || !!INTEG.erro || !$("i-form").hidden;
   $("i-lista").innerHTML = INTEG.integracoes.map(cardInteg).join("");
 }
-$("i-lista").addEventListener("change", async (e) => {
-  const sel = e.target.closest("[data-associar]");
-  if (!sel || !sel.value) return;
-  const li = sel.closest(".integ");
-  if (await associar(+sel.value, +li.dataset.id, li.querySelector("[data-msg]"))) { await carregarInteg(); listarIntegracoes(); }
+$("i-lista").addEventListener("submit", async (e) => {
+  const f = e.target.closest("[data-associar]");
+  if (!f) return;
+  e.preventDefault();
+  const li = f.closest(".integ"), id = +li.dataset.id, msg = li.querySelector("[data-msg]");
+  const nome = f.querySelector("input").value.trim();
+  const c = INTEG.porNome.get(nome);
+  if (!c) { caixaMsg(msg, nome ? `Não achei o cliente “${nome}”. Escolha um nome da lista: o cliente aparece aqui depois da primeira análise ou quando é informado ao cadastrar uma integração.` : "Digite o nome do cliente."); return; }
+  const antes = INTEG.dona.get(c.id);
+  if (antes && antes.id === id) { caixaMsg(msg, `${c.apelido} já usa esta integração.`, "warn"); return; }
+  if (await associar(c.id, id, msg)) {
+    listarIntegracoes();
+    caixaMsg($("i-lista").querySelector(`[data-id="${id}"] [data-msg]`),
+      antes ? `${c.apelido} deixou de usar “${antes.nome}” e passou a usar esta integração.` : `${c.apelido} associado.`, "ok");
+  }
 });
 $("i-lista").addEventListener("click", async (e) => {
   const li = e.target.closest(".integ");

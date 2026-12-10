@@ -5,6 +5,7 @@ import os
 import stat
 
 import pytest
+from cryptography.fernet import Fernet
 
 from copiloto import banco, integracoes, omie
 
@@ -80,8 +81,43 @@ def test_REQ71_chave_da_cifra_fora_do_banco_com_permissao_600(tmp_path, monkeypa
     arquivo = pasta / integracoes.ARQUIVO_CHAVE
     assert stat.S_IMODE(os.stat(arquivo).st_mode) == 0o600
     assert integracoes.carregar_chave(pasta) == k1               # a mesma chave depois de reiniciar
-    monkeypatch.setenv(integracoes.VARIAVEL, "  outra  ")
-    assert integracoes.carregar_chave(pasta) == b"outra"         # a variável de ambiente tem preferência
+    outra = Fernet.generate_key()
+    monkeypatch.setenv(integracoes.VARIAVEL, f"  {outra.decode()}  ")
+    assert integracoes.carregar_chave(pasta) == outra             # a variável de ambiente tem preferência
+
+
+def test_REQ71_chave_da_cifra_invalida_ou_pasta_sem_permissao_vira_mensagem(tmp_path, monkeypatch):
+    monkeypatch.setenv(integracoes.VARIAVEL, "curta-demais")
+    with pytest.raises(integracoes.IntegracaoErro, match="inválida.*44 caracteres"):
+        integracoes.carregar_chave(tmp_path)
+    monkeypatch.delenv(integracoes.VARIAVEL)
+    (tmp_path / integracoes.ARQUIVO_CHAVE).write_bytes(b"")          # arquivo vazio ou corrompido
+    with pytest.raises(integracoes.IntegracaoErro, match="inválida"):
+        integracoes.carregar_chave(tmp_path)
+    bloqueada = tmp_path / "sem-permissao"
+    bloqueada.mkdir(mode=0o500)
+    try:
+        with pytest.raises(integracoes.IntegracaoErro, match="não conseguiu ler nem criar"):
+            integracoes.carregar_chave(bloqueada)
+    finally:
+        bloqueada.chmod(0o700)
+
+
+def test_REQ70_teste_no_erp_separado_do_banco(con, chave):
+    """A API roda só testar_chaves em outra thread: preparar e gravar não chamam o ERP, e testar não usa o banco."""
+    dados = integracoes.preparar_cadastro("", "omie", " 123 ", " s ", "  Loja  ")
+    assert dados == {"nome": "Omie de Loja", "sistema": "OMIE", "app_key": "123", "app_secret": "s", "cliente": "Loja"}
+    assert integracoes.testar_chaves("123", "s", omie_ok(9)) == 9
+    with pytest.raises(integracoes.IntegracaoErro, match="Trocar as chaves"):
+        integracoes.testar_chaves("123", "s", omie_recusa, integracoes.DE_NOVO)
+    i = integracoes.gravar_cadastro(con, chave, dados, 9)
+    assert i["produtos"] == 9 and [c["apelido"] for c in i["clientes"]] == ["Loja"]
+    k, s = integracoes.preparar_troca(con, i["id"], " 4444 ", " novo ")
+    assert integracoes.gravar_troca(con, chave, i["id"], k, s, 3)["final_chave"] == "4444"
+    assert integracoes.chaves_guardadas(con, chave, i["id"]) == ("4444", "novo")
+    assert integracoes.gravar_teste(con, i["id"], 5)["produtos"] == 5
+    with pytest.raises(integracoes.IntegracaoErro, match="não existe"):
+        integracoes.preparar_troca(con, 999, "1", "2")
 
 
 def test_REQ72_um_cliente_uma_integracao_e_uma_integracao_varios_clientes(con, chave):
@@ -137,3 +173,12 @@ def test_REQ75_trocar_e_testar_de_novo(con, chave):
     assert integracoes.testar_guardada(con, chave, i["id"], testar=omie_ok(78))["produtos"] == 78
     with pytest.raises(integracoes.IntegracaoErro, match="não existe"):
         integracoes.testar_guardada(con, chave, 999, testar=omie_ok())
+
+
+def test_REQ72_cliente_criado_na_integracao_abre_sem_analise(con, chave):
+    i = integracoes.cadastrar(con, chave, "", "OMIE", "123", "s", "Cliente novo", testar=omie_ok())
+    eid = i["clientes"][0]["id"]
+    assert banco.listar_clientes(con) == []                       # a lista inicial só mostra quem tem análise
+    sem = banco.cliente_sem_analise(con, eid)
+    assert (sem["apelido"], sem["analises"], sem["situacao"]) == ("Cliente novo", 0, None)
+    assert banco.cliente_sem_analise(con, 999) is None
