@@ -1,10 +1,12 @@
-"""Rotas da conferência mensal na página do cliente (REQ-109 a REQ-114, REQ-119; INV-1). Nenhum teste chama a internet."""
+"""Rotas da conferência mensal na página do cliente e no portal (REQ-109 a REQ-116, REQ-119; INV-1, INV-2).
+Nenhum teste chama a internet."""
 
 import pytest
 from cryptography.fernet import Fernet
 from starlette.testclient import TestClient
 
 from copiloto import acesso, banco
+from copiloto import conferencia_historico as ch
 from copiloto.conferencia_mensal import O_QUE_FAZER
 from test_conferencia_historico import analise, leite_200034, nota_de_outubro, xmls_do_exemplo
 
@@ -42,6 +44,16 @@ def enviar(c, empresa, arquivos):
 
 def notas_gravadas(con):
     return con.execute("SELECT COUNT(*) FROM nota_fiscal").fetchone()[0]
+
+
+def cliente(api, con, escritorio, empresa, email="dono@a.test"):
+    """Entra como o CLIENTE (o empresário) da empresa."""
+    acesso.criar_usuario(con, escritorio, email, "Dono", "CLIENTE", senha=SENHA, empresa_id=empresa, trocar_senha=False)
+    return entrar(api, email)
+
+
+def notas_da_empresa(con, empresa):
+    return con.execute("SELECT COUNT(*) FROM nota_fiscal WHERE empresa_id = ?", (empresa,)).fetchone()[0]
 
 
 def situacoes(c, empresa, competencia="2026-11"):
@@ -170,16 +182,6 @@ def test_INV1_outro_escritorio_recebe_404_nas_tres_rotas(ambiente):
     assert notas_gravadas(con) == 6
 
 
-def test_INV1_cliente_recebe_403_no_envio(ambiente):
-    api, con, a, empresa = ambiente
-    analise(con, empresa)
-    acesso.criar_usuario(con, a, "dono@a.test", "Dono", "CLIENTE", senha=SENHA, empresa_id=empresa, trocar_senha=False)
-    cli = entrar(api, "dono@a.test")
-    assert enviar(cli, empresa, xmls_do_exemplo()).status_code == 403
-    assert cli.get(f"/api/clientes/{empresa}/conferencias").status_code == 403
-    assert notas_gravadas(con) == 0
-
-
 def test_REQ109_limite_de_arquivos_por_envio_tem_mensagem_propria(ambiente, monkeypatch):
     api, con, _, empresa = ambiente
     analise(con, empresa)
@@ -197,3 +199,117 @@ def test_REQ112_recusa_antes_de_ler_os_arquivos(ambiente, monkeypatch):
     monkeypatch.setattr(api.conferencia_historico, "ler_envio", nao_pode_ler)
     r = enviar(entrar(api, "contador@a.test"), empresa, xmls_do_exemplo())
     assert r.status_code == 409 and "terminar e liberar a análise" in r.json()["erro"]
+
+
+# ---------------------------------------------------------------- o cliente no portal (REQ-115, REQ-116)
+
+def test_REQ115_cliente_envia_as_notas_da_propria_empresa(ambiente):
+    api, con, a, empresa = ambiente
+    analise(con, empresa)
+    r = enviar(cliente(api, con, a, empresa), empresa, xmls_do_exemplo())
+    assert r.status_code == 200, r.text
+    b = r.json()["resumo"][0]
+    assert (b["competencia"], b["notas"], b["itens"]) == ("2026-11", 6, 14)
+    assert b["contagens"] == {"OK": 9, "CCLASSTRIB_DIVERGENTE": 1, "CCLASSTRIB_AUSENTE": 1, "CODIGO_INEXISTENTE": 1,
+                              "PRODUTO_SEM_ENQUADRAMENTO": 2}
+    assert notas_da_empresa(con, empresa) == 6
+
+
+def test_REQ115_reenvio_pelo_cliente_nao_duplica(ambiente):
+    api, con, a, empresa = ambiente
+    analise(con, empresa)
+    cli = cliente(api, con, a, empresa)
+    enviar(cli, empresa, xmls_do_exemplo())
+    r = enviar(cli, empresa, xmls_do_exemplo())
+    assert r.status_code == 200 and (r.json()["resumo"][0]["notas"], r.json()["resumo"][0]["itens"]) == (6, 14)
+    assert notas_gravadas(con) == 6
+    assert con.execute("SELECT COUNT(*) FROM item_nota").fetchone()[0] == 14
+
+
+def test_REQ115_sem_analise_liberada_o_cliente_recebe_409_com_texto_para_ele(ambiente):
+    api, con, a, empresa = ambiente
+    analise(con, empresa, pendente=True)
+    r = enviar(cliente(api, con, a, empresa), empresa, xmls_do_exemplo())
+    assert r.status_code == 409 and r.json()["erro"] == ch.SEM_ANALISE_CLIENTE
+    assert "escritório" in r.json()["erro"] and "fila" not in r.json()["erro"]   # o cliente não decide a fila
+    assert notas_gravadas(con) == 0
+    assert con.execute("SELECT COUNT(*) FROM envio_nota").fetchone()[0] == 0
+
+
+def test_REQ115_cliente_le_a_lista_e_o_detalhe_iguais_aos_do_contador(ambiente):
+    api, con, a, empresa = ambiente
+    analise(con, empresa)
+    contador = entrar(api, "contador@a.test")
+    enviar(contador, empresa, [nota_de_outubro()])
+    enviar(contador, empresa, xmls_do_exemplo())
+    cli = cliente(api, con, a, empresa)
+    lista = cli.get(f"/api/clientes/{empresa}/conferencias")
+    assert lista.status_code == 200
+    assert lista.json() == contador.get(f"/api/clientes/{empresa}/conferencias").json()
+    assert [x["competencia"] for x in lista.json()["competencias"]] == ["2026-11", "2026-10"]
+    for comp in ("2026-11", "2026-10"):
+        d = cli.get(f"/api/clientes/{empresa}/conferencias?competencia={comp}")
+        assert d.status_code == 200
+        assert d.json() == contador.get(f"/api/clientes/{empresa}/conferencias?competencia={comp}").json()
+    assert cli.get(f"/api/clientes/{empresa}/conferencias?competencia=2026-01").status_code == 404
+
+
+def test_REQ115_cliente_nao_baixa_a_planilha_dos_produtos_novos(ambiente):
+    api, con, a, empresa = ambiente
+    analise(con, empresa)
+    cli = cliente(api, con, a, empresa)
+    enviar(cli, empresa, xmls_do_exemplo())
+    assert cli.get(f"/api/clientes/{empresa}/conferencias/produtos-novos.csv?competencia=2026-11").status_code == 403
+
+
+def test_REQ115_cliente_nao_ve_nem_envia_em_outra_empresa_do_escritorio(ambiente):
+    api, con, a, empresa = ambiente
+    outra = banco.obter_empresa(con, "Mercado B", escritorio_id=a)
+    analise(con, empresa)
+    analise(con, outra, "gabarito-b")
+    enviar(entrar(api, "contador@a.test"), outra, [nota_de_outubro()])
+    antes = notas_da_empresa(con, outra)
+    cli = cliente(api, con, a, empresa)
+    assert enviar(cli, outra, xmls_do_exemplo()).status_code == 404
+    assert cli.get(f"/api/clientes/{outra}/conferencias").status_code == 404
+    assert cli.get(f"/api/clientes/{outra}/conferencias?competencia=2026-10").status_code == 404
+    assert notas_da_empresa(con, outra) == antes == 1
+
+
+def test_INV1_contador_e_cliente_de_outro_escritorio_recebem_404(ambiente):
+    api, con, a, empresa = ambiente
+    analise(con, empresa)
+    enviar(entrar(api, "contador@a.test"), empresa, xmls_do_exemplo())
+    b = con.execute("SELECT id FROM escritorio WHERE nome = 'Escritório B'").fetchone()[0]
+    empresa_b = banco.obter_empresa(con, "Distribuidora B", escritorio_id=b)
+    analise(con, empresa_b, "gabarito-b")
+    for c in (entrar(api, "contador@b.test"), cliente(api, con, b, empresa_b, "dono@b.test")):
+        assert enviar(c, empresa, xmls_do_exemplo()).status_code == 404
+        assert c.get(f"/api/clientes/{empresa}/conferencias").status_code == 404
+        assert c.get(f"/api/clientes/{empresa}/conferencias?competencia=2026-11").status_code == 404
+    assert notas_da_empresa(con, empresa) == 6 and notas_da_empresa(con, empresa_b) == 0
+
+
+def test_INV2_envio_pelo_cliente_nao_mexe_no_enquadramento(ambiente):
+    api, con, a, empresa = ambiente
+    analise(con, empresa)
+    def foto():
+        return {t: con.execute(f"SELECT * FROM {t} ORDER BY id").fetchall()
+                for t in ("produto", "cadastro", "enquadramento")}
+    antes = foto()
+    cli = cliente(api, con, a, empresa)
+    assert enviar(cli, empresa, xmls_do_exemplo()).status_code == 200
+    assert enviar(cli, empresa, xmls_do_exemplo()).status_code == 200
+    assert foto() == antes
+
+
+def test_REQ116_sem_notas_a_lista_vem_vazia_e_o_portal_explica_o_envio(ambiente):
+    api, con, a, empresa = ambiente
+    cli = cliente(api, con, a, empresa)
+    r = cli.get(f"/api/clientes/{empresa}/conferencias")
+    assert r.status_code == 200 and r.json() == {"competencias": []}
+    pagina = cli.get("/portal").text
+    assert 'id="p-conf-vazio"' in pagina and "Como enviar" in pagina
+    assert "Em breve" not in pagina
+    assert "produtos-novos.csv" not in pagina              # sem link para a planilha no portal
+    assert "CCLASSTRIB_DIVERGENTE" not in pagina           # a situação vem em palavras da API (REQ-57)

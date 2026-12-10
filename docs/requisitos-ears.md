@@ -190,6 +190,8 @@ Todo mês a empresa envia os XMLs das NF-e e NFC-e que emitiu, e o Copiloto conf
 - **REQ-113** Quando o contador abre a conferência de um cliente, o sistema deve listar as competências gravadas, a mais recente primeiro, com o resumo de cada uma; quando escolhe uma competência, deve mostrar os itens fora do OK, os produtos novos e os arquivos não lidos dos envios dela. Se uma decisão de enquadramento mudar depois do envio, o sistema deve manter a situação gravada até as notas serem enviadas de novo.
 - **REQ-114** Quando o contador abre um cliente, a tela deve mostrar a seção "Conferência mensal", com o envio dos XMLs e o histórico por competência, cada situação em palavras e o texto "o que fazer" do REQ-106, nunca o código interno da situação (REQ-57).
 - **REQ-119** Onde uma competência tiver produtos novos, o sistema deve oferecer a planilha deles, com código, descrição e NCM, num formato que a "Nova análise" aceita sem ajuste. Se a competência pedida não tiver notas, o sistema deve responder que não a encontrou.
+- **REQ-115** Enquanto o usuário for CLIENTE, o sistema deve deixar enviar os XMLs do mês e ver a conferência só da própria empresa, com as mesmas regras e limites do envio do contador (REQ-109 a REQ-113), e mostrar no portal a competência mais recente com as contagens, cada item fora do OK (nota, produto, situação em palavras e o que fazer), os produtos novos com o aviso de que o escritório vai analisá-los, os arquivos não lidos e as outras competências numa lista que abre o detalhe; se a competência não tiver item fora do OK, o portal deve dizer que todas as notas do mês saíram com o código aprovado. Se o CLIENTE pedir a conferência ou enviar notas de outra empresa, o sistema deve responder 404, como se ela não existisse, sem gravar nada; se pedir a planilha dos produtos novos, o sistema deve recusar com 403 (quem analisa os produtos novos é o escritório, REQ-90). Se a empresa não tiver análise liberada, o sistema deve recusar o envio do CLIENTE sem gravar nada e dizer que o escritório precisa liberar a análise do cadastro antes. O envio pelo CLIENTE nunca muda produtos, análises nem decisões de enquadramento (INV-2).
+- **REQ-116** Enquanto a empresa do CLIENTE não tiver notas gravadas, o portal deve explicar como enviar os XMLs do mês, sem contagens nem frase de que está tudo certo.
 
 ## Requisito → teste
 
@@ -240,6 +242,7 @@ Todo mês a empresa envia os XMLs das NF-e e NFC-e que emitiu, e o Copiloto conf
 | REQ-102 a REQ-108 | `test_conferencia_mensal.py::test_REQ102_*` a `test_REQ108_*`; os erros plantados no exemplo do mês em `test_conferencia_mensal.py::test_REQ103_REQ104_REQ105_exemplo_*` |
 | REQ-109 a REQ-113, REQ-119 | `test_conferencia_historico.py::test_REQ109_*` a `test_REQ113_*`, `test_api_conferencia.py::test_REQ109_*` a `test_REQ119_*`; escopo de acesso em `test_api_conferencia.py::test_INV1_*` |
 | REQ-114 | `test_api_conferencia.py::test_REQ114_*` (a seção existe na página; a tela é conferida no navegador) |
+| REQ-115, REQ-116 | `test_api_conferencia.py::test_REQ115_*`, `test_REQ116_*`; escopo e enquadramento intocado em `test_api_conferencia.py::test_INV1_*`, `test_INV2_*` (o portal é conferido no navegador) |
 | REQ-18 | `test_lote.py::test_REQ18_*` (contagem de pendentes; o botão desabilitado foi conferido na tela) |
 
 ## Teste de mutação
