@@ -778,9 +778,15 @@ async def pagina(_: Request) -> FileResponse:
     return FileResponse(PASTA / "static" / "index.html", headers={"Cache-Control": "no-cache"})
 
 
+async def portal(_: Request) -> FileResponse:
+    """Portal do cliente (REQ-96): a página é aberta; os dados vêm da API, que exige o login."""
+    return FileResponse(PASTA / "static" / "portal.html", headers={"Cache-Control": "no-cache"})
+
+
 # exige(...): só com login (REQ-88); cliente=True: o empresário também pode, só nas rotas de leitura (REQ-90)
 app = Starlette(routes=[
     Route("/", pagina),
+    Route("/portal", portal),
     Route("/api/login", login, methods=["POST"]),
     Route("/api/logout", logout, methods=["POST"]),
     Route("/api/me", exige(me, cliente=True, na_troca=True)),

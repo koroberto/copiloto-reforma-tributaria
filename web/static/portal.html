@@ -1,0 +1,197 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Portal do cliente · Copiloto da Reforma Tributária</title>
+<style>
+/* Portal do cliente (REQ-96, REQ-97): só leitura. Mesmas cores e fontes do Copiloto (index.html). */
+:root {
+  --bg: #f3f5f7; --surface: #ffffff; --ink: #15212c; --muted: #5a6977; --line: #d8dfe5;
+  --accent: #0b5d73; --accent-ink: #ffffff; --accent-soft: #e3f0f3;
+  --ok: #1d7448; --ok-soft: #e4f3ea; --warn: #9a5b00; --warn-soft: #fdf1dc; --danger: #b3261e; --danger-soft: #fbe9e7;
+  --f-display: "IBM Plex Sans Condensed", "Arial Narrow", system-ui, sans-serif;
+  --f-body: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --f-mono: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
+  --r: 10px; color-scheme: light;
+}
+@media (prefers-color-scheme: dark) { :root {
+  --bg: #0e151b; --surface: #16212a; --ink: #e6edf2; --muted: #93a3b1; --line: #2a3844;
+  --accent: #56b6d0; --accent-ink: #062530; --accent-soft: #12303a;
+  --ok: #5cc48f; --ok-soft: #132a1f; --warn: #f0b252; --warn-soft: #2d2313; --danger: #f2877e; --danger-soft: #331a18;
+  color-scheme: dark; } }
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html, body { margin: 0; }
+body { background: var(--bg); color: var(--ink); font: 400 15px/1.55 var(--f-body); -webkit-font-smoothing: antialiased; }
+.wrap { max-width: 780px; margin: 0 auto; padding: 0 max(16px, env(safe-area-inset-left, 0px)) 80px; }
+h1, h2, h3 { font-family: var(--f-display); font-weight: 600; margin: 0; line-height: 1.15; }
+h1 { font-size: clamp(1.7rem, 4.4vw, 2.35rem); }
+h2 { font-size: 1.25rem; }
+header { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 18px 0; flex-wrap: wrap; }
+.brand { display: flex; gap: 10px; align-items: center; text-decoration: none; color: inherit; }
+.brand-mark { background: var(--accent); color: var(--accent-ink); font: 600 0.8rem var(--f-mono); padding: 8px 7px; border-radius: 8px; }
+.brand small { display: block; color: var(--muted); font-size: 0.8rem; }
+.quem { font-size: 0.86rem; color: var(--muted); display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+.quem b { color: var(--ink); }
+.stack { display: grid; gap: 16px; }
+.panel { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); padding: 18px 20px; }
+.lead { color: var(--muted); margin: 8px 0 0; max-width: 62ch; }
+.note { font-size: 0.84rem; color: var(--muted); }
+.kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; }
+.kpi { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); padding: 14px 16px; }
+.kpi b { display: block; font: 600 1.7rem/1.1 var(--f-display); font-variant-numeric: tabular-nums; }
+.kpi span { font-size: 0.86rem; color: var(--muted); }
+.kpi.ok b { color: var(--ok); }
+.kpi.warn b { color: var(--warn); }
+.msg { padding: 10px 14px; border-radius: 8px; font-size: 0.92rem; }
+.msg.warn { background: var(--warn-soft); color: var(--warn); }
+.msg.ok { background: var(--ok-soft); color: var(--ok); }
+.msg.err { background: var(--danger-soft); color: var(--danger); }
+.btn { text-decoration: none; display: inline-block; border: 1px solid var(--line); background: var(--surface); color: var(--ink); padding: 9px 16px; border-radius: 8px; cursor: pointer; font: 500 15px var(--f-body); }
+.btn.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+.btn.link { border: 0; background: none; color: var(--accent); padding: 0; text-decoration: underline; font-size: 0.86rem; }
+.actions { display: flex; gap: 10px; flex-wrap: wrap; }
+table { border-collapse: collapse; width: 100%; font-size: 0.9rem; }
+th, td { text-align: left; padding: 8px 6px; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { font-weight: 600; color: var(--muted); font-size: 0.82rem; }
+td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+ul.pend { margin: 0; padding-left: 18px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <a class="brand" href="portal"><span class="brand-mark" aria-hidden="true">IBS</span>
+      <span><b>Copiloto da Reforma Tributária</b><small>Portal do cliente</small></span></a>
+    <span class="quem" id="quem" hidden><b id="quem-nome"></b><span id="quem-esc"></span>
+      <a href="./#conta">Minha conta</a><button class="btn link" type="button" id="sair">Sair</button></span>
+  </header>
+
+  <main class="stack" id="conteudo" hidden>
+    <div>
+      <h1 id="empresa"></h1>
+      <p class="lead">Como os produtos da sua empresa ficam na Reforma Tributária (IBS e CBS). Quem decide o enquadramento é o seu escritório de contabilidade; aqui você acompanha e baixa o resultado.</p>
+    </div>
+
+    <div id="sem-analise" class="panel stack" hidden>
+      <h2>Ainda não há análise</h2>
+      <p>O seu escritório ainda não analisou o cadastro de produtos da empresa. Quando ele enviar o cadastro, a situação aparece aqui.</p>
+    </div>
+
+    <section id="situacao" class="stack" aria-labelledby="t-sit" hidden>
+      <h2 id="t-sit">Situação do cadastro</h2>
+      <div class="kpis">
+        <div class="kpi"><b id="k-total"></b><span>produtos analisados</span></div>
+        <div class="kpi ok"><b id="k-prontos"></b><span>já enquadrados</span></div>
+        <div class="kpi warn"><b id="k-pend"></b><span>com o escritório</span></div>
+      </div>
+      <p class="note" id="s-quando"></p>
+      <div id="s-aviso"></div>
+      <div id="s-pendentes" class="panel stack" hidden>
+        <h3>O escritório ainda está decidindo</h3>
+        <ul class="pend" id="l-pendentes"></ul>
+      </div>
+    </section>
+
+    <section id="resultado" class="panel stack" aria-labelledby="t-res" hidden>
+      <h2 id="t-res">Economia estimada com o enquadramento certo</h2>
+      <div class="kpis">
+        <div class="kpi ok"><b id="e-2027"></b><span>em 2027 <small id="e-cen"></small></span></div>
+        <div class="kpi ok"><b id="e-2033"></b><span>em 2033 (estimativa indicativa)</span></div>
+      </div>
+      <table><thead><tr><th>Tratamento</th><th class="num">Produtos</th><th class="num">Economia em 2027</th></tr></thead><tbody id="e-grupos"></tbody></table>
+      <p class="note">É a diferença entre pagar a alíquota cheia em tudo e pagar com o enquadramento correto, calculada sobre as vendas informadas e antes dos créditos das compras. Não é o imposto a pagar. <span id="e-sem"></span></p>
+      <div class="actions">
+        <a class="btn primary" id="b-relatorio" target="_blank" rel="noopener">Abrir o relatório para imprimir</a>
+        <a class="btn" id="b-planilha">Baixar a planilha com o cClassTrib</a>
+      </div>
+    </section>
+
+    <section class="panel stack" aria-labelledby="t-conf">
+      <h2 id="t-conf">Conferência mensal das notas</h2>
+      <p class="note">Todo mês, o Copiloto confere se as notas emitidas pela empresa saíram com o código (cClassTrib) aprovado para cada produto, antes que o erro vire autuação. Em breve, o resultado do mês aparece aqui.</p>
+    </section>
+
+    <section class="panel stack" aria-labelledby="t-hist" id="historico" hidden>
+      <h2 id="t-hist">Análises anteriores</h2>
+      <table><thead><tr><th>Data</th><th class="num">Produtos</th><th>Situação</th></tr></thead><tbody id="l-hist"></tbody></table>
+    </section>
+  </main>
+
+  <div id="erro" class="msg err" hidden></div>
+</div>
+<script>
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const brl = (v) => Number(v || 0).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+const SITUACAO = { EM_REVISAO: "com o escritório", FALTA_CONFERIR: "em conferência no escritório", PRONTA: "pronta" };
+
+async function api(path) {
+  const r = await fetch(path);
+  if (r.status === 401) { location.replace("./"); throw new Error("Entre de novo."); }
+  let d = null;
+  try { d = await r.json(); } catch (e) {}
+  if (!r.ok) { const e = new Error((d && d.erro) || `Erro ${r.status}`); e.status = r.status; throw e; }
+  return d;
+}
+
+$("sair").addEventListener("click", async () => {
+  try { await fetch("api/logout", { method: "POST" }); } catch (e) {}
+  location.replace("./");
+});
+
+async function iniciar() {
+  const eu = await api("api/me");
+  if (eu.papel !== "CLIENTE") { location.replace("./"); return; }
+  if (eu.trocar_senha) { location.replace("./#conta"); return; }
+  $("quem").hidden = false;
+  $("quem-nome").textContent = eu.nome;
+  $("quem-esc").textContent = `cliente de ${eu.escritorio}`;
+  $("empresa").textContent = eu.empresa;
+  document.title = `${eu.empresa} · Portal do cliente`;
+  const h = await api("api/historico");
+  $("conteudo").hidden = false;
+  if (!h.analises.length) { $("sem-analise").hidden = false; return; }
+  const ult = h.analises[0];
+  const lote = await api("api/lotes/" + encodeURIComponent(ult.chave));
+  const r = lote.resumo;
+  $("situacao").hidden = false;
+  $("k-total").textContent = r.itens;
+  $("k-prontos").textContent = r.itens - r.pendentes;
+  $("k-pend").textContent = r.pendentes;
+  $("s-quando").textContent = `Última análise em ${ult.data}: ${SITUACAO[ult.situacao] || ult.situacao}.`;
+  if (ult.situacao !== "PRONTA") {           // REQ-97: sem valores de análise incompleta
+    $("s-aviso").innerHTML = `<div class="msg warn">${r.pendentes
+      ? `O escritório ainda está decidindo ${r.pendentes} ${r.pendentes === 1 ? "produto" : "produtos"}.`
+      : "O escritório está conferindo os produtos aprovados pela regra."} A economia estimada e a planilha aparecem quando a análise estiver pronta.</div>`;
+    const pend = lote.itens.filter((i) => !i.decisao);
+    if (pend.length) {
+      $("l-pendentes").innerHTML = pend.slice(0, 30).map((i) => `<li>${esc(i.descricao)}</li>`).join("") +
+        (pend.length > 30 ? `<li class="note">e mais ${pend.length - 30}</li>` : "");
+      $("s-pendentes").hidden = false;
+    }
+  } else {
+    const rel = await api(`api/lotes/${encodeURIComponent(ult.chave)}/relatorio`);
+    $("resultado").hidden = false;
+    $("e-2027").textContent = brl(rel.total.economia);
+    $("e-2033").textContent = brl(rel.total.economia_2033);
+    $("e-cen").textContent = `(cenário ${rel.cenario.nome})`;
+    $("e-grupos").innerHTML = rel.grupos.filter((g) => g.quantidade).map((g) => `<tr><td>${esc(g.nome)}</td>
+      <td class="num">${g.quantidade}</td><td class="num">${g.economia == null ? "fora da soma" : brl(g.economia)}</td></tr>`).join("");
+    $("e-sem").textContent = rel.sem_receita ? `${rel.sem_receita} produto(s) sem valor de vendas ficaram fora da conta.` : "";
+    $("b-relatorio").href = `api/lotes/${encodeURIComponent(ult.chave)}/relatorio.html`;
+    $("b-planilha").href = `api/lotes/${encodeURIComponent(ult.chave)}/planilha.csv`;
+  }
+  if (h.analises.length > 1) {
+    $("historico").hidden = false;
+    $("l-hist").innerHTML = h.analises.map((a) => `<tr><td>${esc(a.data)}</td><td class="num">${a.produtos}</td>
+      <td>${esc(SITUACAO[a.situacao] || a.situacao)}</td></tr>`).join("");
+  }
+}
+
+iniciar().catch((e) => { $("erro").textContent = e.message; $("erro").hidden = false; });
+</script>
+</body>
+</html>

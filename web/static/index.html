@@ -861,13 +861,14 @@ $("sair").addEventListener("click", async () => {
 
 async function iniciar() {
   try { EU = await api("api/me"); } catch (e) { if (!EU) { telaLogin(); return; } }
-  if (EU.papel === "CLIENTE" && !EU.trocar_senha) { location.replace("portal"); return; }
-  document.querySelector(".menu").hidden = false;
+  if (EU.papel === "CLIENTE" && !EU.trocar_senha && location.hash !== "#conta") { location.replace("portal"); return; }
+  document.querySelector(".menu").hidden = EU.papel === "CLIENTE";
   $("quem").hidden = false;
   $("quem-nome").textContent = EU.nome;
   $("quem-papel").textContent = `${PAPEL[EU.papel] || ""} · ${EU.escritorio}`;
   document.querySelector('.menu a[href="#acessos"]').hidden = EU.papel === "CLIENTE";
   if (EU.trocar_senha) { location.hash = "#conta"; await telaConta(); return; }
+  if (EU.papel === "CLIENTE") { await rota(); return; }
   try {
     const info = await api("api/info");
     const chip = $("ia-chip");
@@ -993,6 +994,7 @@ async function rota() {
   if (!EU) return;
   const h = decodeURIComponent(location.hash.slice(1));
   if (EU.trocar_senha && h !== "conta") { location.hash = "#conta"; return; }
+  if (EU.papel === "CLIENTE" && h !== "conta") { location.replace("portal"); return; }
   if (h === "conta") { await telaConta(); }
   else if (h === "acessos") { await telaAcessos(); }
   else if (h === "nova") { mostrar("v-inicio"); passo(1); msgInteg(""); await carregarInteg(); atualizarViaInteg(); }
