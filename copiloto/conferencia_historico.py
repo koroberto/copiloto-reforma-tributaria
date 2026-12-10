@@ -32,6 +32,9 @@ SITUACAO_EM_PALAVRAS = {
 
 SEM_ANALISE = ("Para conferir as notas, é preciso terminar e liberar a análise do cadastro deste cliente antes: "
                "decida os produtos da fila e confirme os aprovados pela regra. Depois envie as notas de novo.")
+# O mesmo caso para o CLIENTE no portal (REQ-115): quem decide a fila é o escritório, não ele.
+SEM_ANALISE_CLIENTE = ("O escritório de contabilidade ainda precisa liberar a análise do cadastro de produtos da "
+                       "empresa. Quando ele liberar, envie as notas de novo.")
 
 
 class SemAnaliseLiberada(Exception):

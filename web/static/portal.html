@@ -6,7 +6,8 @@
 <meta name="robots" content="noindex, nofollow">
 <title>Portal do cliente · Copiloto da Reforma Tributária</title>
 <style>
-/* Portal do cliente (REQ-96, REQ-97): só leitura. Mesmas cores e fontes do Copiloto (index.html). */
+/* Portal do cliente (REQ-96, REQ-97, REQ-115, REQ-116): só leitura, fora o envio das notas do mês. Mesmas cores e
+   fontes do Copiloto (index.html). */
 :root {
   --bg: #f3f5f7; --surface: #ffffff; --ink: #15212c; --muted: #5a6977; --line: #d8dfe5;
   --accent: #0b5d73; --accent-ink: #ffffff; --accent-soft: #e3f0f3;
@@ -58,6 +59,26 @@ th, td { text-align: left; padding: 8px 6px; border-bottom: 1px solid var(--line
 th { font-weight: 600; color: var(--muted); font-size: 0.82rem; }
 td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
 ul.pend { margin: 0; padding-left: 18px; }
+h3 { font-size: 1.05rem; }
+.kpi.danger b { color: var(--danger); }
+.btn:disabled { opacity: .6; cursor: progress; }
+.tbl-wrap { overflow-x: auto; }
+.drop { border: 1px dashed var(--line); border-radius: var(--r); padding: 16px 18px; display: grid; gap: 10px; justify-items: start; transition: border-color .15s, background .15s; }
+.drop.over { border-color: var(--accent); background: var(--accent-soft); }
+.drop p { margin: 0; }
+.lista { margin: 0; padding-left: 20px; display: grid; gap: 6px; }
+.pill { display: inline-block; padding: 2px 10px; border-radius: 99px; font-size: 0.84rem; font-weight: 600; white-space: nowrap; }
+.pill.ok { background: var(--ok-soft); color: var(--ok); }
+.pill.warn { background: var(--warn-soft); color: var(--warn); }
+.spin { display: inline-block; width: 14px; height: 14px; border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%; animation: r .8s linear infinite; vertical-align: -2px; margin-right: 8px; }
+@keyframes r { to { transform: rotate(360deg); } }
+/* No celular, as tabelas da conferência viram cartões: uma linha por bloco, com o nome da coluna antes. */
+@media (max-width: 640px) {
+  table.cartoes thead { display: none; }
+  table.cartoes tr { display: block; padding: 10px 0; border-bottom: 1px solid var(--line); }
+  table.cartoes td { display: block; border: 0; padding: 2px 0; text-align: left; }
+  table.cartoes td[data-rot]::before { content: attr(data-rot) ": "; color: var(--muted); font-size: 0.82rem; }
+}
 </style>
 </head>
 <body>
@@ -109,9 +130,32 @@ ul.pend { margin: 0; padding-left: 18px; }
       </div>
     </section>
 
-    <section class="panel stack" aria-labelledby="t-conf">
+    <section class="panel stack" id="p-conf" aria-labelledby="t-conf">
       <h2 id="t-conf">Conferência mensal das notas</h2>
-      <p class="note">Todo mês, o Copiloto confere se as notas emitidas pela empresa saíram com o código (cClassTrib) aprovado para cada produto, antes que o erro vire autuação. Em breve, o resultado do mês aparece aqui.</p>
+      <p class="note">Todo mês, o Copiloto confere se as notas emitidas pela empresa saíram com o código da Reforma (cClassTrib) aprovado pelo escritório para cada produto, antes que o erro vire autuação. O resultado de cada mês fica guardado como estava no dia do envio.</p>
+      <div class="drop" id="p-conf-drop">
+        <p><b>XMLs das NF-e e NFC-e emitidas no mês</b> <span class="note">(pode escolher vários de uma vez; até 5 MB cada e até 2.000 por envio)</span></p>
+        <input type="file" id="p-conf-arquivos" accept=".xml,text/xml" multiple hidden>
+        <button class="btn primary" id="p-conf-escolher" type="button">Enviar os XMLs do mês</button>
+      </div>
+      <div id="p-conf-msg" hidden></div>
+      <div id="p-conf-vazio" class="stack" hidden>
+        <h3>Como enviar as notas do mês</h3>
+        <ol class="lista">
+          <li>No sistema que emite as notas da empresa, baixe os arquivos XML das NF-e e NFC-e emitidas no mês.</li>
+          <li>Clique em <b>Enviar os XMLs do mês</b> e escolha os arquivos (ou arraste os arquivos para o quadro acima).</li>
+          <li>O Copiloto confere cada produto das notas e mostra aqui o que saiu errado e o que fazer.</li>
+        </ol>
+        <p class="note">Se a mesma nota for enviada de novo, ela substitui a anterior: nada é contado duas vezes.</p>
+      </div>
+      <div id="p-conf-mes" class="stack" hidden></div>
+      <div id="p-conf-meses" class="stack" hidden>
+        <h3>Meses anteriores</h3>
+        <div class="tbl-wrap"><table class="cartoes">
+          <thead><tr><th>Mês</th><th class="num">Notas</th><th>Resultado</th><th>Enviado em</th><th></th></tr></thead>
+          <tbody id="p-conf-lista"></tbody>
+        </table></div>
+      </div>
     </section>
 
     <section class="panel stack" aria-labelledby="t-hist" id="historico" hidden>
@@ -127,9 +171,10 @@ const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const brl = (v) => Number(v || 0).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
 const SITUACAO = { EM_REVISAO: "com o escritório", FALTA_CONFERIR: "em conferência no escritório", PRONTA: "pronta" };
+const plural = (n, um, varios) => `${Number(n).toLocaleString("pt-BR")} ${n === 1 ? um : varios}`;
 
-async function api(path) {
-  const r = await fetch(path);
+async function api(path, opts) {
+  const r = await fetch(path, opts);
   if (r.status === 401) { location.replace("./"); throw new Error("Entre de novo."); }
   let d = null;
   try { d = await r.json(); } catch (e) {}
@@ -151,8 +196,10 @@ async function iniciar() {
   $("quem-esc").textContent = `cliente de ${eu.escritorio}`;
   $("empresa").textContent = eu.empresa;
   document.title = `${eu.empresa} · Portal do cliente`;
+  EMPRESA = eu.empresa_id;
   const h = await api("api/historico");
   $("conteudo").hidden = false;
+  carregarConferencias();                    // com ou sem análise (REQ-115, REQ-116)
   if (!h.analises.length) { $("sem-analise").hidden = false; return; }
   const ult = h.analises[0];
   const lote = await api("api/lotes/" + encodeURIComponent(ult.chave));
@@ -190,6 +237,116 @@ async function iniciar() {
       <td>${esc(SITUACAO[a.situacao] || a.situacao)}</td></tr>`).join("");
   }
 }
+
+/* ------------------------------------------------ conferência mensal das notas (REQ-115, REQ-116)
+   Mesmo desenho da página do cliente no Copiloto (index.html), sem a planilha dos produtos novos: quem analisa os
+   produtos novos é o escritório. A situação sempre em palavras, nunca o código interno (REQ-57). */
+const MESES = ["janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho", "agosto", "setembro", "outubro", "novembro", "dezembro"];
+const mesExtenso = (c) => /^\d{4}-\d{2}$/.test(c) ? `${MESES[+c.slice(5) - 1]} de ${c.slice(0, 4)}` : "notas sem data";
+const titulo = (c) => { const t = mesExtenso(c); return t[0].toUpperCase() + t.slice(1); };
+const MODELO = { "55": "NF-e", "65": "NFC-e" };
+let EMPRESA = null, MESES_GRAVADOS = [], MES_ABERTO = null;
+
+function msgConf(texto, tipo) {
+  const el = $("p-conf-msg");
+  el.hidden = !texto; el.className = "msg " + (tipo || "err"); el.textContent = texto || "";
+}
+
+function listarMeses() {                      // a lista sem o mês aberto
+  const outros = MESES_GRAVADOS.filter((b) => b.competencia !== MES_ABERTO);
+  $("p-conf-meses").hidden = !outros.length;
+  $("p-conf-lista").innerHTML = outros.map((b) => `<tr>
+    <td><b>${esc(mesExtenso(b.competencia))}</b></td>
+    <td class="num" data-rot="Notas">${b.notas}</td>
+    <td>${b.tudo_certo ? `<span class="pill ok">Tudo certo</span>` : `<span class="pill warn">${plural(b.itens - b.contagens.OK, "item a corrigir", "itens a corrigir")}</span>`}</td>
+    <td class="note" data-rot="Enviado em">${esc(b.enviado_em)}</td>
+    <td><button class="btn" type="button" data-mes="${esc(b.competencia)}">Ver o mês</button></td></tr>`).join("");
+}
+
+async function carregarConferencias(abrir) {
+  if (EMPRESA == null) return;
+  let d;
+  try { d = await api(`api/clientes/${EMPRESA}/conferencias`); }
+  catch (e) { msgConf(e.message, "warn"); return; }
+  MESES_GRAVADOS = d.competencias;
+  $("p-conf-vazio").hidden = MESES_GRAVADOS.length > 0;
+  if (!MESES_GRAVADOS.length) { MES_ABERTO = null; $("p-conf-mes").hidden = true; listarMeses(); return; }
+  const alvo = abrir && MESES_GRAVADOS.some((b) => b.competencia === abrir) ? abrir : MESES_GRAVADOS[0].competencia;
+  await verMes(alvo);
+}
+
+async function verMes(competencia) {
+  let d;
+  try { d = await api(`api/clientes/${EMPRESA}/conferencias?competencia=${encodeURIComponent(competencia)}`); }
+  catch (e) { msgConf(e.message); return; }
+  MES_ABERTO = competencia;
+  const r = d.resumo, fora = r.itens - r.contagens.OK;
+  $("p-conf-mes").innerHTML = `
+    <h3>${esc(titulo(competencia))}</h3>
+    <div class="kpis">
+      <div class="kpi"><b>${r.notas}</b><span>${r.notas === 1 ? "nota conferida" : "notas conferidas"}</span></div>
+      <div class="kpi"><b>${r.itens}</b><span>${r.itens === 1 ? "item" : "itens"}</span></div>
+      <div class="kpi ok"><b>${r.contagens.OK}</b><span>com o código certo</span></div>
+      <div class="kpi ${fora ? "danger" : "ok"}"><b>${fora}</b><span>a corrigir</span></div>
+    </div>
+    ${r.enviado_em ? `<p class="note">Último envio deste mês em ${esc(r.enviado_em)}.</p>` : ""}
+    ${r.tudo_certo ? `<div class="msg ok">Todas as notas do mês saíram com o código aprovado. Nada a fazer neste mês.</div>` : `
+    <ul class="lista">${r.pendencias.map((p) => `<li><b>${esc(p.situacao_em_palavras)}</b> (${plural(p.quantidade, "item", "itens")}). ${esc(p.o_que_fazer)}</li>`).join("")}</ul>`}
+    ${d.itens.length ? `<div class="tbl-wrap"><table class="cartoes">
+      <thead><tr><th>Nota</th><th>Produto</th><th>Saiu com</th><th>Aprovado</th><th>O que aconteceu</th></tr></thead>
+      <tbody>${d.itens.map((i) => `<tr>
+        <td>${esc(MODELO[i.modelo] || "Nota")} ${esc(i.nota)}<br><span class="note">item ${i.item}</span></td>
+        <td>${esc(i.descricao)}<br><span class="note">código ${esc(i.codigo)}</span></td>
+        <td data-rot="Saiu com">${i.cclasstrib_emitido ? esc(i.cclasstrib_emitido) : `<span class="note">sem código</span>`}</td>
+        <td data-rot="Aprovado">${i.cclasstrib_aprovado ? esc(i.cclasstrib_aprovado) : `<span class="note">ainda não analisado</span>`}</td>
+        <td><b>${esc(i.situacao_em_palavras)}</b><br><span class="note">${esc(i.o_que_fazer)}</span></td></tr>`).join("")}</tbody>
+    </table></div>` : ""}
+    ${d.produtos_novos.length ? `<div class="stack">
+      <h3>Produtos novos</h3>
+      <div class="msg warn">Estes produtos foram vendidos no mês, mas ainda não têm código aprovado. O escritório de contabilidade vai analisá-los e decidir o código de cada um; depois disso, eles passam a ser conferidos.</div>
+      <ul class="lista">${d.produtos_novos.map((p) => `<li><b>${esc(p.descricao)}</b> <span class="note">código ${esc(p.codigo)} · NCM ${esc(p.ncm)} · ${p.notas.length === 1 ? "nota" : "notas"} ${esc(p.notas.join(", "))}</span></li>`).join("")}</ul></div>` : ""}
+    ${d.nao_lidos.length ? `<div class="stack">
+      <h3>Arquivos não lidos</h3>
+      <p class="note">Estes arquivos não foram conferidos. Confira se são os XMLs das notas e envie de novo.</p>
+      <ul class="lista">${d.nao_lidos.map((n) => `<li><b>${esc(n.arquivo)}</b>: ${esc(n.motivo)}</li>`).join("")}</ul></div>` : ""}`;
+  $("p-conf-mes").hidden = false;
+  listarMeses();
+}
+
+let ENVIANDO = false;                         // um envio por vez (soltar arquivos durante o envio não duplica)
+async function enviarNotas(files) {
+  if (!files || !files.length || EMPRESA == null || ENVIANDO) return;
+  ENVIANDO = true;
+  const botao = $("p-conf-escolher"), original = botao.innerHTML;
+  const fd = new FormData();
+  for (const f of files) fd.append("arquivos", f);
+  msgConf("");
+  botao.disabled = true; botao.innerHTML = `<span class="spin" aria-hidden="true"></span>Conferindo as notas…`;
+  try {
+    const r = await api(`api/clientes/${EMPRESA}/notas`, { method: "POST", body: fd });
+    if (r.resumo.length) {
+      const ignorados = r.nao_lidos.length ? ` ${plural(r.nao_lidos.length, "arquivo não foi lido", "arquivos não foram lidos")}: veja o motivo no mês.` : "";
+      msgConf(`Notas conferidas e guardadas: ${r.resumo.map((b) => mesExtenso(b.competencia)).join(", ")}.${ignorados}`, "ok");
+    } else {
+      msgConf(`Nenhuma nota foi lida. ${r.nao_lidos.map((n) => `${n.arquivo}: ${n.motivo}`).join(" · ")}`, "warn");
+    }
+    await carregarConferencias(r.resumo.length ? r.resumo[0].competencia : null);
+  } catch (e) { msgConf(e.message); }
+  finally { ENVIANDO = false; botao.disabled = false; botao.innerHTML = original; $("p-conf-arquivos").value = ""; }
+}
+
+$("p-conf-escolher").addEventListener("click", () => $("p-conf-arquivos").click());
+$("p-conf-arquivos").addEventListener("change", (e) => enviarNotas(e.target.files));
+(() => {
+  const drop = $("p-conf-drop");
+  ["dragenter", "dragover"].forEach((ev) => drop.addEventListener(ev, (e) => { e.preventDefault(); drop.classList.add("over"); }));
+  ["dragleave", "drop"].forEach((ev) => drop.addEventListener(ev, (e) => { e.preventDefault(); drop.classList.remove("over"); }));
+  drop.addEventListener("drop", (e) => enviarNotas(e.dataTransfer.files));
+})();
+$("p-conf-lista").addEventListener("click", (e) => {
+  const b = e.target.closest("[data-mes]");
+  if (b) verMes(b.dataset.mes).then(() => $("p-conf-mes").scrollIntoView({ block: "start", behavior: "smooth" }));
+});
 
 iniciar().catch((e) => { $("erro").textContent = e.message; $("erro").hidden = false; });
 </script>

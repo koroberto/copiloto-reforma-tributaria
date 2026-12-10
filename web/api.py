@@ -677,27 +677,37 @@ async def modelo(_: Request) -> Response:
                     headers={"Content-Disposition": 'attachment; filename="modelo-cadastro.csv"'})
 
 
-# ---------------------------------------------------------------- conferência mensal (REQ-109 a REQ-113, REQ-119)
+# ---------------------------------------------------------------- conferência mensal (REQ-109 a REQ-116, REQ-119)
 
 CLIENTE_NAO_ACHADO = "Este cliente não foi encontrado."
 MAX_NOTAS = 2000                                               # XMLs por envio
 
 
 def _empresa_da_rota(request: Request) -> int | None:
-    """O cliente da rota, se for do escritório de quem pede (INV-1). Senão, None = 404."""
+    """O cliente da rota, se for do escritório de quem pede e, para o CLIENTE, se for a empresa dele (INV-1,
+    REQ-115). Senão, None = 404."""
     empresa_id = int(request.path_params["eid"])
+    u = eu(request)
+    if u.cliente and empresa_id != u.empresa_id:
+        return None
     return empresa_id if minha_empresa(request, empresa_id) else None
 
 
+def _sem_analise(request: Request, e: Exception) -> JSONResponse:
+    """409 do REQ-112, com o texto de quem pede: o contador decide a fila; o CLIENTE espera o escritório."""
+    return erro(conferencia_historico.SEM_ANALISE_CLIENTE if eu(request).cliente else str(e), 409)
+
+
 async def enviar_notas(request: Request) -> JSONResponse:
-    """O contador envia os XMLs emitidos no mês; tudo fica gravado como no dia do envio (REQ-109 a REQ-112)."""
+    """O contador, ou o CLIENTE no portal, envia os XMLs emitidos no mês; tudo fica gravado como no dia do envio
+    (REQ-109 a REQ-112, REQ-115)."""
     empresa_id = _empresa_da_rota(request)
     if empresa_id is None:
         return erro(CLIENTE_NAO_ACHADO, 404)
     try:                                    # REQ-112: recusa antes de ler os arquivos
         conferencia_historico.enquadramento_aprovado(con_banco(), empresa_id)
     except conferencia_historico.SemAnaliseLiberada as e:
-        return erro(str(e), 409)
+        return _sem_analise(request, e)
     limite = f"Envie até {MAX_NOTAS:,} notas por vez.".replace(",", ".")
     try:    # o padrão do Starlette para em 1.000 arquivos, com a mensagem dele em inglês
         form = await request.form(max_files=MAX_NOTAS + 1, max_fields=MAX_NOTAS + 1)
@@ -718,7 +728,7 @@ async def enviar_notas(request: Request) -> JSONResponse:
     try:
         r = conferencia_historico.gravar_notas(con_banco(), empresa_id, len(arquivos), notas, nao_lidos)
     except conferencia_historico.SemAnaliseLiberada as e:
-        return erro(str(e), 409)
+        return _sem_analise(request, e)
     return JSONResponse(r)
 
 
@@ -906,9 +916,9 @@ app = Starlette(lifespan=ciclo_de_vida, routes=[
     Route("/api/integracoes/{iid:int}/chaves", exige(trocar_chaves_integracao), methods=["POST"]),
     Route("/api/integracoes/{iid:int}", exige(remover_integracao), methods=["DELETE"]),
     Route("/api/clientes/integracao", exige(associar_integracao), methods=["POST"]),
-    Route("/api/clientes/{eid:int}/notas", exige(enviar_notas), methods=["POST"]),
-    Route("/api/clientes/{eid:int}/conferencias", exige(ver_conferencias)),
-    Route("/api/clientes/{eid:int}/conferencias/produtos-novos.csv", exige(baixar_produtos_novos)),
+    Route("/api/clientes/{eid:int}/notas", exige(enviar_notas, cliente=True), methods=["POST"]),
+    Route("/api/clientes/{eid:int}/conferencias", exige(ver_conferencias, cliente=True)),
+    Route("/api/clientes/{eid:int}/conferencias/produtos-novos.csv", exige(baixar_produtos_novos)),   # só o contador
     Route("/api/credito", exige(calcular_credito), methods=["POST"]),
     Route("/api/modelo.csv", exige(modelo)),
     Route("/api/consulta", exige(consultar), methods=["POST"]),
