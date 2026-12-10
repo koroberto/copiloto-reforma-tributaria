@@ -181,6 +181,16 @@ Todo mês a empresa envia os XMLs das NF-e e NFC-e que emitiu, e o Copiloto conf
 - **REQ-107** Se um XML do mês estiver com defeito ou não for NF-e, o sistema deve listá-lo como não lido, com o motivo, e conferir os outros.
 - **REQ-108** Quando o sistema recebe o enquadramento aprovado na planilha que o próprio Copiloto exporta (ponto e vírgula, com BOM), deve ler código, descrição, NCM, enquadramento e cClassTrib de cada produto.
 
+### Histórico da conferência no banco e na página do cliente
+
+- **REQ-109** Quando o contador envia os XMLs de NF-e e NFC-e emitidos por um cliente, o sistema deve gravar cada nota, cada item e a situação do item, e devolver o resumo de cada competência recebida, como no REQ-106. Se um arquivo passar de 5 MB, o sistema deve recusar o envio inteiro, dizendo o nome do arquivo, sem gravar nada. Se um arquivo não for NF-e ou NFC-e lida, ou se a nota não tiver chave de acesso, o sistema deve listá-lo como não lido, com o motivo, e gravar os outros (REQ-107).
+- **REQ-110** Se chegar uma nota com chave de acesso já gravada no mesmo cliente, o sistema deve substituir a nota anterior e os itens dela, de modo que o resumo conte cada nota e cada item uma vez só. A mesma chave em clientes diferentes são notas diferentes: o reenvio num cliente não muda o outro.
+- **REQ-111** O sistema deve conferir cada produto contra a decisão mais recente dele entre as análises do cliente com planilha liberada (sem item na fila e com os aprovados pela regra conferidos, REQ-18, REQ-39). Se o produto só tiver decisão em análise ainda não liberada, essa decisão não conta.
+- **REQ-112** Se o cliente não tiver nenhuma análise com planilha liberada, o sistema deve recusar o envio das notas, sem gravar nenhuma, e dizer que é preciso terminar e liberar a análise do cadastro antes.
+- **REQ-113** Quando o contador abre a conferência de um cliente, o sistema deve listar as competências gravadas, a mais recente primeiro, com o resumo de cada uma; quando escolhe uma competência, deve mostrar os itens fora do OK, os produtos novos e os arquivos não lidos dos envios dela. Se uma decisão de enquadramento mudar depois do envio, o sistema deve manter a situação gravada até as notas serem enviadas de novo.
+- **REQ-114** Quando o contador abre um cliente, a tela deve mostrar a seção "Conferência mensal", com o envio dos XMLs e o histórico por competência, cada situação em palavras e o texto "o que fazer" do REQ-106, nunca o código interno da situação (REQ-57).
+- **REQ-119** Onde uma competência tiver produtos novos, o sistema deve oferecer a planilha deles, com código, descrição e NCM, num formato que a "Nova análise" aceita sem ajuste. Se a competência pedida não tiver notas, o sistema deve responder que não a encontrou.
+
 ## Requisito → teste
 
 | Requisito | Testes (pytest) |
@@ -228,6 +238,8 @@ Todo mês a empresa envia os XMLs das NF-e e NFC-e que emitiu, e o Copiloto conf
 | REQ-98, REQ-99 | `test_mcp.py::test_REQ98_*`, `test_REQ99_*` |
 | REQ-100, REQ-101 | `test_nfe.py::test_REQ100_*`, `test_nfe.py::test_REQ101_*` |
 | REQ-102 a REQ-108 | `test_conferencia_mensal.py::test_REQ102_*` a `test_REQ108_*`; os erros plantados no exemplo do mês em `test_conferencia_mensal.py::test_REQ103_REQ104_REQ105_exemplo_*` |
+| REQ-109 a REQ-113, REQ-119 | `test_conferencia_historico.py::test_REQ109_*` a `test_REQ113_*`, `test_api_conferencia.py::test_REQ109_*` a `test_REQ119_*`; escopo de acesso em `test_api_conferencia.py::test_INV1_*` |
+| REQ-114 | `test_api_conferencia.py::test_REQ114_*` (a seção existe na página; a tela é conferida no navegador) |
 | REQ-18 | `test_lote.py::test_REQ18_*` (contagem de pendentes; o botão desabilitado foi conferido na tela) |
 
 ## Teste de mutação
