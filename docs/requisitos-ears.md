@@ -162,6 +162,11 @@ Formato EARS, como na Aula 07 de Construção de Assistentes (EARS → BDD → T
 - **REQ-96** Enquanto o usuário for CLIENTE, o sistema deve abrir o portal da empresa dele, só de leitura, com a situação do cadastro (produtos enquadrados, quantos ainda estão com o escritório e a data da última análise) e, com a análise pronta, a economia estimada em 2027 e 2033, o relatório para imprimir e a planilha com o cClassTrib.
 - **REQ-97** Se a empresa ainda não tiver análise, ou a última ainda estiver com o escritório, o portal deve dizer isso e o que falta, sem mostrar valores de uma análise incompleta.
 
+## Conector MCP (10/12/2026)
+
+- **REQ-98** Quando um assistente de IA chamar o conector MCP (`/mcp`, Streamable HTTP) com um token pessoal válido, o sistema deve atender como o dono do token, com o mesmo papel, escritório e empresa, oferecendo ferramentas para ver clientes, análises, a fila de revisão, os códigos possíveis e o relatório e, para o contador, decidir um produto pelas mesmas regras da tela (REQ-77); sem token, com token revogado ou de usuário desativado, o sistema deve responder 401.
+- **REQ-99** Enquanto o dono do token for CLIENTE, as ferramentas devem ler só a própria empresa e recusar decidir produtos e listar clientes; análise de outro escritório ou de outra empresa deve ser tratada como inexistente.
+
 ## Requisito → teste
 
 | Requisito | Testes (pytest) |
@@ -206,6 +211,7 @@ Formato EARS, como na Aula 07 de Construção de Assistentes (EARS → BDD → T
 | REQ-85 a REQ-87, REQ-91 a REQ-94 | `test_acesso.py::test_REQ85_*` a `test_REQ94_*` |
 | REQ-86 a REQ-93, REQ-95 | `test_api_acesso.py::test_REQ86_*` a `test_REQ95_*` |
 | REQ-96, REQ-97 | `test_api_acesso.py::test_REQ96_*`, `test_REQ97_*` (a tela foi conferida no navegador) |
+| REQ-98, REQ-99 | `test_mcp.py::test_REQ98_*`, `test_REQ99_*` |
 | REQ-18 | `test_lote.py::test_REQ18_*` (contagem de pendentes; o botão desabilitado foi conferido na tela) |
 
 ## Teste de mutação
