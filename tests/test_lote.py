@@ -592,3 +592,14 @@ def test_REQ82_lote_grande_no_jev_mantem_a_ordem_dos_itens():
     classificar_lote(itens, "JEV", classificar_jev=jev_lento)
     assert all(i.sugestao.justificativa.startswith("Jev") for i in itens)
     assert [i.descricao for i in itens] == [l["descricao"] for l in linhas]
+
+
+def test_REQ82_erro_inesperado_do_jev_tambem_vai_para_a_reserva():
+    itens = preparar([{"descricao": "Shampoo anticaspa 400 ml", "ncm": "33051000"}])
+
+    def jev_quebrado(_entrada):
+        raise ConnectionResetError("conexão resetada")
+
+    avisos = classificar_lote(itens, "JEV", chamar=lambda _p: "1 | PADRAO | alta | Shampoo.",
+                              classificar_jev=jev_quebrado)
+    assert itens[0].sugestao.origem == "INTEGRADA" and any("reserva" in a for a in avisos)

@@ -200,3 +200,16 @@ def test_REQ94_mesmo_apelido_em_escritorios_diferentes(con):
     assert banco.listar_analises(con, escritorio_id=b) == []
     assert [c["id"] for c in banco.listar_clientes(con, escritorio_id=a)] == [ea]
     assert banco.listar_clientes(con, escritorio_id=b) == []
+
+
+def test_REQ92_senha_nova_longa_demais_e_recusada(con):
+    _, uid = escritorio_com_admin(con)
+    with pytest.raises(acesso.AcessoErro, match="200"):
+        acesso.trocar_senha(con, uid, "senha-forte-123", "x" * 201)
+
+
+def test_REQ93_trocar_a_senha_revoga_os_tokens(con):
+    _, uid = escritorio_com_admin(con)
+    _, token = acesso.criar_token_api(con, uid, "MCP")
+    acesso.trocar_senha(con, uid, "senha-forte-123", "senha-nova-bem-longa")
+    assert acesso.usuario_do_token(con, token) is None

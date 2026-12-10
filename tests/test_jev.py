@@ -187,3 +187,28 @@ def test_REQ83_ia_principal_depende_das_chaves(monkeypatch, jev_key, gemini_key,
             monkeypatch.delenv(nome, raising=False)
     monkeypatch.delenv("GOOGLE_API_KEY", raising=False)
     assert api.modo_ia() == esperado
+
+
+@pytest.mark.parametrize("falha", ["desconectou", "resetou"])
+def test_REQ82_conexao_derrubada_tambem_repete_e_vira_ia_indisponivel(monkeypatch, falha):
+    import http.client
+    chamadas = []
+
+    def falso_urlopen(pedido, timeout):
+        chamadas.append(1)
+        if falha == "desconectou":
+            raise http.client.RemoteDisconnected("o servidor fechou a conexão")
+        raise ConnectionResetError("conexão resetada")
+
+    monkeypatch.setattr(jev.urllib.request, "urlopen", falso_urlopen)
+    with pytest.raises(IAIndisponivel):
+        jev.classificar(Entrada("Arroz", "10063021"))
+    assert len(chamadas) == 3
+
+
+@pytest.mark.parametrize("corpo", [[], "texto", {"model": "jev-1.14.0", "answers": {"enquadramento": {
+    "choice": "PADRAO", "confidence": 0.99, "probabilities": ["PADRAO", 0.99]}}}])
+def test_REQ80_resposta_com_forma_estranha_nao_derruba(monkeypatch, corpo):
+    monkeypatch.setattr(jev.urllib.request, "urlopen", lambda *_a, **_k: io.BytesIO(json.dumps(corpo).encode()))
+    s = jev.classificar(Entrada("Smartphone", "85171300"))
+    assert s.enquadramento in CATEGORIAS

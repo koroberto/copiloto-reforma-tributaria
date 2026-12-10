@@ -109,3 +109,28 @@ def test_REQ99_outro_escritorio_nao_enxerga_a_analise(mcp):
     assert ferramenta(c, token, "listar_clientes")["clientes"] == []
     assert "erro" in ferramenta(c, token, "fila_de_revisao", analise=lid)
     assert "erro" in ferramenta(c, token, "resumo_cliente", cliente="Distribuidora A")
+
+
+def test_REQ98_decisao_recusada_pelo_mcp_fica_igual_na_tela_e_no_banco(mcp):
+    api, c, lid, contador = mcp
+    token = token_de(api, "contador@a.test")["token"]
+    fila = ferramenta(c, token, "fila_de_revisao", analise=lid)
+    margarina = next(p for p in fila["produtos"] if "MARGARINA" in p["descricao"])
+    codigo = ferramenta(c, token, "opcoes_de_codigo", analise=lid, produto=margarina["id"],
+                        decisao="ALIQUOTA_ZERO")["codigos"][0]["cclasstrib"]
+    ferramenta(c, token, "decidir_produto", analise=lid, produto=margarina["id"], decisao="ALIQUOTA_ZERO",
+               cclasstrib=codigo, motivo="Anexo I.")
+    assert "erro" in ferramenta(c, token, "decidir_produto", analise=lid, produto=margarina["id"],
+                                decisao="ALIQUOTA_ZERO", cclasstrib="123")
+    na_tela = next(i for i in contador.get(f"/api/lotes/{lid}").json()["itens"] if i["id"] == margarina["id"])
+    api.LOTES.clear()                                    # reabre do banco, como depois de reiniciar
+    no_banco = next(i for i in contador.get(f"/api/lotes/{lid}").json()["itens"] if i["id"] == margarina["id"])
+    assert na_tela["decisao"] == no_banco["decisao"]
+
+
+def test_REQ98_ferramentas_rodam_no_loop_e_nao_em_outra_thread():
+    import inspect
+    from web import mcp as conector
+    for nome in ("meu_acesso", "listar_clientes", "resumo_cliente", "fila_de_revisao", "opcoes_de_codigo",
+                 "decidir_produto", "relatorio"):
+        assert inspect.iscoroutinefunction(getattr(conector, nome)), nome

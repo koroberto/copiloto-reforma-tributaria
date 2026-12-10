@@ -229,3 +229,14 @@ def test_REQ97_analise_incompleta_nao_mostra_valores(ambiente):
     assert cli.get("/api/historico").json()["analises"][0]["situacao"] == "EM_REVISAO"
     assert cli.get(f"/api/lotes/{lid}/relatorio").status_code == 409
     assert cli.get(f"/api/lotes/{lid}/planilha.csv").status_code == 409
+
+
+def test_REQ86_escrita_com_sessao_vinda_de_outra_origem_e_recusada(ambiente):
+    api = ambiente[0]
+    c = entrar(api, "admin@a.test")
+    r = c.post("/api/tokens", json={"nome": "x"}, headers={"Origin": "https://outro.caioroberto.com.br"})
+    assert r.status_code == 403
+    assert c.post("/api/tokens", json={"nome": "x"}, headers={"Origin": "https://testserver"}).status_code == 200
+    fora = TestClient(api.app, base_url="https://testserver")
+    r = fora.post("/api/login", json={"email": "admin@a.test", "senha": SENHA}, headers={"Origin": "https://mal.example"})
+    assert r.status_code == 403
