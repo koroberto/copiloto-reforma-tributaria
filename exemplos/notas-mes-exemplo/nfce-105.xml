@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- NFC-e FICTÍCIA de exemplo: não é documento fiscal válido. Erro plantado: item 1 (granola) é produto novo, sem enquadramento. Item 2 tem código diferente do cadastro e casa pelo NCM e pela descrição. -->
+<nfeProc xmlns="http://www.portalfiscal.inf.br/nfe" versao="4.00">
+  <NFe>
+    <infNFe Id="NFe35261100000000000100650010000001051000001055" versao="4.00">
+      <ide><mod>65</mod><serie>1</serie><nNF>105</nNF><dhEmi>2026-11-21T10:00:00-03:00</dhEmi><tpNF>1</tpNF></ide>
+      <emit><CNPJ>00000000000100</CNPJ><xNome>Distribuidora fictícia (exemplo)</xNome><enderEmit><UF>SP</UF></enderEmit></emit>
+      
+      <det nItem="1">
+        <prod><cProd>1035</cProd><cEAN>SEM GTIN</cEAN><xProd>GRANOLA COM CASTANHAS 800G</xProd><NCM>19042000</NCM><CFOP>5102</CFOP><uCom>UN</uCom><qCom>2.0000</qCom><vUnCom>21.90</vUnCom><vProd>43.80</vProd></prod>
+        <imposto><ICMS><ICMS00><vICMS>7.88</vICMS></ICMS00></ICMS><IBSCBS><CST>000</CST><cClassTrib>000001</cClassTrib><gIBSCBS><vBC>43.80</vBC><gIBSUF><pIBSUF>0.10</pIBSUF><vIBSUF>0.04</vIBSUF></gIBSUF><gIBSMun><pIBSMun>0.00</pIBSMun><vIBSMun>0.00</vIBSMun></gIBSMun><vIBS>0.04</vIBS><gCBS><pCBS>0.90</pCBS><vCBS>0.39</vCBS></gCBS></gIBSCBS></IBSCBS></imposto>
+      </det>
+      <det nItem="2">
+        <prod><cProd>AC-5</cProd><cEAN>SEM GTIN</cEAN><xProd>Açúcar Cristal 5kg</xProd><NCM>17011400</NCM><CFOP>5102</CFOP><uCom>UN</uCom><qCom>1.0000</qCom><vUnCom>22.90</vUnCom><vProd>22.90</vProd></prod>
+        <imposto><ICMS><ICMS00><vICMS>4.12</vICMS></ICMS00></ICMS><IBSCBS><CST>200</CST><cClassTrib>200003</cClassTrib><gIBSCBS><vBC>22.90</vBC><gIBSUF><pIBSUF>0.10</pIBSUF><gRed><pRedAliq>100.00</pRedAliq><pAliqEfet>0.0000</pAliqEfet></gRed><vIBSUF>0.00</vIBSUF></gIBSUF><gIBSMun><pIBSMun>0.00</pIBSMun><gRed><pRedAliq>100.00</pRedAliq><pAliqEfet>0.0000</pAliqEfet></gRed><vIBSMun>0.00</vIBSMun></gIBSMun><vIBS>0.00</vIBS><gCBS><pCBS>0.90</pCBS><gRed><pRedAliq>100.00</pRedAliq><pAliqEfet>0.0000</pAliqEfet></gRed><vCBS>0.00</vCBS></gCBS></gIBSCBS></IBSCBS></imposto>
+      </det>
+    </infNFe>
+  </NFe>
+</nfeProc>

@@ -167,6 +167,20 @@ Formato EARS, como na Aula 07 de Construção de Assistentes (EARS → BDD → T
 - **REQ-98** Quando um assistente de IA chamar o conector MCP (`/mcp`, Streamable HTTP) com um token pessoal válido, o sistema deve atender como o dono do token, com o mesmo papel, escritório e empresa, oferecendo ferramentas para ver clientes, análises, a fila de revisão, os códigos possíveis e o relatório e, para o contador, decidir um produto pelas mesmas regras da tela (REQ-77); sem token, com token revogado ou de usuário desativado, o sistema deve responder 401.
 - **REQ-99** Enquanto o dono do token for CLIENTE, as ferramentas devem ler só a própria empresa e recusar decidir produtos e listar clientes; análise de outro escritório ou de outra empresa deve ser tratada como inexistente.
 
+## Conferência mensal das notas emitidas (10/12/2026)
+
+Todo mês a empresa envia os XMLs das NF-e e NFC-e que emitiu, e o Copiloto confere se cada item saiu com o cClassTrib do enquadramento aprovado (a planilha que o próprio Copiloto exporta). Faixa REQ-100 a REQ-119.
+
+- **REQ-100** Quando o sistema lê um item de NF-e ou NFC-e que tem o grupo IBSCBS (leiaute da NT 2025.002, Reforma Tributária do Consumo), deve trazer o CST e o cClassTrib e, quando informados, a base de cálculo, as alíquotas e os valores do IBS estadual, do IBS municipal e da CBS, além do modelo (55 ou 65), do número e da competência (AAAA-MM) da nota.
+- **REQ-101** Se o item não tiver o grupo IBSCBS, o sistema deve ler a nota normalmente e deixar o cClassTrib do item vazio, sem tratar a falta como erro de leitura.
+- **REQ-102** Quando o sistema confere as notas do mês, deve casar cada item com o enquadramento aprovado primeiro pelo código do produto e, se o código não estiver no enquadramento, pelo NCM com a descrição normalizada (sem acento, sem diferença de maiúsculas e de espaços), dizendo por qual dos dois casou.
+- **REQ-103** Quando o item casou com um produto aprovado, o sistema deve marcar OK se o cClassTrib emitido for igual ao aprovado e CCLASSTRIB_DIVERGENTE se for diferente, mostrando os dois códigos.
+- **REQ-104** Se o item saiu sem cClassTrib, o sistema deve marcar CCLASSTRIB_AUSENTE; se o cClassTrib emitido não existir na tabela oficial completa (dados/receita/cclasstrib.csv), deve marcar CODIGO_INEXISTENTE. Essas duas situações valem antes das outras, porque são erro da nota qualquer que seja o produto.
+- **REQ-105** Se o item não casar com nenhum produto do enquadramento aprovado, ou casar com uma linha sem cClassTrib aprovado, o sistema deve marcar PRODUTO_SEM_ENQUADRAMENTO (quando não for ausente nem inexistente) e pôr o produto na lista de produtos novos para analisar, uma vez só, mesmo que apareça em várias notas, com código, descrição, NCM e os números das notas.
+- **REQ-106** O sistema deve resumir a conferência por competência (ano e mês da emissão), com o número de notas e de itens, a contagem de cada situação (inclusive as que ficaram em zero) e, para cada situação que teve item fora do OK, o que fazer em linguagem para quem não é contador.
+- **REQ-107** Se um XML do mês estiver com defeito ou não for NF-e, o sistema deve listá-lo como não lido, com o motivo, e conferir os outros.
+- **REQ-108** Quando o sistema recebe o enquadramento aprovado na planilha que o próprio Copiloto exporta (ponto e vírgula, com BOM), deve ler código, descrição, NCM, enquadramento e cClassTrib de cada produto.
+
 ## Requisito → teste
 
 | Requisito | Testes (pytest) |
@@ -212,6 +226,8 @@ Formato EARS, como na Aula 07 de Construção de Assistentes (EARS → BDD → T
 | REQ-86 a REQ-93, REQ-95 | `test_api_acesso.py::test_REQ86_*` a `test_REQ95_*` |
 | REQ-96, REQ-97 | `test_api_acesso.py::test_REQ96_*`, `test_REQ97_*` (a tela foi conferida no navegador) |
 | REQ-98, REQ-99 | `test_mcp.py::test_REQ98_*`, `test_REQ99_*` |
+| REQ-100, REQ-101 | `test_nfe.py::test_REQ100_*`, `test_nfe.py::test_REQ101_*` |
+| REQ-102 a REQ-108 | `test_conferencia_mensal.py::test_REQ102_*` a `test_REQ108_*`; os erros plantados no exemplo do mês em `test_conferencia_mensal.py::test_REQ103_REQ104_REQ105_exemplo_*` |
 | REQ-18 | `test_lote.py::test_REQ18_*` (contagem de pendentes; o botão desabilitado foi conferido na tela) |
 
 ## Teste de mutação

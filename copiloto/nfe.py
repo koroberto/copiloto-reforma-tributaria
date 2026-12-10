@@ -1,4 +1,11 @@
-"""Leitura do XML da NF-e (modelo 55): itens com NCM, CFOP, valores e tributos."""
+"""Leitura do XML da NF-e (modelo 55) e da NFC-e (65): itens com NCM, CFOP, valores e tributos.
+
+Grupo IBSCBS da Reforma Tributária do Consumo (REQ-100, REQ-101), conferido no leiaute oficial da
+NT 2025.002 (RTC), pacote de schemas PL_010 do Portal da NF-e (cópia em nfephp-org/sped-nfe, schemes/PL_010i):
+leiauteNFe_v4.00.xsd põe det/imposto/IBSCBS (tipo TTribNFe) e DFeTiposBasicos_v1.00.xsd define TTribNFe =
+CST, cClassTrib, gIBSCBS (opcional, tipo TCIBS_NFe) = vBC, gIBSUF (pIBSUF, vIBSUF), gIBSMun (pIBSMun, vIBSMun),
+vIBS, gCBS (pCBS, vCBS). Item sem o grupo = cClassTrib ausente, não é erro de leitura.
+"""
 
 import xml.etree.ElementTree as ET
 from dataclasses import dataclass
@@ -6,6 +13,21 @@ from decimal import Decimal
 from pathlib import Path
 
 NS = {"nfe": "http://www.portalfiscal.inf.br/nfe"}
+
+
+@dataclass
+class TributacaoIBSCBS:
+    """Grupo det/imposto/IBSCBS. Valores ficam None quando a nota não traz o gIBSCBS (ex.: CST de isenção)."""
+    cst: str
+    cclasstrib: str
+    base: Decimal | None = None        # gIBSCBS/vBC
+    p_ibs_uf: Decimal | None = None    # gIBSCBS/gIBSUF/pIBSUF
+    v_ibs_uf: Decimal | None = None    # gIBSCBS/gIBSUF/vIBSUF
+    p_ibs_mun: Decimal | None = None   # gIBSCBS/gIBSMun/pIBSMun
+    v_ibs_mun: Decimal | None = None   # gIBSCBS/gIBSMun/vIBSMun
+    v_ibs: Decimal | None = None       # gIBSCBS/vIBS (estadual + municipal)
+    p_cbs: Decimal | None = None       # gIBSCBS/gCBS/pCBS
+    v_cbs: Decimal | None = None       # gIBSCBS/gCBS/vCBS
 
 
 @dataclass
@@ -23,6 +45,15 @@ class ItemNFe:
     cofins: Decimal
     ean: str = ""          # cEAN (GTIN); "SEM GTIN" vira vazio
     unidade: str = ""      # uCom
+    ibscbs: TributacaoIBSCBS | None = None   # None = item sem o grupo IBSCBS
+
+    @property
+    def cclasstrib(self) -> str:
+        return self.ibscbs.cclasstrib if self.ibscbs else ""
+
+    @property
+    def cst_ibscbs(self) -> str:
+        return self.ibscbs.cst if self.ibscbs else ""
 
 
 @dataclass
@@ -35,6 +66,14 @@ class NFe:
     itens: list[ItemNFe]
     dest_cnpj: str = ""     # vazio quando o destinatário é pessoa física (CPF)
     tipo: str = ""          # tpNF: 0 = entrada, 1 = saída (do ponto de vista do emitente)
+    modelo: str = ""        # mod: 55 = NF-e, 65 = NFC-e
+    numero: str = ""        # nNF
+
+    @property
+    def competencia(self) -> str:
+        """Ano e mês da emissão (AAAA-MM); vazio quando a nota não tem data."""
+        data = self.data_emissao[:7]
+        return data if len(data) == 7 and data[4] == "-" else ""
 
 
 def _texto(no, caminho: str, padrao: str = "") -> str:
@@ -52,6 +91,30 @@ def _valor_tributo(imposto, grupo: str, campo: str) -> Decimal:
     if bloco is None:
         return Decimal("0")
     return sum((Decimal(v.text) for v in bloco.iter(f"{{{NS['nfe']}}}{campo}") if v.text), Decimal("0"))
+
+
+def _decimal_ou_none(no, caminho: str) -> Decimal | None:
+    texto = _texto(no, caminho)
+    return Decimal(texto) if texto else None
+
+
+def _ibscbs(imposto) -> TributacaoIBSCBS | None:
+    grupo = imposto.find("nfe:IBSCBS", NS) if imposto is not None else None
+    if grupo is None:
+        return None
+    g = grupo.find("nfe:gIBSCBS", NS)
+    return TributacaoIBSCBS(
+        cst=_texto(grupo, "nfe:CST"),
+        cclasstrib=_texto(grupo, "nfe:cClassTrib"),
+        base=_decimal_ou_none(g, "nfe:vBC"),
+        p_ibs_uf=_decimal_ou_none(g, "nfe:gIBSUF/nfe:pIBSUF"),
+        v_ibs_uf=_decimal_ou_none(g, "nfe:gIBSUF/nfe:vIBSUF"),
+        p_ibs_mun=_decimal_ou_none(g, "nfe:gIBSMun/nfe:pIBSMun"),
+        v_ibs_mun=_decimal_ou_none(g, "nfe:gIBSMun/nfe:vIBSMun"),
+        v_ibs=_decimal_ou_none(g, "nfe:vIBS"),
+        p_cbs=_decimal_ou_none(g, "nfe:gCBS/nfe:pCBS"),
+        v_cbs=_decimal_ou_none(g, "nfe:gCBS/nfe:vCBS"),
+    )
 
 
 def _gtin(valor: str) -> str:
@@ -84,6 +147,7 @@ def ler_nfe(origem: str | Path) -> NFe:
             cofins=_valor_tributo(imposto, "COFINS", "vCOFINS"),
             ean=_gtin(_texto(prod, "nfe:cEAN")),
             unidade=_texto(prod, "nfe:uCom").upper(),
+            ibscbs=_ibscbs(imposto),
         ))
 
     return NFe(
@@ -95,4 +159,6 @@ def ler_nfe(origem: str | Path) -> NFe:
         itens=itens,
         dest_cnpj=_texto(inf, "nfe:dest/nfe:CNPJ"),
         tipo=_texto(inf, "nfe:ide/nfe:tpNF"),
+        modelo=_texto(inf, "nfe:ide/nfe:mod"),
+        numero=_texto(inf, "nfe:ide/nfe:nNF"),
     )

@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- NF-e FICTÍCIA de exemplo: não é documento fiscal válido. Erro plantado: item 1 (leite) com cClassTrib 200034, o aprovado é 200003. -->
+<nfeProc xmlns="http://www.portalfiscal.inf.br/nfe" versao="4.00">
+  <NFe>
+    <infNFe Id="NFe35261100000000000100550010000001021000001026" versao="4.00">
+      <ide><mod>55</mod><serie>1</serie><nNF>102</nNF><dhEmi>2026-11-07T10:00:00-03:00</dhEmi><tpNF>1</tpNF></ide>
+      <emit><CNPJ>00000000000100</CNPJ><xNome>Distribuidora fictícia (exemplo)</xNome><enderEmit><UF>SP</UF></enderEmit></emit>
+      <dest><CNPJ>00000000000200</CNPJ><xNome>Mercado fictício (exemplo)</xNome><enderDest><UF>SP</UF></enderDest></dest>
+      <det nItem="1">
+        <prod><cProd>1003</cProd><cEAN>SEM GTIN</cEAN><xProd>LEITE UHT INTEGRAL 1L</xProd><NCM>04012010</NCM><CFOP>5102</CFOP><uCom>UN</uCom><qCom>48.0000</qCom><vUnCom>4.79</vUnCom><vProd>229.92</vProd></prod>
+        <imposto><ICMS><ICMS00><vICMS>41.39</vICMS></ICMS00></ICMS><IBSCBS><CST>200</CST><cClassTrib>200034</cClassTrib><gIBSCBS><vBC>229.92</vBC><gIBSUF><pIBSUF>0.10</pIBSUF><gRed><pRedAliq>60.00</pRedAliq><pAliqEfet>0.0400</pAliqEfet></gRed><vIBSUF>0.09</vIBSUF></gIBSUF><gIBSMun><pIBSMun>0.00</pIBSMun><gRed><pRedAliq>60.00</pRedAliq><pAliqEfet>0.0000</pAliqEfet></gRed><vIBSMun>0.00</vIBSMun></gIBSMun><vIBS>0.09</vIBS><gCBS><pCBS>0.90</pCBS><gRed><pRedAliq>60.00</pRedAliq><pAliqEfet>0.3600</pAliqEfet></gRed><vCBS>0.83</vCBS></gCBS></gIBSCBS></IBSCBS></imposto>
+      </det>
+      <det nItem="2">
+        <prod><cProd>1009</cProd><cEAN>SEM GTIN</cEAN><xProd>SABONETE EM BARRA 90G</xProd><NCM>34011190</NCM><CFOP>5102</CFOP><uCom>UN</uCom><qCom>72.0000</qCom><vUnCom>2.10</vUnCom><vProd>151.20</vProd></prod>
+        <imposto><ICMS><ICMS00><vICMS>27.22</vICMS></ICMS00></ICMS><IBSCBS><CST>200</CST><cClassTrib>200035</cClassTrib><gIBSCBS><vBC>151.20</vBC><gIBSUF><pIBSUF>0.10</pIBSUF><gRed><pRedAliq>60.00</pRedAliq><pAliqEfet>0.0400</pAliqEfet></gRed><vIBSUF>0.06</vIBSUF></gIBSUF><gIBSMun><pIBSMun>0.00</pIBSMun><gRed><pRedAliq>60.00</pRedAliq><pAliqEfet>0.0000</pAliqEfet></gRed><vIBSMun>0.00</vIBSMun></gIBSMun><vIBS>0.06</vIBS><gCBS><pCBS>0.90</pCBS><gRed><pRedAliq>60.00</pRedAliq><pAliqEfet>0.3600</pAliqEfet></gRed><vCBS>0.54</vCBS></gCBS></gIBSCBS></IBSCBS></imposto>
+      </det>
+    </infNFe>
+  </NFe>
+</nfeProc>
