@@ -25,6 +25,7 @@ from starlette.staticfiles import StaticFiles
 
 from copiloto import banco, credito, erp, integracoes, omie, relatorio
 from copiloto import lote as lt
+from copiloto.tabela_oficial import opcoes_cclasstrib
 from web import relatorio_html
 from copiloto.enquadramento import ROTULOS, IAIndisponivel, chamar_gemini, formatar_ncm
 
@@ -450,6 +451,18 @@ async def decidir_item(request: Request) -> JSONResponse:
     return JSONResponse(dados)
 
 
+async def opcoes_item(request: Request) -> JSONResponse:
+    """Códigos oficiais de cada opção para este produto, na ordem de sugestão (REQ-77)."""
+    lid, n = request.path_params["lid"], request.path_params["n"]
+    if obter_lote(lid) is None:
+        return erro("Este cadastro não foi encontrado. Envie de novo.", 404)
+    item = next((i for i in LOTES[lid]["itens"] if i.id == n), None)
+    if item is None:
+        return erro("Produto não encontrado neste cadastro.", 404)
+    return JSONResponse({cat: opcoes_cclasstrib(cat, item.descricao, item.candidatos, item.ncm)
+                         for cat in ("ALIQUOTA_ZERO", "REDUCAO_60", "REGIME_ESPECIFICO")})
+
+
 async def conferir_automaticos(request: Request) -> JSONResponse:
     """O contador confirma (ou desfaz) que conferiu os aprovados pela regra (REQ-40)."""
     lid = request.path_params["lid"]
@@ -582,6 +595,7 @@ app = Starlette(routes=[
     Route("/api/lotes", criar_lote, methods=["POST"]),
     Route("/api/lotes/{lid}", ver_lote),
     Route("/api/lotes/{lid}/itens/{n:int}", decidir_item, methods=["POST"]),
+    Route("/api/lotes/{lid}/itens/{n:int}/opcoes", opcoes_item),
     Route("/api/lotes/{lid}/conferencia", conferir_automaticos, methods=["POST"]),
     Route("/api/lotes/{lid}/planilha.csv", baixar),
     Route("/api/lotes/{lid}/duvidas.csv", baixar_duvidas),

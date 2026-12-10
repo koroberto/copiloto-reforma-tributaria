@@ -129,6 +129,10 @@ Formato EARS, como na Aula 07 de Construção de Assistentes (EARS → BDD → T
 - **REQ-75** Se as chaves guardadas não puderem ser lidas (chave da cifra do servidor trocada) ou o ERP passar a recusá-las, o sistema deve pedir para trocar as chaves, sem criar a análise; trocar as chaves só vale depois de o ERP aceitar as novas.
 - **REQ-76** Onde o contador escolhe a integração "Omie de demonstração", o sistema deve responder no formato documentado da API do Omie (ListarProdutos e ListarProdutosResumido: páginas de até 100, `filtrar_apenas_omiepdv` com padrão "S", campos `codigo`, `descricao`, `ncm`, `ean`, `unidade`, `inativo`, `tipoItem`) com o cadastro de um mercado fictício, sem pedir chaves e sem acessar a internet, e a análise deve seguir o mesmo caminho do Omie real; essa integração não aceita troca de chaves.
 
+## Código cClassTrib sugerido na decisão (10/12/2026)
+
+- **REQ-77** Quando o contador escolhe a opção de um produto (alíquota zero, redução de 60% ou regime específico), o sistema deve listar os cClassTrib oficiais dessa opção (tabela completa de IBS e CBS para NF-e e NFC-e, extraída da calculadora da Receita, dados/receita/cclasstrib.csv), com número, descrição e artigo da LC 214/2025, nesta ordem: os que a tabela prevê para o NCM, os que a lei liga ao produto e não ao NCM (ex.: absorventes no 9619), os parecidos com a descrição e os demais, com os de operação específica no fim de cada grupo. Se o código escolhido ou digitado não existir na tabela oficial ou for de outra opção, o sistema deve recusar e dizer por quê; se a tabela não ligar o código ao NCM do produto, o sistema deve exigir o motivo na observação, que vai para a planilha.
+
 ## Requisito → teste
 
 | Requisito | Testes (pytest) |
@@ -166,6 +170,7 @@ Formato EARS, como na Aula 07 de Construção de Assistentes (EARS → BDD → T
 | REQ-69 | `test_erp.py::test_REQ69_*`, `test_banco.py::test_REQ69_*` |
 | REQ-70 a REQ-75 | `test_integracoes.py::test_REQ70_*` a `test_REQ75_*` |
 | REQ-76 | `test_omie_demo.py::test_REQ76_*` |
+| REQ-77 | `test_cclasstrib.py::test_REQ77_*` |
 | REQ-18 | `test_lote.py::test_REQ18_*` (contagem de pendentes; o botão desabilitado foi conferido na tela) |
 
 ## Teste de mutação

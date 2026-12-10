@@ -234,10 +234,12 @@ def test_REQ15_REQ16_REQ19_contador_resolve_a_fila_e_a_planilha_sai():
     assert por_id[33].observacao == "perguntar ao cliente o que é"
     assert exportado(itens)[33][7] == "pendente"
 
-    aplicar_linhas([{"nº": 14, "decisão": "ALIQUOTA_ZERO", "cClassTrib": "200013"},
+    aplicar_linhas([{"nº": 14, "decisão": "ALIQUOTA_ZERO", "cClassTrib": "200013",
+                     "observação": "absorvente, art. 147"},            # fora da tabela por NCM: motivo (REQ-77)
                     {"nº": 31, "decisão": "PADRAO", "observação": "NCM corrigido para 3305.10.00 no ERP"},
                     {"nº": 32, "decisão": "PADRAO"}, {"nº": 33, "decisão": "PADRAO"},
-                    {"nº": 34, "decisão": "REDUCAO_60", "cClassTrib": "200035"}], por_id)
+                    {"nº": 34, "decisão": "REDUCAO_60", "cClassTrib": "200035",
+                     "observação": "escova dental, Anexo VIII; NCM a corrigir"}], por_id)
     assert resumo(itens)["pendentes"] == 0
 
     linhas = exportado(itens)
@@ -264,7 +266,8 @@ def test_REQ16_decisao_recusada_nao_apaga_a_observacao():
 def test_REQ17_automatico_alterado_passa_a_ser_do_contador():
     _, por_id = exemplo_classificado()
     aplicar_linhas([{"nº": 1, "decisão": "ALIQUOTA_ZERO", "cClassTrib": "200003"},
-                    {"nº": 24, "decisão": "REDUCAO_60", "cClassTrib": "200035"}], por_id)
+                    {"nº": 24, "decisão": "REDUCAO_60", "cClassTrib": "200035",
+                     "observação": "conferido pelo contador"}], por_id)
     assert por_id[1].decidido_por == "automático" and por_id[24].decidido_por == "contador"
 
 
@@ -375,7 +378,7 @@ def test_REQ39_sem_aprovados_pela_regra_nao_pede_conferencia():
     itens = _exemplo_classificado()
     for i in itens:                                          # tudo decidido pelo contador, diferente da regra
         outra = "ALIQUOTA_ZERO" if i.sugestao and i.sugestao.enquadramento == "PADRAO" else "PADRAO"
-        assert aplicar_decisao(i, outra, "200003" if outra == "ALIQUOTA_ZERO" else "") is None
+        assert aplicar_decisao(i, outra, "200003" if outra == "ALIQUOTA_ZERO" else "", "decisão do contador") is None
     assert not any(i.decidido_por == "automático" for i in itens)
     assert lote.pronto_para_exportar(itens, automaticos_conferidos=False) == (True, "")
 

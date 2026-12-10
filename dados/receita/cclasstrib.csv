@@ -1,0 +1,105 @@
+cclasstrib,cst,situacao,descricao,reducao_pct,tipo_aliquota,artigo,anexo,nomenclatura,documentos
+000001,000,Tributação integral,Situações tributadas integralmente pelo IBS e CBS.,0.0,Padrão,LC 214/2025,,NBS ou NCM,NF-e NFC-e
+000003,000,Tributação integral,Regime automotivo - projetos incentivados (art. 311),0.0,Padrão,Art. 311,,NCM,NF-e
+000004,000,Tributação integral,Regime automotivo - projetos incentivados (art. 312),0.0,Padrão,Art. 312,,NCM,NF-e
+000005,000,Tributação integral,"Operação com EAC destinado à mistura com gasolina A, mas com saída do biocombustível com destinação diversa",0.0,Padrão,"Art. 179, I",,NCM,NF-e
+200002,200,Alíquota reduzida,Fornecimento ou importação para produtor rural não contribuinte ou TAC,100.0,Padrão,Art. 110,81971,NCM,NF-e NFC-e
+200003,200,Alíquota reduzida,Vendas de produtos destinados à alimentação humana (Anexo I),100.0,Padrão,Art. 125,1,NCM,NF-e NFC-e
+200004,200,Alíquota reduzida,Fornecimento de dispositivos médicos (Anexo XII),100.0,Padrão,"Art. 144, I",12,NCM,NF-e NFC-e
+200005,200,Alíquota reduzida,Fornecimento de dispositivos médicos para órgãos da administração pública e entidades de saúde imunes (Anexo IV),100.0,Padrão,"Art. 144, II",4,NCM,NF-e
+200006,200,Alíquota reduzida,Situação de emergência de saúde pública reconhecida pelo Poder público,100.0,Padrão,"Art. 144, § 3º",12,NCM,NF-e NFC-e
+200007,200,Alíquota reduzida,Fornecimento dos dispositivos de acessibilidade próprios para pessoas com deficiência (Anexo XIII),100.0,Padrão,"Art. 145, I",13,NCM,NF-e NFC-e
+200008,200,Alíquota reduzida,Fornecimento dos dispositivos de acessibilidade próprios para pessoas com deficiência adquiridos por órgãos da administração pública (Anexo V),100.0,Padrão,"Art. 145, II",5,NCM,NF-e
+200009,200,Alíquota reduzida,Fornecimento dos medicamentos registrados na Anvisa,100.0,Padrão,Art. 146,,NCM,NF-e NFC-e
+200010,200,Alíquota reduzida,"Fornecimento dos medicamentos registrados na Anvisa, adquiridos por órgãos da administração pública",100.0,Padrão,"Art. 146, § 1º, I e II",,NCM,NF-e NFC-e
+200011,200,Alíquota reduzida,Fornecimento das composições para nutrição enteral e parenteral quando adquiridas por órgãos da administração pública (Anexo VI),100.0,Padrão,"Art. 146, § 2º",6,NCM,NF-e
+200012,200,Alíquota reduzida,Situação de emergência de saúde pública reconhecida pelo Poder público,100.0,Padrão,"Art. 146, § 4º",12,NCM,NF-e NFC-e
+200013,200,Alíquota reduzida,"Fornecimento de tampões higiênicos, absorventes higiênicos internos ou externos",100.0,Padrão,Art. 147,,NCM,NF-e NFC-e
+200014,200,Alíquota reduzida,"Fornecimento dos produtos hortícolas, frutas e ovos (Anexo XV)",100.0,Padrão,Art. 148,15,NCM,NF-e NFC-e
+200015,200,Alíquota reduzida,Venda de automóveis de passageiros de fabricação nacional adquiridos por motoristas profissionais ou pessoas com deficiência,100.0,Padrão,Art. 149,,NCM,NF-e NFC-e
+200020,200,Alíquota reduzida,Operação praticada por sociedades cooperativas optantes por regime específico do IBS e CBS,100.0,Padrão,Art. 271,,NBS ou NCM,NF-e NFC-e
+200022,200,Alíquota reduzida,Operação originada fora da ZFM que destine bem material industrializado a contribuinte estabelecido na ZFM,100.0,Padrão,Art. 445,,NCM,NF-e
+200023,200,Alíquota reduzida,Operação realizada por indústria incentivada que destine bem material intermediário para outra indústria incentivada na ZFM,100.0,Padrão,Art. 448,,NCM,NF-e
+200024,200,Alíquota reduzida,Operação originada fora das Áreas de Livre Comércio destinadas a contribuinte estabelecido nas Áreas de Livre Comércio,100.0,Padrão,Art. 463,,NCM,NF-e
+200030,200,Alíquota reduzida,Venda dos dispositivos médicos (Anexo IV),60.0,Padrão,Art. 131,4,NCM,NF-e NFC-e
+200031,200,Alíquota reduzida,Fornecimento dos dispositivos de acessibilidade próprios para pessoas com deficiência (Anexo V),60.0,Padrão,Art. 132,5,NCM,NF-e NFC-e
+200032,200,Alíquota reduzida,"Fornecimento dos medicamentos registrados na Anvisa ou produzidos por farmácias de manipulação, ressalvados os medicamentos sujeitos à alíquota zero",60.0,Padrão,Art. 133,,NCM,NF-e NFC-e
+200033,200,Alíquota reduzida,Fornecimento das composições para nutrição enteral e parenteral (Anexo VI),60.0,Padrão,"Art. 133, § 1º",6,NCM,NF-e NFC-e
+200034,200,Alíquota reduzida,Fornecimento dos alimentos destinados ao consumo humano (Anexo VII),60.0,Padrão,Art. 135,7,NCM,NF-e NFC-e
+200035,200,Alíquota reduzida,Fornecimento dos produtos de higiene pessoal e limpeza (Anexo VIII),60.0,Padrão,Art. 136,8,NCM,NF-e NFC-e
+200036,200,Alíquota reduzida,"Fornecimento de produtos agropecuários, aquícolas, pesqueiros, florestais e extrativistas vegetais in natura",60.0,Padrão,Art. 137,,NCM,NF-e NFC-e
+200038,200,Alíquota reduzida,Fornecimento dos insumos agropecuários e aquícolas (Anexo IX),60.0,Padrão,Art. 138,9,NBS ou NCM,NF-e NFC-e
+200039,200,Alíquota reduzida,"Fornecimento dos bens e serviços relacionados com produções nacionais artísticas, culturais, de eventos, jornalísticas e audiovisuais (Anexo X)",60.0,Padrão,Art. 139,10,NBS ou NCM,NF-e
+200043,200,Alíquota reduzida,Fornecimento à administração pública dos serviços e dos bens relativos à soberania (Anexo XI),60.0,Padrão,"Art. 142, I",11,NBS ou NCM,NF-e
+200047,200,Alíquota reduzida,Bares e Restaurantes,40.0,Padrão,Art. 275,,NCM,NF-e NFC-e
+200053,200,Alíquota reduzida,"Fornecimento de medicamentos registrados na Anvisa, quando  classificados como soros ou vacinas",100.0,Padrão,"Art. 146, § 1º, III",,NCM,NF-e NFC-e
+200054,200,Alíquota reduzida,Fornecimento de bem material pela cooperativa de produção agropecuária a associado não sujeito ao regime regular do IBS e da CBS,100.0,Padrão,"Art. 271, § 1º, II",,NCM,NF-e NFC-e
+410001,410,Imunidade e não incidência,Fornecimento de bonificações quando constem no documento fiscal e que não dependam de evento posterior,0.0,Sem alíquota,"Art. 5º, § 1º, I",,NBS ou NCM,NF-e NFC-e
+410002,410,Imunidade e não incidência,Transferências entre estabelecimentos pertencentes ao mesmo contribuinte,0.0,Sem alíquota,"Art. 6º, II",,NCM,NF-e
+410003,410,Imunidade e não incidência,Doações e amostras grátis sem contraprestação em benefício do doador,0.0,Sem alíquota,"Art. 6º, VIII",,NBS ou NCM,NF-e NFC-e
+410004,410,Imunidade e não incidência,Exportações de bens e serviços,0.0,Sem alíquota,Art. 8º,,NBS ou NCM,NF-e
+410005,410,Imunidade e não incidência,"Fornecimentos realizados pela União, pelos Estados, pelo Distrito Federal e pelos Municípios",0.0,Sem alíquota,"Art. 9º, I e § 1º",,NBS ou NCM,NF-e NFC-e
+410006,410,Imunidade e não incidência,Fornecimentos realizados por entidades religiosas e templos de qualquer culto,0.0,Sem alíquota,"Art. 9º, II",,NBS ou NCM,NF-e NFC-e
+410007,410,Imunidade e não incidência,"Fornecimentos realizados por partidos políticos, entidades sindicais e instituições de educação e de assistência social",0.0,Sem alíquota,"Art. 9º, III",,NBS ou NCM,NF-e NFC-e
+410008,410,Imunidade e não incidência,"Fornecimentos de livros, jornais, periódicos e do papel destinado a sua impressão",0.0,Sem alíquota,"Art. 9º, IV",,NBS ou NCM,NF-e NFC-e
+410009,410,Imunidade e não incidência,Fornecimentos de fonogramas e videofonogramas musicais produzidos no Brasil,0.0,Sem alíquota,"Art. 9º, V",,NBS ou NCM,NF-e NFC-e
+410012,410,Imunidade e não incidência,Fornecimento de condomínio edilício não optante pelo regime regular,0.0,Sem alíquota,"Art. 26, § 2º, II",,NBS ou NCM,NF-e NFC-e
+410013,410,Imunidade e não incidência,Exportações de combustíveis,0.0,Sem alíquota,Art. 98,,NCM,NF-e
+410014,410,Imunidade e não incidência,Fornecimento de produtor rural não contribuinte,0.0,Sem alíquota,Art. 164,,NBS ou NCM,NF-e NFC-e
+410016,410,Imunidade e não incidência,Fornecimento ou aquisição de resíduos sólidos,0.0,Sem alíquota,Art. 170,,NCM,NF-e
+410017,410,Imunidade e não incidência,Aquisição de bem móvel com crédito presumido sob condição de revenda realizada,0.0,Sem alíquota,Art. 171,,NCM,NF-e
+410019,410,Imunidade e não incidência,Exclusão da gorjeta na base de cálculo no fornecimento de alimentação,0.0,Sem alíquota,"Art. 274, I",,NCM,NF-e NFC-e
+410020,410,Imunidade e não incidência,Exclusão do valor de intermediação na base de cálculo no fornecimento de alimentação,0.0,Sem alíquota,"Art. 274, II",,NCM,NF-e NFC-e
+410022,410,Imunidade e não incidência,Consolidação da propriedade do bem pelo credor,0.0,Sem alíquota,"Art. 200, I",,NCM,NF-e
+410023,410,Imunidade e não incidência,Alienação de bens móveis ou imóveis que tenham sido objeto de garantia em que o prestador da garantia não seja contribuinte,0.0,Sem alíquota,"Art. 200, II, a",,NCM,NF-e
+410024,410,Imunidade e não incidência,Consolidação da propriedade do bem pelo grupo de consórcio,0.0,Sem alíquota,"Art. 204, I",,NCM,NF-e
+410025,410,Imunidade e não incidência,Alienação de bem que tenha sido objeto de garantia em que o prestador da garantia não seja contribuinte,0.0,Sem alíquota,"Art. 204, II, a",,NCM,NF-e
+410026,410,Imunidade e não incidência,Doação e amostras grátis com anulação de crédito,0.0,Sem alíquota,Art. 6º,,NBS ou NCM,NF-e NFC-e
+410027,410,Imunidade e não incidência,Exportação de serviço ou de bem imaterial,100.0,Sem alíquota,Art. 80 II,,NBS,NF-e
+410029,410,Imunidade e não incidência,Operações acobertadas somente pelo ICMS,100.0,Sem alíquota,Art. 4º,,NCM,NF-e NFC-e
+410030,410,Imunidade e não incidência,"Estorno de crédito por perecimento, deteriorização, roubo, furto ou extravio.",100.0,Sem alíquota,"Art. 47, § 6º",,NCM,NF-e
+410031,410,Imunidade e não incidência,Fornecimento em período anterior ao início de vigência de incidências de CBS e IBS,100.0,Sem alíquota,"Art. 544, VI",,NCM,NF-e
+410035,410,Imunidade e não incidência,Fornecimento realizado por nanoempreendedor,0.0,Sem alíquota,"Art. 26, IV",,NBS ou NCM,NF-e NFC-e
+410999,410,Imunidade e não incidência,"Operações não onerosas sem previsão de tributação, não especificadas anteriormente",0.0,Sem alíquota,"Art. 4º, § 1º",,NBS ou NCM,NF-e NFC-e
+510001,510,Diferimento,"Operações, sujeitas a diferimento, com energia elétrica, relativas à importação, geração, comercialização, distribuição e transmissão",0.0,Padrão,"Art. 28, § 1º",90281,NCM,NF-e
+515001,515,Diferimento com redução de alíquota,"Operações, sujeitas a diferimento, com insumos agropecuários e aquícolas (Anexo IX)",60.0,Padrão,"Art. 138, § 2º",9,NBS ou NCM,NF-e
+550001,550,Suspensão,Exportações de bens materiais,0.0,Sem alíquota,Art. 82,,NCM,NF-e
+550003,550,Suspensão,Regimes de Depósito (art. 85),0.0,Sem alíquota,Art. 85,,NCM,NF-e
+550004,550,Suspensão,Regimes de Depósito (art. 87),0.0,Sem alíquota,Art. 87,,NCM,NF-e
+550005,550,Suspensão,"Regimes de Depósito (art. 87, Parágrafo único)",0.0,Sem alíquota,"Art. 87, parágrafo único",,NCM,NF-e
+550006,550,Suspensão,Regimes de Permanência Temporária com suspensão total,0.0,Sem alíquota,Art. 88,,NCM,NF-e
+550007,550,Suspensão,Regimes de Aperfeiçoamento (Recof),0.0,Sem alíquota,Art. 90,,NCM,NF-e
+550008,550,Suspensão,Importação de bens para o Regime de Repetro-Temporário,0.0,Sem alíquota,"Art. 93, I",81641,NCM,NF-e
+550009,550,Suspensão,GNL-Temporário,0.0,Sem alíquota,"Art. 93, II",81642,NCM,NF-e
+550010,550,Suspensão,Repetro-Permanente,0.0,Sem alíquota,"Art. 93, III",81643,NCM,NF-e
+550011,550,Suspensão,Repetro-Industrialização,0.0,Sem alíquota,"Art. 93, IV e Art. 93, § 4º",81643,NCM,NF-e
+550012,550,Suspensão,Repetro-Nacional,0.0,Sem alíquota,"Art. 93, V",81643,NCM,NF-e
+550013,550,Suspensão,Repetro-Entreposto,0.0,Sem alíquota,"Art. 93, VI",81644,NCM,NF-e
+550014,550,Suspensão,Zona de Processamento de Exportação,0.0,Sem alíquota,Arts. 99 e 100,,NCM,NF-e
+550015,550,Suspensão,Regime Tributário para Incentivo à Modernização e à Ampliação da Estrutura Portuária,0.0,Sem alíquota,Art. 105,81861,NCM,NF-e
+550016,550,Suspensão,Regime Especial de Incentivos para o Desenvolvimento da Infraestrutura,0.0,Sem alíquota,Art. 106,,NBS ou NCM,NF-e
+550017,550,Suspensão,"Regime Tributário para Incentivo à Atividade Naval - Renaval (Art. 107, I)",0.0,Sem alíquota,Art. 107,,NCM,NF-e
+550018,550,Suspensão,Desoneração da aquisição de bens de capital,0.0,Sem alíquota,Art. 109,81961,NCM,NF-e
+550019,550,Suspensão,Importação de bem material por indústria incentivada para utilização na ZFM,0.0,Sem alíquota,Art. 443,,NCM,NF-e
+550020,550,Suspensão,Áreas de livre comércio,0.0,Sem alíquota,Art. 461,,NCM,NF-e
+550021,550,Suspensão,Industrialização destinada a exportações,0.0,Sem alíquota,"Art. 82, § 11",,NCM,NF-e
+550022,550,Suspensão,Regime Especial de Incentivos para a Produção de Hidrogênio de Baixa Emissão de Carbono (Rehidro),0.0,Sem alíquota,"Art. 106, § 7º",,NBS ou NCM,NF-e
+550023,550,Suspensão,"Operações com hidrocarbonetos líquidos derivados de petróleo não combustíveis ou de gás natural, inclusive nafta",0.0,Sem alíquota,"Art. 172, § 2º",,NBS ou NCM,NF-e
+550026,550,Suspensão,Regimes de admissão temporária com suspensão total do pagamento dos tributos (ZFM),0.0,Sem alíquota,"Art. 89, § 3º, II",,NCM,NF-e
+550027,550,Suspensão,Regimes de Aperfeiçoamento (Drawback),0.0,Sem alíquota,Art. 90,,NCM,NF-e
+550028,550,Suspensão,Regimes de Aperfeiçoamento (Admissão temporária),0.0,Sem alíquota,Art. 90,,NCM,NF-e
+550029,550,Suspensão,Zona de Processamento de Exportação,0.0,Sem alíquota,Art. 102,,NCM,NF-e
+620001,620,Tributação monofásica,Tributação monofásica sobre combustíveis,0.0,Uniforme setorial,Art. 172,91721,NCM,NF-e
+620002,620,Tributação monofásica,Tributação monofásica com responsabilidade pela retenção sobre combustíveis,0.0,Uniforme setorial,Art. 178,91722,NCM,NF-e
+620003,620,Tributação monofásica,Tributação monofásica com responsabilidade de retenção de tributos por terceiros,0.0,Uniforme setorial,Art. 178,91723,NCM,NF-e
+620004,620,Tributação monofásica,Tributação monofásica sobre mistura de EAC com gasolina A em percentual superior ao obrigatório,0.0,Uniforme setorial,"Art. 179, II, a",91724,NCM,NF-e
+620005,620,Tributação monofásica,Tributação monofásica sobre mistura de EAC com gasolina A em percentual inferior ao obrigatório,0.0,Uniforme setorial,"Art. 179, II, b",91725,NCM,NF-e
+620006,620,Tributação monofásica,Tributação monofásica sobre combustíveis cobrada anteriormente,0.0,Uniforme setorial,Art. 180,91726,NCM,NF-e NFC-e
+620007,620,Tributação monofásica,"Perecimento, deteriorização, roubo, furto ou extravio no regime monofásico",0.0,Sem alíquota,"Art. 47, § 6º",,NCM,NF-e
+800001,800,Transferência de crédito,"Fusão, cisão ou incorporação",0.0,Sem alíquota,Art. 55,,NBS ou NCM,NF-e
+800002,800,Transferência de crédito,"Transferência de crédito do associado, inclusive as cooperativas singulares",0.0,Sem alíquota,Art. 272,,NBS ou NCM,NF-e
+810001,810,Ajustes de IBS na ZFM,Crédito presumido de IBS sobre o valor apurado nos fornecimentos a partir da ZFM,0.0,Sem alíquota,Art. 450,,Não possui,NF-e
+811001,811,Ajustes,Anulação de Crédito por Saídas Imunes/Isentas,0.0,Sem alíquota,Art. 51,,NBS ou NCM,NF-e
+811002,811,Ajustes,Débitos de notas fiscais não processadas na apuração,0.0,Sem alíquota,Art. 45,,NBS ou NCM,NF-e
+811003,811,Ajustes,Desenquadramento do Simples Nacional,0.0,Sem alíquota,Art. 41,,NBS ou NCM,NF-e
+830001,830,Exclusão de base de cálculo,Documento com exclusão da BC da CBS e do IBS de energia elétrica fornecida pela distribuidora à UC,0.0,Sem alíquota,"Art 28, parágrafos 3° e 4°",,NCM,NF-e

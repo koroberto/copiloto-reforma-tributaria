@@ -23,7 +23,7 @@ from copiloto.enquadramento import (CASOS_DE_TESTE, NOMES, REGRAS_V3, Entrada, I
                                     verificar_entrada)
 from copiloto.nfe import ler_nfe
 from copiloto.tabela_oficial import (CCLASSTRIB_PADRAO, DEPENDE_DA_OPERACAO, Conferencia, Tratamento,
-                                     candidatos, conferir, fora_da_tabela)
+                                     candidatos, codigo_oficial, conferir, fora_da_tabela)
 
 AUTOMATICO, REVISAR = "AUTOMATICO", "REVISAR"
 DECISOES = ("ALIQUOTA_ZERO", "REDUCAO_60", "PADRAO", "REGIME_ESPECIFICO")  # o contador não "decide revisão"
@@ -427,11 +427,36 @@ def aplicar_decisao(item: ItemLote, decisao: str, cclasstrib: str = "", observac
     if decisao == "PADRAO" and cclasstrib != CCLASSTRIB_PADRAO[0]:
         item.decisao = item.cclasstrib = item.decidido_por = ""
         return f"Para {NOMES['PADRAO']} o cClassTrib é {CCLASSTRIB_PADRAO[0]}."
+    erro = _conferir_codigo(item, decisao, cclasstrib)
+    if erro:
+        item.decisao = item.cclasstrib = item.decidido_por = ""
+        return erro
     automatico = item.status == AUTOMATICO and decisao == item.sugestao.enquadramento and \
         cclasstrib == escolher_cclasstrib(decisao, item.candidatos)[0]
     item.decisao, item.cclasstrib = decisao, cclasstrib
     item.decidido_por = "automático" if automatico else "contador"
     item.duvida = False
+    return None
+
+
+def _conferir_codigo(item: ItemLote, decisao: str, cclasstrib: str) -> str | None:
+    """O código digitado ou escolhido existe na tabela oficial e é da opção escolhida? E, quando a tabela não
+    prevê o código para o NCM, o motivo foi escrito? (REQ-77)"""
+    if not cclasstrib or decisao == "PADRAO":
+        return None
+    if cclasstrib in {t.cclasstrib for t in item.candidatos if t.categoria == decisao}:
+        return None                       # a tabela por NCM prevê este código para esta opção
+    oficial = codigo_oficial(cclasstrib)
+    if oficial is None:
+        return (f"O cClassTrib {cclasstrib} não existe na tabela oficial de IBS e CBS para NF-e. Confira o número ou "
+                "escolha um da lista.")
+    if oficial.categoria != decisao:
+        return (f"O cClassTrib {cclasstrib} é de outra tributação ({oficial.descricao}), não de "
+                f"{NOMES[decisao]}. Escolha um código da lista desta opção.")
+    if decisao in ("ALIQUOTA_ZERO", "REDUCAO_60") and cclasstrib not in {t.cclasstrib for t in item.candidatos} \
+            and not (item.observacao or "").strip():
+        return (f"A tabela oficial não liga o cClassTrib {cclasstrib} ao NCM deste produto. Escreva em Observação por "
+                "que ele vale (ex.: \"absorvente, art. 147\"): o motivo vai para a planilha.")
     return None
 
 
@@ -487,7 +512,8 @@ def descricao_cclasstrib(item: ItemLote) -> tuple[str, str]:
     for t in item.candidatos:
         if t.cclasstrib == item.cclasstrib:
             return t.descricao, t.anexo
-    return "", ""
+    oficial = codigo_oficial(item.cclasstrib)      # código fora da tabela por NCM (ex.: 200013, absorventes)
+    return (f"{oficial.descricao} ({oficial.artigo})", "") if oficial else ("", "")
 
 
 def resumo(itens: list[ItemLote]) -> dict[str, int]:
