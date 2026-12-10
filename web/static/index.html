@@ -482,12 +482,14 @@ details.tec .kv { margin-top: 8px; }
       <h2 id="t-i-form">Nova integração</h2>
       <div class="row2 row2-igual">
         <label class="f" for="i-sistema">Sistema <small>Bling e Tiny nas próximas versões</small>
-          <select id="i-sistema"><option value="OMIE">Omie</option></select></label>
+          <select id="i-sistema"><option value="OMIE">Omie</option><option value="OMIE_DEMO">Omie de demonstração (dados fictícios, sem chaves)</option></select></label>
         <label class="f" for="i-cliente">Cliente <small>opcional: dá para associar depois</small>
           <input type="text" id="i-cliente" list="lista-clientes" maxlength="80" autocomplete="off" placeholder="Ex.: Distribuidora Silva"></label>
       </div>
       <label class="f" for="i-nome">Nome da integração <small>para reconhecer na lista; se ficar vazio, uso "Omie de" + o cliente</small>
         <input type="text" id="i-nome" maxlength="80" autocomplete="off" placeholder="Ex.: Omie da Distribuidora Silva"></label>
+      <p class="msg ok" id="i-demo-nota" hidden>Para testar e apresentar sem usar o Omie de uma empresa real. Responde no formato da API do Omie (ListarProdutos) com o cadastro de um mercado fictício: 110 itens em 2 páginas, sendo 34 mercadorias ativas e o resto fora de linha, de uso e consumo, imobilizado, embalagem e serviço, que o Copiloto deixa de fora. Não pede chaves e não acessa a internet.</p>
+      <div class="stack" id="i-chaves">
       <div class="row2 row2-igual">
         <label class="f" for="i-key">App Key <small>número da chave de integração</small>
           <input type="text" id="i-key" inputmode="numeric" autocomplete="off" spellcheck="false"></label>
@@ -495,12 +497,13 @@ details.tec .kv { margin-top: 8px; }
           <input type="password" id="i-secret" autocomplete="new-password" spellcheck="false"></label>
       </div>
       <p class="note"><a href="https://ajuda.omie.com.br/pt-BR/articles/499061-obtendo-a-chave-de-acesso-para-integracoes-de-api" target="_blank" rel="noopener">Onde acho as chaves?</a> No Omie, só o administrador vê: Meus Aplicativos → engrenagem do aplicativo → Resumo do App → Chave de Integração (API).</p>
+      </div>
       <div id="i-msg" hidden></div>
       <div class="actions">
         <button class="btn primary" type="button" id="i-salvar">Testar a conexão e salvar</button>
         <button class="btn" type="button" id="i-cancelar">Cancelar</button>
       </div>
-      <p class="note">Antes de salvar, o Copiloto testa as chaves no Omie. Elas ficam guardadas cifradas no servidor e não voltam para a tela: na lista aparece só o final da App Key. Use com a autorização do cliente, porque código, descrição e NCM dos produtos vão para a IA e ficam no histórico dele.</p>
+      <p class="note" id="i-chaves-nota">Antes de salvar, o Copiloto testa as chaves no Omie. Elas ficam guardadas cifradas no servidor e não voltam para a tela: na lista aparece só o final da App Key. Use com a autorização do cliente, porque código, descrição e NCM dos produtos vão para a IA e ficam no histórico dele.</p>
     </section>
 
     <ul class="integ-lista" id="i-lista" aria-label="Integrações cadastradas"></ul>
@@ -1011,6 +1014,8 @@ let CLIENTE_ABERTO = null;
 const postJson = (url, corpo, method = "POST") =>
   api(url, { method, headers: { "Content-Type": "application/json" }, body: corpo === undefined ? undefined : JSON.stringify(corpo) });
 const nomeSistema = (s) => INTEG.sistemas[s] || s;
+const ehDemo = () => $("i-sistema").value === "OMIE_DEMO";
+const DEMO_TXT = "dados fictícios de um mercado, no formato da API do Omie";
 const testada = (i) => i.testada_em ? `testada em ${i.testada_em}${i.produtos != null ? ` · ${plural(i.produtos, "produto", "produtos")} no ERP` : ""}` : "ainda não testada";
 
 async function carregarInteg() {
@@ -1047,7 +1052,9 @@ function atualizarViaInteg() {
   if (!integ) return;
   $("via-integ-titulo").textContent = `Buscar os produtos pelo ${nomeSistema(integ.sistema)}`;
   $("integ-importar").textContent = `Buscar no ${nomeSistema(integ.sistema)} e analisar`;
-  $("via-integ-info").textContent = `Integração “${integ.nome}”, App Key terminada em ${integ.final_chave}, ${testada(integ)}. As chaves já estão guardadas: é só buscar.`;
+  $("via-integ-info").textContent = integ.demonstracao
+    ? `Integração de demonstração “${integ.nome}”: ${DEMO_TXT}, ${testada(integ)}. Não usa chaves nem a internet.`
+    : `Integração “${integ.nome}”, App Key terminada em ${integ.final_chave}, ${testada(integ)}. As chaves já estão guardadas: é só buscar.`;
 }
 $("empresa").addEventListener("input", atualizarViaInteg);
 $("integ-importar").onclick = () => {
@@ -1067,10 +1074,10 @@ function integracaoDoClienteNaTela() {
   const atual = INTEG.dona.get(cli.id);
   const outras = INTEG.integracoes.filter((i) => !atual || i.id !== atual.id);
   const escolher = outras.length ? `<label class="ordem" for="h-integ-sel">${atual ? "Trocar por" : "Usar a integração"}
-      <select id="h-integ-sel"><option value="">Escolha…</option>${outras.map((i) => `<option value="${i.id}">${esc(i.nome)} (${esc(nomeSistema(i.sistema))}, final ${esc(i.final_chave)})</option>`).join("")}</select></label>` : "";
+      <select id="h-integ-sel"><option value="">Escolha…</option>${outras.map((i) => `<option value="${i.id}">${esc(i.nome)} (${i.demonstracao ? "demonstração" : `${esc(nomeSistema(i.sistema))}, final ${esc(i.final_chave)}`})</option>`).join("")}</select></label>` : "";
   const cadastrar = `<a class="btn small" href="#integracoes" data-integ-cliente="${esc(cli.apelido)}">Cadastrar uma integração</a>`;
   el.innerHTML = atual
-    ? `<p><b>${esc(nomeSistema(atual.sistema))}</b> · ${esc(atual.nome)} · App Key terminada em <span class="mono">${esc(atual.final_chave)}</span><br><span class="note">${esc(testada(atual))}. A nova análise deste cliente busca os produtos por ela, sem pedir as chaves.</span></p>
+    ? `<p><b>${esc(nomeSistema(atual.sistema))}</b> · ${esc(atual.nome)} · ${atual.demonstracao ? `<span class="pill nao">Demonstração</span> ${DEMO_TXT}` : `App Key terminada em <span class="mono">${esc(atual.final_chave)}</span>`}<br><span class="note">${esc(testada(atual))}. A nova análise deste cliente busca os produtos por ela${atual.demonstracao ? "" : ", sem pedir as chaves"}.</span></p>
        <div class="actions"><button class="btn small primary" type="button" id="h-integ-buscar">Buscar produtos no ${esc(nomeSistema(atual.sistema))} e analisar</button>
        <button class="btn small" type="button" id="h-integ-tirar">Desassociar</button>${escolher}</div>
        <div id="h-integ-msg" hidden></div>`
@@ -1113,16 +1120,23 @@ function abrirFormInteg(cliente) {
   $("i-form").hidden = false; $("i-abrir").hidden = true;
   caixaMsg($("i-msg"), "");
   if (cliente) { $("i-cliente").value = cliente; $("i-nome").value = ""; }
-  $("i-nome").placeholder = `Ex.: Omie ${$("i-cliente").value.trim() ? "de " + $("i-cliente").value.trim() : "da Distribuidora Silva"}`;
+  placeholderNome();
   (cliente ? $("i-key") : $("i-cliente")).focus();
 }
 function fecharFormInteg() {
   $("i-form").hidden = true; $("i-abrir").hidden = false;
   ["i-cliente", "i-nome", "i-key", "i-secret"].forEach((id) => ($(id).value = ""));
+  $("i-sistema").value = "OMIE"; $("i-chaves").hidden = $("i-chaves-nota").hidden = false; $("i-demo-nota").hidden = true;
 }
 $("i-abrir").onclick = () => { $("i-aviso").innerHTML = ""; abrirFormInteg(""); };
 $("i-cancelar").onclick = fecharFormInteg;
-$("i-cliente").addEventListener("input", () => { $("i-nome").placeholder = `Ex.: Omie de ${$("i-cliente").value.trim() || "Distribuidora Silva"}`; });
+function placeholderNome() {
+  $("i-nome").placeholder = `Ex.: Omie${ehDemo() ? " de demonstração" : ""} de ${$("i-cliente").value.trim() || "Distribuidora Silva"}`;
+}
+$("i-cliente").addEventListener("input", placeholderNome);
+$("i-sistema").addEventListener("change", () => {
+  $("i-chaves").hidden = $("i-chaves-nota").hidden = ehDemo(); $("i-demo-nota").hidden = !ehDemo(); placeholderNome(); caixaMsg($("i-msg"), "");
+});
 $("i-salvar").onclick = async () => {
   const b = $("i-salvar"), cliente = $("i-cliente").value.trim();
   caixaMsg($("i-msg"), ""); b.disabled = true; b.innerHTML = '<span class="spin" aria-hidden="true"></span>Testando no Omie…';
@@ -1131,7 +1145,7 @@ $("i-salvar").onclick = async () => {
                                                   app_key: $("i-key").value, app_secret: $("i-secret").value });
     fecharFormInteg();
     await carregarInteg();
-    $("i-aviso").innerHTML = `<div class="msg ok stack"><span>Integração “${esc(i.nome)}” salva. O Omie respondeu: ${plural(i.produtos || 0, "produto cadastrado", "produtos cadastrados")} (ativos e inativos).</span>${cliente ? `<span><a class="btn small primary" href="#nova" data-nova-cliente="${esc(cliente)}">Fazer a análise de ${esc(cliente)} agora</a></span>` : ""}</div>`;
+    $("i-aviso").innerHTML = `<div class="msg ok stack"><span>Integração “${esc(i.nome)}” salva. ${i.demonstracao ? "O Omie de demonstração" : "O Omie"} respondeu: ${plural(i.produtos || 0, "produto cadastrado", "produtos cadastrados")} (ativos e inativos).</span>${cliente ? `<span><a class="btn small primary" href="#nova" data-nova-cliente="${esc(cliente)}">Fazer a análise de ${esc(cliente)} agora</a></span>` : ""}</div>`;
     listarIntegracoes();
   } catch (e) { caixaMsg($("i-msg"), e.message); }
   finally { $("i-secret").value = ""; b.disabled = false; b.textContent = "Testar a conexão e salvar"; }
@@ -1140,9 +1154,9 @@ $("i-salvar").onclick = async () => {
 function cardInteg(i) {
   return `<li class="integ" data-id="${i.id}">
     <div class="integ-topo">
-      <div><b>${esc(i.nome)}</b><br><span class="note">${esc(nomeSistema(i.sistema))} · App Key terminada em <span class="mono">${esc(i.final_chave)}</span> · ${esc(testada(i))}</span></div>
+      <div><b>${esc(i.nome)}</b> ${i.demonstracao ? '<span class="pill nao">Demonstração</span>' : ""}<br><span class="note">${i.demonstracao ? `Omie de demonstração · ${DEMO_TXT}` : `${esc(nomeSistema(i.sistema))} · App Key terminada em <span class="mono">${esc(i.final_chave)}</span>`} · ${esc(testada(i))}</span></div>
       <div class="actions"><button class="btn small" type="button" data-acao="testar">Testar de novo</button>
-        <button class="btn small" type="button" data-acao="trocar">Trocar as chaves</button>
+        ${i.demonstracao ? "" : '<button class="btn small" type="button" data-acao="trocar">Trocar as chaves</button>'}
         <button class="btn small" type="button" data-acao="remover">Remover</button></div>
     </div>
     <div class="chips"><span class="note">${i.clientes.length ? "Clientes:" : "Nenhum cliente associado ainda."}</span>
@@ -1160,7 +1174,7 @@ function cardInteg(i) {
         <button class="btn small" type="button" data-acao="fechar">Cancelar</button></div>
     </div>
     <div class="msg warn stack" data-caixa="remover" hidden>
-      <span>Remover apaga as chaves guardadas${i.clientes.length ? ` e desfaz a associação com ${plural(i.clientes.length, "cliente", "clientes")}` : ""}. As análises já feitas continuam.</span>
+      <span>Remover apaga ${i.demonstracao ? "a integração de demonstração" : "as chaves guardadas"}${i.clientes.length ? ` e desfaz a associação com ${plural(i.clientes.length, "cliente", "clientes")}` : ""}. As análises já feitas continuam.</span>
       <span class="actions"><button class="btn small" type="button" data-acao="confirmar-remover">Sim, remover</button>
         <button class="btn small" type="button" data-acao="fechar">Cancelar</button></span>
     </div>

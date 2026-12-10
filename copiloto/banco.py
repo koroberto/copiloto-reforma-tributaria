@@ -40,6 +40,8 @@ def conectar(caminho: str | Path) -> sqlite3.Connection:
         con.execute("ALTER TABLE enquadramento ADD COLUMN duvida INTEGER NOT NULL DEFAULT 0")
     if "receita" not in colunas:
         con.execute("ALTER TABLE enquadramento ADD COLUMN receita TEXT")
+    if "demonstracao" not in {c[1] for c in con.execute("PRAGMA table_info(integracao)")}:   # antes de 10/12 (REQ-76)
+        con.execute("ALTER TABLE integracao ADD COLUMN demonstracao INTEGER NOT NULL DEFAULT 0")
     with con:
         for c in cenarios.carregar():
             con.execute(
@@ -312,11 +314,11 @@ def envios_erp(con: sqlite3.Connection, chave: str) -> list[dict]:
 # A credencial cifrada só sai por credencial_integracao(); as outras funções nunca a devolvem.
 
 def criar_integracao(con: sqlite3.Connection, nome: str, sistema: str, credencial: str, final_chave: str,
-                     produtos: int | None) -> int:
+                     produtos: int | None, demonstracao: bool = False) -> int:
     with con:
-        return con.execute("INSERT INTO integracao (nome, sistema, credencial, final_chave, produtos, testada_em) "
-                           "VALUES (?,?,?,?,?, datetime('now'))",
-                           (nome, sistema, credencial, final_chave, produtos)).lastrowid
+        return con.execute("INSERT INTO integracao (nome, sistema, credencial, final_chave, produtos, testada_em, "
+                           "demonstracao) VALUES (?,?,?,?,?, datetime('now'), ?)",
+                           (nome, sistema, credencial, final_chave, produtos, int(demonstracao))).lastrowid
 
 
 def trocar_credencial(con: sqlite3.Connection, iid: int, credencial: str, final_chave: str, produtos: int) -> None:
@@ -336,14 +338,15 @@ def credencial_integracao(con: sqlite3.Connection, iid: int) -> str | None:
 
 
 def _integracoes(con: sqlite3.Connection, onde: str = "", args: tuple = ()) -> list[dict]:
-    linhas = con.execute(f"SELECT id, nome, sistema, final_chave, produtos, testada_em, criada_em FROM integracao "
-                         f"{onde} ORDER BY nome COLLATE NOCASE, id", args).fetchall()
+    linhas = con.execute(f"SELECT id, nome, sistema, final_chave, produtos, testada_em, criada_em, demonstracao "
+                         f"FROM integracao {onde} ORDER BY nome COLLATE NOCASE, id", args).fetchall()
     vinculos: dict[int, list[dict]] = {}
     for iid, eid, apelido in con.execute("SELECT ci.integracao_id, e.id, e.apelido FROM cliente_integracao ci "
                                          "JOIN empresa e ON e.id = ci.empresa_id ORDER BY e.apelido COLLATE NOCASE"):
         vinculos.setdefault(iid, []).append({"id": eid, "apelido": apelido})
     return [{"id": i, "nome": n, "sistema": s, "final_chave": f, "produtos": p, "testada_em": para_brasilia(t),
-             "criada_em": para_brasilia(c), "clientes": vinculos.get(i, [])} for i, n, s, f, p, t, c in linhas]
+             "criada_em": para_brasilia(c), "demonstracao": bool(d), "clientes": vinculos.get(i, [])}
+            for i, n, s, f, p, t, c, d in linhas]
 
 
 def listar_integracoes(con: sqlite3.Connection) -> list[dict]:

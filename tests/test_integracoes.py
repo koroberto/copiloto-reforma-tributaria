@@ -106,7 +106,8 @@ def test_REQ71_chave_da_cifra_invalida_ou_pasta_sem_permissao_vira_mensagem(tmp_
 def test_REQ70_teste_no_erp_separado_do_banco(con, chave):
     """A API roda só testar_chaves em outra thread: preparar e gravar não chamam o ERP, e testar não usa o banco."""
     dados = integracoes.preparar_cadastro("", "omie", " 123 ", " s ", "  Loja  ")
-    assert dados == {"nome": "Omie de Loja", "sistema": "OMIE", "app_key": "123", "app_secret": "s", "cliente": "Loja"}
+    assert dados == {"nome": "Omie de Loja", "sistema": "OMIE", "app_key": "123", "app_secret": "s", "cliente": "Loja",
+                     "demonstracao": False}
     assert integracoes.testar_chaves("123", "s", omie_ok(9)) == 9
     with pytest.raises(integracoes.IntegracaoErro, match="Trocar as chaves"):
         integracoes.testar_chaves("123", "s", omie_recusa, integracoes.DE_NOVO)
@@ -114,7 +115,7 @@ def test_REQ70_teste_no_erp_separado_do_banco(con, chave):
     assert i["produtos"] == 9 and [c["apelido"] for c in i["clientes"]] == ["Loja"]
     k, s = integracoes.preparar_troca(con, i["id"], " 4444 ", " novo ")
     assert integracoes.gravar_troca(con, chave, i["id"], k, s, 3)["final_chave"] == "4444"
-    assert integracoes.chaves_guardadas(con, chave, i["id"]) == ("4444", "novo")
+    assert integracoes.chaves_guardadas(con, chave, i["id"])[1:] == ("4444", "novo")
     assert integracoes.gravar_teste(con, i["id"], 5)["produtos"] == 5
     with pytest.raises(integracoes.IntegracaoErro, match="não existe"):
         integracoes.preparar_troca(con, 999, "1", "2")

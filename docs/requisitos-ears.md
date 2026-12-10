@@ -127,6 +127,7 @@ Formato EARS, como na Aula 07 de Construção de Assistentes (EARS → BDD → T
 - **REQ-73** Onde o cliente da nova análise tiver integração, o sistema deve mostrar "Buscar no ERP e analisar" como opção principal, sem pedir as chaves; enviar planilha, SPED ou XMLs continua disponível.
 - **REQ-74** Quando o contador remove uma integração, o sistema deve apagar as chaves e as associações; as análises já feitas continuam.
 - **REQ-75** Se as chaves guardadas não puderem ser lidas (chave da cifra do servidor trocada) ou o ERP passar a recusá-las, o sistema deve pedir para trocar as chaves, sem criar a análise; trocar as chaves só vale depois de o ERP aceitar as novas.
+- **REQ-76** Onde o contador escolhe a integração "Omie de demonstração", o sistema deve responder no formato documentado da API do Omie (ListarProdutos e ListarProdutosResumido: páginas de até 100, `filtrar_apenas_omiepdv` com padrão "S", campos `codigo`, `descricao`, `ncm`, `ean`, `unidade`, `inativo`, `tipoItem`) com o cadastro de um mercado fictício, sem pedir chaves e sem acessar a internet, e a análise deve seguir o mesmo caminho do Omie real; essa integração não aceita troca de chaves.
 
 ## Requisito → teste
 
@@ -164,6 +165,7 @@ Formato EARS, como na Aula 07 de Construção de Assistentes (EARS → BDD → T
 | REQ-66 a REQ-68 | `test_relatorio.py::test_REQ66_*` a `test_REQ68_*` |
 | REQ-69 | `test_erp.py::test_REQ69_*`, `test_banco.py::test_REQ69_*` |
 | REQ-70 a REQ-75 | `test_integracoes.py::test_REQ70_*` a `test_REQ75_*` |
+| REQ-76 | `test_omie_demo.py::test_REQ76_*` |
 | REQ-18 | `test_lote.py::test_REQ18_*` (contagem de pendentes; o botão desabilitado foi conferido na tela) |
 
 ## Teste de mutação
