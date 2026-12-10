@@ -681,6 +681,33 @@ async def modelo(_: Request) -> Response:
 
 CLIENTE_NAO_ACHADO = "Este cliente não foi encontrado."
 MAX_NOTAS = 2000                                               # XMLs por envio
+MAX_ENVIO = 100 * 1024 * 1024                                  # soma dos arquivos de um envio (REQ-109)
+MARGEM_ENVIO = 1024 * 1024                                     # cabeçalhos do multipart (2.000 partes ≈ 0,5 MB)
+
+
+class EnvioGrande(Exception):
+    """O pedido passou do limite enquanto chegava (REQ-109)."""
+
+
+def _receive_limitado(receive, limite: int):
+    """Conta os bytes do pedido enquanto ele chega e para de receber assim que passar do limite, para nunca
+    guardar mais do que isso (REQ-109). Vale também sem Content-Length (envio em partes)."""
+    recebido = 0
+
+    async def receber():
+        nonlocal recebido
+        mensagem = await receive()
+        if mensagem["type"] == "http.request":
+            recebido += len(mensagem.get("body", b""))
+            if recebido > limite:
+                raise EnvioGrande
+        return mensagem
+    return receber
+
+
+def _envio_grande() -> JSONResponse:
+    return erro(f"O envio passa de {MAX_ENVIO // (1024 * 1024)} MB no total. Nada foi gravado: envie as notas do mês "
+                "em partes menores.", 413)
 
 
 def _empresa_da_rota(request: Request) -> int | None:
@@ -709,14 +736,26 @@ async def enviar_notas(request: Request) -> JSONResponse:
     except conferencia_historico.SemAnaliseLiberada as e:
         return _sem_analise(request, e)
     limite = f"Envie até {MAX_NOTAS:,} notas por vez.".replace(",", ".")
+    teto = MAX_ENVIO + MARGEM_ENVIO         # REQ-109: o pedido inteiro, contado enquanto chega
+    try:
+        if int(request.headers.get("content-length") or 0) > teto:
+            return _envio_grande()          # nem começa a receber
+    except ValueError:
+        pass
+    pedido = Request(request.scope, _receive_limitado(request.receive, teto))
     try:    # o padrão do Starlette para em 1.000 arquivos, com a mensagem dele em inglês
-        form = await request.form(max_files=MAX_NOTAS + 1, max_fields=MAX_NOTAS + 1)
+        form = await pedido.form(max_files=MAX_NOTAS + 1, max_fields=MAX_NOTAS + 1)
+    except EnvioGrande:
+        return _envio_grande()
     except HTTPException as e:
         return erro(limite if "Too many" in str(e.detail) else "Não deu para ler o envio. Escolha os XMLs de novo.")
-    arquivos = []
+    arquivos, total = [], 0
     for a in form.getlist("arquivos"):
         if hasattr(a, "read"):
-            dados = await a.read()
+            dados = await a.read()          # o pedido já chegou dentro do teto: a soma fica abaixo dele
+            total += len(dados)
+            if total > MAX_ENVIO:           # a soma dos arquivos, sem contar os cabeçalhos
+                return _envio_grande()
             if len(dados) > MAX_BYTES:      # recusa o envio inteiro, antes de gravar qualquer coisa
                 return erro(f"O arquivo {a.filename} passa de 5 MB. Nada foi gravado: tire-o e envie de novo.")
             arquivos.append((a.filename or "nota.xml", dados))
