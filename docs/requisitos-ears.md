@@ -77,7 +77,7 @@ Formato EARS, como na Aula 07 de Construção de Assistentes (EARS → BDD → T
 
 ## Conector Omie (issue #9)
 
-- **REQ-44** Quando o contador informa a App Key e o App Secret do Omie de um cliente, o sistema deve buscar os produtos página a página (100 por página, uma página por vez) e trazer código, descrição e NCM para a análise, sem gravar as chaves.
+- **REQ-44** Quando o contador busca os produtos pela integração do cliente com o Omie (REQ-73), o sistema deve buscá-los página a página (100 por página, uma página por vez) e trazer código, descrição e NCM para a análise. (Até 09/12/2026 as chaves eram digitadas a cada importação; agora ficam na integração.)
 - **REQ-45** Onde o produto do Omie estiver inativo ou for de um tipo que a empresa não vende (uso e consumo, imobilizado, serviço, insumos), o sistema deve deixá-lo fora e dizer quantos ficaram de fora e por quê.
 - **REQ-46** Se o Omie recusar a chamada (chave inválida, limite de uso, aplicativo sem API) ou não responder, o sistema deve mostrar a mensagem do Omie, sem criar a análise.
 - **REQ-47** Se o cliente tiver mais produtos que o limite por análise, o sistema deve analisar os primeiros até o limite e avisar quantos ficaram de fora.
@@ -119,6 +119,15 @@ Formato EARS, como na Aula 07 de Construção de Assistentes (EARS → BDD → T
 - **REQ-68** Enquanto a análise não estiver pronta (fila zerada e aprovados conferidos), o sistema deve recusar o relatório e o envio ao ERP, dizendo o que falta.
 - **REQ-69** Quando o usuário envia a análise a um ERP (simulado nesta versão), o sistema deve validar cada produto (código e cClassTrib de 6 dígitos), devolver um protocolo e o resultado de cada um (atualizado, sem mudança ou erro, com o motivo), gravar o envio e o estado dos produtos no ERP simulado; reenviar a mesma análise deve resultar em "sem mudança".
 
+## Integrações com o ERP por cliente (09/12/2026)
+
+- **REQ-70** Quando o contador cadastra uma integração (sistema, nome, App Key e App Secret, e opcionalmente o cliente), o sistema deve testar as chaves no ERP e só gravar se o ERP aceitar, mostrando quantos produtos encontrou; se recusar, não grava nada e mostra a mensagem do ERP.
+- **REQ-71** O sistema deve gravar as chaves cifradas, com a chave da cifra fora do banco (variável de ambiente ou arquivo com permissão 600), e nunca devolvê-las para a tela: a lista mostra só o nome, o sistema, os 4 últimos dígitos da App Key, os clientes associados e o último teste.
+- **REQ-72** O sistema deve permitir associar cada cliente a uma integração (uma por cliente; a mesma integração pode servir a mais de um), trocar e desfazer a associação, pela tela de Integrações ou pela página do cliente.
+- **REQ-73** Onde o cliente da nova análise tiver integração, o sistema deve mostrar "Buscar no ERP e analisar" como opção principal, sem pedir as chaves; enviar planilha, SPED ou XMLs continua disponível.
+- **REQ-74** Quando o contador remove uma integração, o sistema deve apagar as chaves e as associações; as análises já feitas continuam.
+- **REQ-75** Se as chaves guardadas não puderem ser lidas (chave da cifra do servidor trocada) ou o ERP passar a recusá-las, o sistema deve pedir para trocar as chaves, sem criar a análise; trocar as chaves só vale depois de o ERP aceitar as novas.
+
 ## Requisito → teste
 
 | Requisito | Testes (pytest) |
@@ -154,6 +163,7 @@ Formato EARS, como na Aula 07 de Construção de Assistentes (EARS → BDD → T
 | REQ-65 | `test_lote.py::test_REQ65_*` |
 | REQ-66 a REQ-68 | `test_relatorio.py::test_REQ66_*` a `test_REQ68_*` |
 | REQ-69 | `test_erp.py::test_REQ69_*`, `test_banco.py::test_REQ69_*` |
+| REQ-70 a REQ-75 | `test_integracoes.py::test_REQ70_*` a `test_REQ75_*` |
 | REQ-18 | `test_lote.py::test_REQ18_*` (contagem de pendentes; o botão desabilitado foi conferido na tela) |
 
 ## Teste de mutação

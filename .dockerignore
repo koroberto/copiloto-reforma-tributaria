@@ -1,5 +1,7 @@
 # nunca levar o banco local nem segredos para a imagem
 dados/copiloto.db*
+dados/chave-integracoes.key
+*.key
 banco/
 .env
 .venv/

@@ -23,7 +23,7 @@ from starlette.responses import FileResponse, HTMLResponse, JSONResponse, Respon
 from starlette.routing import Mount, Route
 from starlette.staticfiles import StaticFiles
 
-from copiloto import banco, credito, erp, omie, relatorio
+from copiloto import banco, credito, erp, integracoes, omie, relatorio
 from copiloto import lote as lt
 from web import relatorio_html
 from copiloto.enquadramento import ROTULOS, IAIndisponivel, chamar_gemini, formatar_ncm
@@ -147,15 +147,98 @@ async def info(_: Request) -> JSONResponse:
                          "rotulos": ROTULOS, "decisoes": list(lt.DECISOES)})
 
 
-async def omie_testar(request: Request) -> JSONResponse:
-    """Confere as chaves do Omie com uma chamada leve, sem importar nada (REQ-44, REQ-46)."""
-    corpo = await request.json()
+# ---------------------------------------------------------------- integrações com o ERP (REQ-70 a REQ-75)
+_chave_cifra: bytes | None = None
+
+
+def chave_cifra() -> bytes:
+    global _chave_cifra
+    if _chave_cifra is None:
+        _chave_cifra = integracoes.carregar_chave(BANCO.parent)
+    return _chave_cifra
+
+
+def _id_integracao(request: Request) -> int:
+    return int(request.path_params["iid"])
+
+
+async def _corpo(request: Request) -> dict:
     try:
-        total = await run_in_threadpool(omie.testar_conexao, str(corpo.get("app_key") or ""),
-                                        str(corpo.get("app_secret") or ""))
-    except omie.OmieErro as e:
+        corpo = await request.json()
+    except ValueError:
+        return {}
+    return corpo if isinstance(corpo, dict) else {}
+
+
+async def listar_integracoes(_: Request) -> JSONResponse:
+    try:
+        con = con_banco()
+        return JSONResponse({"sistemas": integracoes.SISTEMAS, "integracoes": banco.listar_integracoes(con),
+                             "clientes": banco.listar_empresas(con)})
+    except Exception:  # noqa: BLE001
+        log.exception("Falha ao listar integrações")
+        return erro("As integrações estão indisponíveis agora. Dá para enviar o cadastro por arquivo.", 503)
+
+
+async def nova_integracao(request: Request) -> JSONResponse:
+    c = await _corpo(request)
+    try:
+        dados = integracoes.preparar_cadastro(str(c.get("nome") or ""), str(c.get("sistema") or "OMIE"),
+                                              str(c.get("app_key") or ""), str(c.get("app_secret") or ""),
+                                              str(c.get("cliente") or ""))
+        chave = chave_cifra()
+        # só a chamada ao ERP vai para outra thread; o banco fica na thread do servidor
+        produtos = await run_in_threadpool(integracoes.testar_chaves, dados["app_key"], dados["app_secret"])
+        return JSONResponse(integracoes.gravar_cadastro(con_banco(), chave, dados, produtos))
+    except integracoes.IntegracaoErro as e:
         return erro(str(e))
-    return JSONResponse({"ok": True, "total_de_produtos": total})
+
+
+async def testar_integracao(request: Request) -> JSONResponse:
+    iid = _id_integracao(request)
+    try:
+        app_key, app_secret = integracoes.chaves_guardadas(con_banco(), chave_cifra(), iid)
+        produtos = await run_in_threadpool(integracoes.testar_chaves, app_key, app_secret,
+                                           erro=integracoes.DE_NOVO)
+        return JSONResponse(integracoes.gravar_teste(con_banco(), iid, produtos))
+    except integracoes.IntegracaoErro as e:
+        return erro(str(e))
+
+
+async def trocar_chaves_integracao(request: Request) -> JSONResponse:
+    c, iid = await _corpo(request), _id_integracao(request)
+    try:
+        app_key, app_secret = integracoes.preparar_troca(con_banco(), iid, str(c.get("app_key") or ""),
+                                                         str(c.get("app_secret") or ""))
+        chave = chave_cifra()
+        produtos = await run_in_threadpool(integracoes.testar_chaves, app_key, app_secret)
+        return JSONResponse(integracoes.gravar_troca(con_banco(), chave, iid, app_key, app_secret, produtos))
+    except integracoes.IntegracaoErro as e:
+        return erro(str(e))
+
+
+async def remover_integracao(request: Request) -> JSONResponse:
+    if not banco.remover_integracao(con_banco(), _id_integracao(request)):
+        return erro("Esta integração não existe mais.", 404)
+    return JSONResponse({"ok": True})
+
+
+async def associar_integracao(request: Request) -> JSONResponse:
+    """Liga um cliente a uma integração, troca ou desfaz (integracao_id null) (REQ-72)."""
+    c = await _corpo(request)
+    try:
+        empresa_id = int(c.get("empresa_id"))
+        iid = None if c.get("integracao_id") in (None, "") else int(c.get("integracao_id"))
+    except (TypeError, ValueError):
+        return erro("Escolha o cliente e a integração.")
+    con = con_banco()
+    if con.execute("SELECT 1 FROM empresa WHERE id = ?", (empresa_id,)).fetchone() is None:
+        return erro("Este cliente não foi encontrado.", 404)
+    try:
+        banco.associar_integracao(con, empresa_id, iid)
+    except KeyError:
+        return erro("Esta integração não existe mais.", 404)
+    return JSONResponse({"integracoes": banco.listar_integracoes(con)})
 
 
 def _dec(v) -> str:
@@ -223,6 +306,10 @@ async def historico(request: Request) -> JSONResponse:
     if clientes is None or analises is None:
         return JSONResponse({"clientes": [], "analises": [], "erro_banco":
                              "O histórico está indisponível agora. Dá para fazer uma nova análise normalmente."})
+    if empresa is not None and not any(c["id"] == empresa for c in clientes):
+        sem = no_banco(banco.cliente_sem_analise, empresa)     # cliente criado na integração, ainda sem análise
+        if sem:
+            clientes = clientes + [sem]
     return JSONResponse({"clientes": clientes, "analises": analises})
 
 
@@ -262,14 +349,20 @@ async def criar_lote(request: Request) -> JSONResponse:
         linhas = lt.ler_planilha(lt.CADASTRO_EXEMPLO.read_bytes(), lt.CADASTRO_EXEMPLO.name)
         modo = "SIMULADA"
         empresa = empresa or "Distribuidora fictícia (exemplo)"
-    elif form.get("omie"):
-        # REQ-44: as chaves vêm do formulário, vão só para o Omie e não são gravadas nem registradas em log
-        origem, nome = "OMIE", "Cadastro de produtos do Omie"
+    elif form.get("integracao"):
+        # REQ-73: as chaves guardadas da integração do cliente são decifradas só aqui, vão só para o ERP
+        if not empresa:
+            return erro("Informe o cliente para buscar os produtos pela integração dele.")
         try:
-            linhas, leitura = await run_in_threadpool(omie.listar_produtos, str(form.get("omie_app_key") or ""),
-                                                      str(form.get("omie_app_secret") or ""), MAX_ITENS)
-        except omie.OmieErro as e:
+            integ, app_key, app_secret = integracoes.credenciais_do_cliente(con_banco(), chave_cifra(), empresa)
+            origem, nome = "OMIE", f"Cadastro de produtos do Omie ({integ['nome']})"
+            linhas, leitura = await run_in_threadpool(omie.listar_produtos, app_key, app_secret, MAX_ITENS)
+        except integracoes.IntegracaoErro as e:
             return erro(str(e))
+        except omie.OmieErro as e:
+            return erro(f"{e} Se as chaves mudaram no ERP, troque-as em Integrações.")
+        finally:
+            app_key = app_secret = ""
         if not linhas:
             return erro("O Omie não devolveu nenhum produto ativo para analisar." +
                         (" " + " ".join(leitura) if leitura else ""))
@@ -473,7 +566,12 @@ app = Starlette(routes=[
     Route("/api/info", info),
     Route("/api/historico", historico),
     Route("/api/clientes", clientes),
-    Route("/api/omie/testar", omie_testar, methods=["POST"]),
+    Route("/api/integracoes", listar_integracoes),
+    Route("/api/integracoes", nova_integracao, methods=["POST"]),
+    Route("/api/integracoes/{iid:int}/testar", testar_integracao, methods=["POST"]),
+    Route("/api/integracoes/{iid:int}/chaves", trocar_chaves_integracao, methods=["POST"]),
+    Route("/api/integracoes/{iid:int}", remover_integracao, methods=["DELETE"]),
+    Route("/api/clientes/integracao", associar_integracao, methods=["POST"]),
     Route("/api/credito", calcular_credito, methods=["POST"]),
     Route("/api/modelo.csv", modelo),
     Route("/api/consulta", consultar, methods=["POST"]),

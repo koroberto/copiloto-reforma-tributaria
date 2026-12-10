@@ -265,6 +265,26 @@ details.tec .kv { margin-top: 8px; }
   .steps li { font-size: 0.8rem; padding-inline: 6px; }
   .panel { padding: 16px; }
 }
+/* menu principal: clientes, integrações, crédito */
+.menu { display: flex; gap: 4px; border-bottom: 1px solid var(--line); margin-bottom: 20px; overflow-x: auto; scrollbar-width: none; }
+.menu a { padding: 9px 12px; text-decoration: none; color: var(--muted); font-weight: 500; border-bottom: 3px solid transparent; margin-bottom: -1px; white-space: nowrap; }
+.menu a:hover { color: var(--ink); }
+.menu a[aria-current="page"] { color: var(--accent); border-bottom-color: var(--accent); font-weight: 600; }
+/* integrações (REQ-70 a REQ-75) */
+.via-integ { border: 2px solid var(--accent); background: var(--accent-soft); border-radius: var(--r); padding: 18px; display: grid; gap: 12px; }
+.via-integ .note { color: var(--ink); }
+.drop.secundario { padding: 16px 18px; border-width: 1px; }
+.integ-lista { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
+.integ { border: 1px solid var(--line); border-radius: var(--r); background: var(--surface); padding: 16px 18px; display: grid; gap: 12px; }
+.integ-topo { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; align-items: flex-start; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.chip { display: inline-flex; align-items: center; gap: 2px; padding: 2px 2px 2px 10px; border-radius: 99px; background: var(--bg); border: 1px solid var(--line); font-size: 0.88rem; }
+.chip a { text-decoration: none; color: var(--ink); }
+.chip button { border: 0; background: none; cursor: pointer; color: var(--muted); padding: 2px 8px; font-size: 1rem; line-height: 1; border-radius: 99px; }
+.chip button:hover { background: var(--danger-soft); color: var(--danger); }
+.integ select, .assoc input { padding: 6px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); }
+.assoc { display: inline-flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+.assoc input { width: min(260px, 60vw); }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation-duration: 0s !important; } }
 </style>
 </head>
@@ -277,6 +297,11 @@ details.tec .kv { margin-top: 8px; }
     </a>
     <span class="ia-chip" id="ia-chip"><i></i>Carregando…</span>
   </header>
+  <nav class="menu" aria-label="Seções">
+    <a href="#analises" data-menu="v-home">Clientes</a>
+    <a href="#integracoes" data-menu="v-integ">Integrações</a>
+    <a href="#credito" data-menu="v-credito">Recuperação de crédito</a>
+  </nav>
 
   <ol class="steps" id="steps">
     <li data-s="1"><b>Enviar o cadastro</b>Planilha do ERP, SPED ou XMLs</li>
@@ -293,7 +318,6 @@ details.tec .kv { margin-top: 8px; }
         <p class="lead" id="h-sub"></p>
       </div>
       <div class="actions">
-        <a class="btn" href="#credito">Recuperação de crédito</a>
         <a class="btn primary" href="#nova" id="h-nova">Nova análise</a>
       </div>
     </div>
@@ -349,7 +373,13 @@ details.tec .kv { margin-top: 8px; }
 
     <!-- página de um cliente: as análises dele -->
     <section class="stack" id="h-um" hidden aria-labelledby="h-titulo">
-      <div class="tbl-wrap tbl-card"><table>
+      <section class="panel stack" aria-labelledby="t-h-integ">
+        <div class="sec-head"><h2 id="t-h-integ">Integração com o ERP</h2><a href="#integracoes" class="note">Ver todas as integrações</a></div>
+        <div id="h-integ" class="stack"></div>
+      </section>
+      <h2>Análises</h2>
+      <p class="note" id="h-sem-analise" hidden>Nenhuma análise ainda. Use a integração acima ou "Nova análise deste cliente".</p>
+      <div class="tbl-wrap tbl-card" id="h-analises-tab"><table>
         <thead><tr><th>Data</th><th>Arquivo</th><th class="num">Produtos</th><th>Situação</th><th></th></tr></thead>
         <tbody id="h-analises"></tbody>
       </table></div>
@@ -437,6 +467,50 @@ details.tec .kv { margin-top: 8px; }
     </section>
   </main>
 
+  <!-- ===================== integrações (REQ-70 a REQ-75) ===================== -->
+  <main id="v-integ" class="stack" hidden>
+    <div class="home-head">
+      <div>
+        <h1>Integrações</h1>
+        <p class="lead">Cadastre uma vez as chaves do ERP de cada cliente. As próximas análises dele buscam os produtos direto do ERP, sem pedir as chaves de novo.</p>
+      </div>
+      <div class="actions"><button class="btn primary" type="button" id="i-abrir">Nova integração</button></div>
+    </div>
+    <div id="i-aviso"></div>
+
+    <section class="panel stack" id="i-form" hidden aria-labelledby="t-i-form">
+      <h2 id="t-i-form">Nova integração</h2>
+      <div class="row2 row2-igual">
+        <label class="f" for="i-sistema">Sistema <small>Bling e Tiny nas próximas versões</small>
+          <select id="i-sistema"><option value="OMIE">Omie</option></select></label>
+        <label class="f" for="i-cliente">Cliente <small>opcional: dá para associar depois</small>
+          <input type="text" id="i-cliente" list="lista-clientes" maxlength="80" autocomplete="off" placeholder="Ex.: Distribuidora Silva"></label>
+      </div>
+      <label class="f" for="i-nome">Nome da integração <small>para reconhecer na lista; se ficar vazio, uso "Omie de" + o cliente</small>
+        <input type="text" id="i-nome" maxlength="80" autocomplete="off" placeholder="Ex.: Omie da Distribuidora Silva"></label>
+      <div class="row2 row2-igual">
+        <label class="f" for="i-key">App Key <small>número da chave de integração</small>
+          <input type="text" id="i-key" inputmode="numeric" autocomplete="off" spellcheck="false"></label>
+        <label class="f" for="i-secret">App Secret <small>fica oculto na tela</small>
+          <input type="password" id="i-secret" autocomplete="new-password" spellcheck="false"></label>
+      </div>
+      <p class="note"><a href="https://ajuda.omie.com.br/pt-BR/articles/499061-obtendo-a-chave-de-acesso-para-integracoes-de-api" target="_blank" rel="noopener">Onde acho as chaves?</a> No Omie, só o administrador vê: Meus Aplicativos → engrenagem do aplicativo → Resumo do App → Chave de Integração (API).</p>
+      <div id="i-msg" hidden></div>
+      <div class="actions">
+        <button class="btn primary" type="button" id="i-salvar">Testar a conexão e salvar</button>
+        <button class="btn" type="button" id="i-cancelar">Cancelar</button>
+      </div>
+      <p class="note">Antes de salvar, o Copiloto testa as chaves no Omie. Elas ficam guardadas cifradas no servidor e não voltam para a tela: na lista aparece só o final da App Key. Use com a autorização do cliente, porque código, descrição e NCM dos produtos vão para a IA e ficam no histórico dele.</p>
+    </section>
+
+    <ul class="integ-lista" id="i-lista" aria-label="Integrações cadastradas"></ul>
+    <div class="panel stack vazio" id="i-vazio" hidden>
+      <h3>Nenhuma integração ainda</h3>
+      <p class="muted">Com a integração, você informa a App Key e o App Secret do Omie do cliente uma vez só. Depois, na nova análise desse cliente, é só clicar em "Buscar no Omie e analisar".</p>
+    </div>
+    <datalist id="lista-clientes"></datalist>
+  </main>
+
   <!-- ===================== nova análise ===================== -->
   <main id="v-inicio" class="stack" hidden>
     <p><a href="#analises" class="voltar">← Voltar para as análises</a></p>
@@ -449,10 +523,18 @@ details.tec .kv { margin-top: 8px; }
       <h2 id="t-enviar">Enviar o cadastro de produtos</h2>
       <p class="msg warn">Demonstração acadêmica: envie só dados fictícios ou anonimizados.</p>
       <label class="f" for="empresa">Cliente <small>apelido para achar o cadastro depois; não use CNPJ nem dados pessoais</small>
-        <input type="text" id="empresa" maxlength="80" placeholder="Ex.: Distribuidora Silva" autocomplete="off">
+        <input type="text" id="empresa" maxlength="80" placeholder="Ex.: Distribuidora Silva" autocomplete="off" list="lista-clientes">
       </label>
+      <div class="via-integ" id="via-integ" hidden>
+        <div>
+          <b id="via-integ-titulo">Buscar os produtos pelo Omie</b>
+          <p class="note" id="via-integ-info"></p>
+        </div>
+        <div class="actions"><button class="btn primary" id="integ-importar" type="button">Buscar no Omie e analisar</button></div>
+        <div id="integ-msg" hidden></div>
+      </div>
       <div class="drop" id="drop">
-        <p><b>Arraste o arquivo para cá</b> ou escolha no computador.</p>
+        <p id="drop-titulo"><b>Arraste o arquivo para cá</b> ou escolha no computador.</p>
         <p class="note">O <b>arquivo SPED</b> do cliente (EFD ICMS/IPI ou Contribuições, o mesmo que o escritório já transmite), uma planilha CSV ou Excel com as colunas <span class="mono">código</span>, <span class="mono">descrição</span> e <span class="mono">NCM</span>, ou os XMLs das notas fiscais (pode selecionar vários).</p>
         <input type="file" id="arquivo" accept=".txt,.csv,.xlsx,.xml,text/plain,text/csv,text/xml,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" multiple hidden>
         <button class="btn primary" id="escolher" type="button">Escolher arquivo e analisar</button>
@@ -460,6 +542,7 @@ details.tec .kv { margin-top: 8px; }
         <a href="api/modelo.csv" class="note">Baixar uma planilha modelo</a>
       </div>
       <div id="envio-msg" hidden></div>
+      <p class="note" id="dica-integ">O cliente usa o Omie? <a href="#integracoes" id="dica-integ-link">Cadastre a integração</a> uma vez e as próximas análises dele buscam os produtos direto do ERP, sem planilha.</p>
       <div class="or">ou</div>
       <div class="example">
         <div>
@@ -471,28 +554,6 @@ details.tec .kv { margin-top: 8px; }
           <button class="btn" id="usar-sped" type="button">SPED de exemplo</button>
         </div>
       </div>
-    </section>
-
-    <section class="panel stack" aria-labelledby="t-omie">
-      <div>
-        <h2 id="t-omie">Importar do Omie</h2>
-        <p class="note">Para clientes que usam o Omie: o Copiloto busca os produtos direto do ERP, sem planilha. Use o campo Cliente acima para dar o apelido.</p>
-      </div>
-      <div class="row2 row2-igual">
-        <label class="f" for="omie-key">App Key <small>número da chave de integração</small>
-          <input type="text" id="omie-key" inputmode="numeric" autocomplete="off" spellcheck="false">
-        </label>
-        <label class="f" for="omie-secret">App Secret <small>fica oculto na tela</small>
-          <input type="password" id="omie-secret" autocomplete="off" spellcheck="false">
-        </label>
-      </div>
-      <p class="note"><a href="https://ajuda.omie.com.br/pt-BR/articles/499061-obtendo-a-chave-de-acesso-para-integracoes-de-api" target="_blank" rel="noopener">Onde acho as chaves?</a> No Omie, só o administrador vê: Meus Aplicativos → engrenagem do aplicativo → Resumo do App → Chave de Integração (API).</p>
-      <div class="actions">
-        <button class="btn" id="omie-testar" type="button">Testar conexão</button>
-        <button class="btn primary" id="omie-importar" type="button">Importar do Omie e analisar</button>
-      </div>
-      <div id="omie-msg" hidden></div>
-      <p class="note">As chaves são usadas só nesta importação e não ficam gravadas. Com o Omie entram dados reais do cliente: código, descrição e NCM dos produtos vão para a IA e ficam no histórico deste cliente. Use com a autorização dele.</p>
     </section>
 
     <section class="panel stack" aria-labelledby="t-um">
@@ -690,20 +751,25 @@ async function iniciar() {
     if (info.ia === "gemini") { chip.classList.add("on"); chip.lastChild.textContent = "IA ligada (Gemini)"; }
     else { chip.lastChild.textContent = "Modo demonstração"; chip.title = "Sem chave do Gemini: só o exemplo tem resposta da IA."; }
   } catch (e) { $("ia-chip").lastChild.textContent = "Servidor fora do ar"; }
+  carregarInteg();
   rota();
 }
 
-/* ------------------------------------------------ navegação: #analises, #cliente-ID, #nova, #analise-CHAVE */
+/* ------------------------------------------------ navegação: #analises, #cliente-ID, #nova, #integracoes, #analise-CHAVE */
 function mostrar(vista) {
-  ["v-home", "v-inicio", "v-revisao", "v-credito"].forEach((v) => ($(v).hidden = v !== vista));
-  $("steps").hidden = vista === "v-home" || vista === "v-credito";
+  ["v-home", "v-inicio", "v-revisao", "v-credito", "v-integ"].forEach((v) => ($(v).hidden = v !== vista));
+  $("steps").hidden = vista === "v-home" || vista === "v-credito" || vista === "v-integ";
+  const secao = vista === "v-integ" || vista === "v-credito" ? vista : "v-home";
+  document.querySelectorAll(".menu a").forEach((a) => a.toggleAttribute("aria-current", a.dataset.menu === secao));
+  document.querySelectorAll(".menu a[aria-current]").forEach((a) => a.setAttribute("aria-current", "page"));
   $("dock").hidden = vista !== "v-revisao";
 }
 
 async function rota() {
   const h = decodeURIComponent(location.hash.slice(1));
-  if (h === "nova") { mostrar("v-inicio"); passo(1); }
+  if (h === "nova") { mostrar("v-inicio"); passo(1); msgInteg(""); await carregarInteg(); atualizarViaInteg(); }
   else if (h === "credito") { mostrar("v-credito"); }
+  else if (h === "integracoes") { await telaIntegracoes(); }
   else if (h.startsWith("analise-")) {
     const chave = h.slice(8);
     if (!LOTE || LOTE.id !== chave) {
@@ -738,6 +804,7 @@ async function carregarHome(empresaId) {
   $("h-titulo").textContent = "Clientes";
   $("h-nova").textContent = "Nova análise";
   $("h-nova").dataset.cliente = "";
+  $("h-nova").classList.add("primary");
   $("h-busca").value = LISTA.busca;
   $("h-ordem").value = LISTA.ordem;
   await listarClientes();
@@ -797,9 +864,16 @@ async function carregarCliente(empresaId) {
   const cli = d.clientes.find((c) => c.id === empresaId);
   if (!cli) { if (!d.erro_banco) location.hash = "#analises"; return; }
   $("h-titulo").textContent = cli.apelido;
-  $("h-sub").textContent = `${REGIME[cli.regime] || cli.regime} · ${plural(cli.analises, "análise", "análises")} · ${plural(cli.produtos, "produto", "produtos")} · última em ${cli.ultima}`;
+  $("h-sub").textContent = cli.analises
+    ? `${REGIME[cli.regime] || cli.regime} · ${plural(cli.analises, "análise", "análises")} · ${plural(cli.produtos, "produto", "produtos")} · última em ${cli.ultima}`
+    : `${REGIME[cli.regime] || cli.regime} · nenhuma análise ainda`;
+  $("h-sem-analise").hidden = d.analises.length > 0;
+  $("h-analises-tab").hidden = !d.analises.length;
   $("h-nova").textContent = "Nova análise deste cliente";
   $("h-nova").dataset.cliente = cli.apelido;
+  CLIENTE_ABERTO = cli;
+  await carregarInteg();
+  integracaoDoClienteNaTela();
   $("h-analises").innerHTML = d.analises.map((a) => `<tr>
       <td class="data">${esc(a.data)}</td>
       <td>${esc(a.arquivo || "")}<br><span class="note">${esc(ORIGEM[a.origem] || a.origem)}${a.ia === "gemini" ? " · IA: Gemini" : " · IA: resposta gravada"}</span></td>
@@ -821,8 +895,10 @@ document.addEventListener("click", (e) => {
   const f = e.target.closest("#h-filtros [data-filtro]");
   if (f) { LISTA.filtro = f.dataset.filtro; LISTA.pagina = 1; listarClientes(); return; }
   if (e.target.closest("#h-limpar")) { LISTA.busca = ""; $("h-busca").value = ""; LISTA.pagina = 1; listarClientes(); $("h-busca").focus(); return; }
-  const nova = e.target.closest("#h-nova");
-  if (nova && nova.dataset.cliente) $("empresa").value = nova.dataset.cliente;
+  const nova = e.target.closest('a[href="#nova"]');
+  if (nova) $("empresa").value = nova.dataset.cliente || nova.dataset.novaCliente || "";
+  const cad = e.target.closest("[data-integ-cliente]");
+  if (cad) I_PREFILL = cad.dataset.integCliente;
 });
 
 function msgEnvio(texto, tipo) {
@@ -928,31 +1004,234 @@ function mostrarCredito(d) {
   $("cred-res").scrollIntoView({ behavior: "smooth", block: "start" });
 }
 
-/* ------------------------------------------------ Omie (REQ-44 a 47) */
-function msgOmie(texto, tipo) {
-  const el = $("omie-msg");
+/* ------------------------------------------------ integrações com o ERP (REQ-70 a REQ-75) */
+let INTEG = { sistemas: { OMIE: "Omie" }, integracoes: [], clientes: [], porNome: new Map(), dona: new Map() };
+let I_PREFILL = "";          // cliente vindo da página do cliente ("Cadastrar integração")
+let CLIENTE_ABERTO = null;
+const postJson = (url, corpo, method = "POST") =>
+  api(url, { method, headers: { "Content-Type": "application/json" }, body: corpo === undefined ? undefined : JSON.stringify(corpo) });
+const nomeSistema = (s) => INTEG.sistemas[s] || s;
+const testada = (i) => i.testada_em ? `testada em ${i.testada_em}${i.produtos != null ? ` · ${plural(i.produtos, "produto", "produtos")} no ERP` : ""}` : "ainda não testada";
+
+async function carregarInteg() {
+  try { INTEG = await api("api/integracoes"); INTEG.erro = ""; }
+  catch (e) { INTEG = { sistemas: { OMIE: "Omie" }, integracoes: [], clientes: [], erro: e.message }; }
+  $("lista-clientes").innerHTML = INTEG.clientes.map((c) => `<option value="${esc(c.apelido)}"></option>`).join("");
+  indexarInteg();
+  return INTEG;
+}
+// com 1.000 clientes, nada de varrer listas a cada cartão: um índice por nome e um por cliente → integração
+function indexarInteg() {
+  INTEG.porNome = new Map(INTEG.clientes.map((c) => [c.apelido, c]));
+  INTEG.dona = new Map();
+  INTEG.integracoes.forEach((i) => i.clientes.forEach((c) => INTEG.dona.set(c.id, i)));
+}
+const integDoCliente = (apelido) => {
+  const c = INTEG.porNome && INTEG.porNome.get((apelido || "").trim());
+  return c ? INTEG.dona.get(c.id) : undefined;
+};
+function caixaMsg(el, texto, tipo) {
   el.hidden = !texto; el.className = "msg " + (tipo || "err"); el.textContent = texto || "";
 }
-$("omie-testar").onclick = async () => {
-  const b = $("omie-testar");
-  msgOmie(""); b.disabled = true; b.innerHTML = '<span class="spin" aria-hidden="true"></span>Testando…';
-  try {
-    const d = await api("api/omie/testar", { method: "POST", headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ app_key: $("omie-key").value, app_secret: $("omie-secret").value }) });
-    msgOmie(`Conexão ok: ${d.total_de_produtos} ${d.total_de_produtos === 1 ? "produto cadastrado" : "produtos cadastrados"} no Omie (ativos e inativos).`, "ok");
-  } catch (e) { msgOmie(e.message); }
-  finally { b.disabled = false; b.textContent = "Testar conexão"; }
-};
-$("omie-importar").onclick = () => {
-  msgOmie("");
+const msgInteg = (texto, tipo) => caixaMsg($("integ-msg"), texto, tipo);
+
+// nova análise: com integração, buscar no ERP vira a opção principal; o arquivo continua disponível (REQ-73)
+function atualizarViaInteg() {
+  const integ = integDoCliente($("empresa").value);
+  $("via-integ").hidden = !integ;
+  $("dica-integ").hidden = !!integ;
+  $("drop").classList.toggle("secundario", !!integ);
+  $("escolher").classList.toggle("primary", !integ);
+  $("drop-titulo").innerHTML = integ ? "<b>Ou envie um arquivo</b>, se preferir." : "<b>Arraste o arquivo para cá</b> ou escolha no computador.";
+  $("dica-integ-link").dataset.integCliente = $("empresa").value.trim();
+  if (!integ) return;
+  $("via-integ-titulo").textContent = `Buscar os produtos pelo ${nomeSistema(integ.sistema)}`;
+  $("integ-importar").textContent = `Buscar no ${nomeSistema(integ.sistema)} e analisar`;
+  $("via-integ-info").textContent = `Integração “${integ.nome}”, App Key terminada em ${integ.final_chave}, ${testada(integ)}. As chaves já estão guardadas: é só buscar.`;
+}
+$("empresa").addEventListener("input", atualizarViaInteg);
+$("integ-importar").onclick = () => {
+  msgInteg("");
   const fd = new FormData();
-  fd.append("omie", "1");
+  fd.append("integracao", "1");
   fd.append("empresa", $("empresa").value.trim());
-  fd.append("omie_app_key", $("omie-key").value);
-  fd.append("omie_app_secret", $("omie-secret").value);
-  enviar(fd, $("omie-importar"), "Buscando no Omie e analisando… pode levar alguns minutos", msgOmie)
-    .then(() => { if (location.hash.startsWith("#analise-")) $("omie-secret").value = ""; });
+  enviar(fd, $("integ-importar"), "Buscando no Omie e analisando… pode levar alguns minutos", msgInteg);
 };
+
+// página do cliente: qual integração ele usa (REQ-72)
+function integracaoDoClienteNaTela() {
+  const cli = CLIENTE_ABERTO, el = $("h-integ");
+  if (!cli) return;
+  $("h-nova").classList.toggle("primary", !INTEG.dona.has(cli.id));
+  if (INTEG.erro) { el.innerHTML = `<p class="msg warn">${esc(INTEG.erro)}</p>`; return; }
+  const atual = INTEG.dona.get(cli.id);
+  const outras = INTEG.integracoes.filter((i) => !atual || i.id !== atual.id);
+  const escolher = outras.length ? `<label class="ordem" for="h-integ-sel">${atual ? "Trocar por" : "Usar a integração"}
+      <select id="h-integ-sel"><option value="">Escolha…</option>${outras.map((i) => `<option value="${i.id}">${esc(i.nome)} (${esc(nomeSistema(i.sistema))}, final ${esc(i.final_chave)})</option>`).join("")}</select></label>` : "";
+  const cadastrar = `<a class="btn small" href="#integracoes" data-integ-cliente="${esc(cli.apelido)}">Cadastrar uma integração</a>`;
+  el.innerHTML = atual
+    ? `<p><b>${esc(nomeSistema(atual.sistema))}</b> · ${esc(atual.nome)} · App Key terminada em <span class="mono">${esc(atual.final_chave)}</span><br><span class="note">${esc(testada(atual))}. A nova análise deste cliente busca os produtos por ela, sem pedir as chaves.</span></p>
+       <div class="actions"><button class="btn small primary" type="button" id="h-integ-buscar">Buscar produtos no ${esc(nomeSistema(atual.sistema))} e analisar</button>
+       <button class="btn small" type="button" id="h-integ-tirar">Desassociar</button>${escolher}</div>
+       <div id="h-integ-msg" hidden></div>`
+    : `<p class="muted">Este cliente ainda não tem integração. Com ela, a nova análise busca os produtos direto do ERP, sem planilha e sem pedir as chaves.</p>
+       <div class="actions">${escolher}${cadastrar}</div><div id="h-integ-msg" hidden></div>`;
+}
+async function associar(empresaId, integracaoId, msgEl) {
+  try { const d = await postJson("api/clientes/integracao", { empresa_id: empresaId, integracao_id: integracaoId }); INTEG.integracoes = d.integracoes; indexarInteg(); return true; }
+  catch (e) { if (msgEl) caixaMsg(msgEl, e.message); return false; }
+}
+$("h-integ").addEventListener("change", async (e) => {
+  if (e.target.id !== "h-integ-sel" || !e.target.value) return;
+  if (await associar(CLIENTE_ABERTO.id, +e.target.value, $("h-integ-msg"))) integracaoDoClienteNaTela();
+});
+$("h-integ").addEventListener("click", async (e) => {
+  const buscar = e.target.closest("#h-integ-buscar");
+  if (buscar) {
+    const fd = new FormData();
+    fd.append("integracao", "1");
+    fd.append("empresa", CLIENTE_ABERTO.apelido);
+    buscar.disabled = true;
+    enviar(fd, buscar, "Buscando no Omie e analisando…", (t, tipo) => caixaMsg($("h-integ-msg"), t, tipo))
+      .finally(() => (buscar.disabled = false));
+    return;
+  }
+  if (!e.target.closest("#h-integ-tirar")) return;
+  if (await associar(CLIENTE_ABERTO.id, null, $("h-integ-msg"))) integracaoDoClienteNaTela();
+});
+
+// tela de integrações (REQ-70, REQ-71, REQ-72, REQ-74)
+async function telaIntegracoes() {
+  mostrar("v-integ");
+  await carregarInteg();
+  $("i-aviso").innerHTML = INTEG.erro ? `<div class="msg warn">${esc(INTEG.erro)}</div>` : "";
+  if (I_PREFILL || (!INTEG.integracoes.length && !INTEG.erro)) abrirFormInteg(I_PREFILL);
+  I_PREFILL = "";
+  listarIntegracoes();
+}
+function abrirFormInteg(cliente) {
+  $("i-form").hidden = false; $("i-abrir").hidden = true;
+  caixaMsg($("i-msg"), "");
+  if (cliente) { $("i-cliente").value = cliente; $("i-nome").value = ""; }
+  $("i-nome").placeholder = `Ex.: Omie ${$("i-cliente").value.trim() ? "de " + $("i-cliente").value.trim() : "da Distribuidora Silva"}`;
+  (cliente ? $("i-key") : $("i-cliente")).focus();
+}
+function fecharFormInteg() {
+  $("i-form").hidden = true; $("i-abrir").hidden = false;
+  ["i-cliente", "i-nome", "i-key", "i-secret"].forEach((id) => ($(id).value = ""));
+}
+$("i-abrir").onclick = () => { $("i-aviso").innerHTML = ""; abrirFormInteg(""); };
+$("i-cancelar").onclick = fecharFormInteg;
+$("i-cliente").addEventListener("input", () => { $("i-nome").placeholder = `Ex.: Omie de ${$("i-cliente").value.trim() || "Distribuidora Silva"}`; });
+$("i-salvar").onclick = async () => {
+  const b = $("i-salvar"), cliente = $("i-cliente").value.trim();
+  caixaMsg($("i-msg"), ""); b.disabled = true; b.innerHTML = '<span class="spin" aria-hidden="true"></span>Testando no Omie…';
+  try {
+    const i = await postJson("api/integracoes", { sistema: $("i-sistema").value, nome: $("i-nome").value, cliente,
+                                                  app_key: $("i-key").value, app_secret: $("i-secret").value });
+    fecharFormInteg();
+    await carregarInteg();
+    $("i-aviso").innerHTML = `<div class="msg ok stack"><span>Integração “${esc(i.nome)}” salva. O Omie respondeu: ${plural(i.produtos || 0, "produto cadastrado", "produtos cadastrados")} (ativos e inativos).</span>${cliente ? `<span><a class="btn small primary" href="#nova" data-nova-cliente="${esc(cliente)}">Fazer a análise de ${esc(cliente)} agora</a></span>` : ""}</div>`;
+    listarIntegracoes();
+  } catch (e) { caixaMsg($("i-msg"), e.message); }
+  finally { $("i-secret").value = ""; b.disabled = false; b.textContent = "Testar a conexão e salvar"; }
+};
+
+function cardInteg(i) {
+  return `<li class="integ" data-id="${i.id}">
+    <div class="integ-topo">
+      <div><b>${esc(i.nome)}</b><br><span class="note">${esc(nomeSistema(i.sistema))} · App Key terminada em <span class="mono">${esc(i.final_chave)}</span> · ${esc(testada(i))}</span></div>
+      <div class="actions"><button class="btn small" type="button" data-acao="testar">Testar de novo</button>
+        <button class="btn small" type="button" data-acao="trocar">Trocar as chaves</button>
+        <button class="btn small" type="button" data-acao="remover">Remover</button></div>
+    </div>
+    <div class="chips"><span class="note">${i.clientes.length ? "Clientes:" : "Nenhum cliente associado ainda."}</span>
+      ${i.clientes.map((c) => `<span class="chip"><a href="#cliente-${c.id}">${esc(c.apelido)}</a><button type="button" data-tirar="${c.id}" aria-label="Desassociar ${esc(c.apelido)}" title="Desassociar">×</button></span>`).join("")}
+      ${INTEG.clientes.length > i.clientes.length ? `<form class="assoc" data-associar><label><span class="sr">Associar um cliente a ${esc(i.nome)}</span>
+        <input type="text" list="lista-clientes" maxlength="80" autocomplete="off" placeholder="Associar cliente: digite o nome"></label>
+        <button class="btn small" type="submit">Associar</button></form>` : ""}
+    </div>
+    <div class="stack" data-caixa="trocar" hidden>
+      <div class="row2 row2-igual">
+        <label class="f">Nova App Key<input type="text" data-campo="key" inputmode="numeric" autocomplete="off" spellcheck="false"></label>
+        <label class="f">Novo App Secret<input type="password" data-campo="secret" autocomplete="new-password" spellcheck="false"></label>
+      </div>
+      <div class="actions"><button class="btn small primary" type="button" data-acao="salvar-chaves">Testar e trocar</button>
+        <button class="btn small" type="button" data-acao="fechar">Cancelar</button></div>
+    </div>
+    <div class="msg warn stack" data-caixa="remover" hidden>
+      <span>Remover apaga as chaves guardadas${i.clientes.length ? ` e desfaz a associação com ${plural(i.clientes.length, "cliente", "clientes")}` : ""}. As análises já feitas continuam.</span>
+      <span class="actions"><button class="btn small" type="button" data-acao="confirmar-remover">Sim, remover</button>
+        <button class="btn small" type="button" data-acao="fechar">Cancelar</button></span>
+    </div>
+    <div data-msg hidden></div>
+  </li>`;
+}
+function listarIntegracoes() {
+  $("i-vazio").hidden = !!INTEG.integracoes.length || !!INTEG.erro || !$("i-form").hidden;
+  $("i-lista").innerHTML = INTEG.integracoes.map(cardInteg).join("");
+}
+$("i-lista").addEventListener("submit", async (e) => {
+  const f = e.target.closest("[data-associar]");
+  if (!f) return;
+  e.preventDefault();
+  const li = f.closest(".integ"), id = +li.dataset.id, msg = li.querySelector("[data-msg]");
+  const nome = f.querySelector("input").value.trim();
+  const c = INTEG.porNome.get(nome);
+  if (!c) { caixaMsg(msg, nome ? `Não achei o cliente “${nome}”. Escolha um nome da lista: o cliente aparece aqui depois da primeira análise ou quando é informado ao cadastrar uma integração.` : "Digite o nome do cliente."); return; }
+  const antes = INTEG.dona.get(c.id);
+  if (antes && antes.id === id) { caixaMsg(msg, `${c.apelido} já usa esta integração.`, "warn"); return; }
+  if (await associar(c.id, id, msg)) {
+    listarIntegracoes();
+    caixaMsg($("i-lista").querySelector(`[data-id="${id}"] [data-msg]`),
+      antes ? `${c.apelido} deixou de usar “${antes.nome}” e passou a usar esta integração.` : `${c.apelido} associado.`, "ok");
+  }
+});
+$("i-lista").addEventListener("click", async (e) => {
+  const li = e.target.closest(".integ");
+  if (!li) return;
+  const id = +li.dataset.id, msg = li.querySelector("[data-msg]");
+  const tirar = e.target.closest("[data-tirar]");
+  if (tirar) { if (await associar(+tirar.dataset.tirar, null, msg)) { await carregarInteg(); listarIntegracoes(); } return; }
+  const b = e.target.closest("[data-acao]");
+  if (!b) return;
+  const caixa = (nome) => li.querySelector(`[data-caixa="${nome}"]`);
+  caixaMsg(msg, "");
+  const ocupado = async (rotulo, acao) => {
+    const orig = b.textContent; b.disabled = true; b.innerHTML = `<span class="spin" aria-hidden="true"></span>${rotulo}`;
+    try { return await acao(); } catch (x) { caixaMsg(msg, x.message); return null; } finally { b.disabled = false; b.textContent = orig; }
+  };
+  switch (b.dataset.acao) {
+    case "trocar": caixa("remover").hidden = true; caixa("trocar").hidden = false; li.querySelector('[data-campo="key"]').focus(); break;
+    case "remover": caixa("trocar").hidden = true; caixa("remover").hidden = false; break;
+    case "fechar": caixa("trocar").hidden = caixa("remover").hidden = true; li.querySelectorAll("[data-campo]").forEach((x) => (x.value = "")); break;
+    case "testar": {
+      const r = await ocupado("Testando…", () => postJson(`api/integracoes/${id}/testar`, {}));
+      if (r) { const n = INTEG.integracoes.findIndex((x) => x.id === id); INTEG.integracoes[n] = r; listarIntegracoes();
+        caixaMsg($("i-lista").querySelector(`[data-id="${id}"] [data-msg]`), `Conexão ok: ${plural(r.produtos || 0, "produto", "produtos")} no Omie.`, "ok"); }
+      break;
+    }
+    case "salvar-chaves": {
+      const key = li.querySelector('[data-campo="key"]'), sec = li.querySelector('[data-campo="secret"]');
+      const r = await ocupado("Testando…", () => postJson(`api/integracoes/${id}/chaves`, { app_key: key.value, app_secret: sec.value }));
+      sec.value = "";
+      if (r) { await carregarInteg(); listarIntegracoes();
+        caixaMsg($("i-lista").querySelector(`[data-id="${id}"] [data-msg]`), "Chaves trocadas e testadas.", "ok"); }
+      break;
+    }
+    case "confirmar-remover": {
+      const r = await ocupado("Removendo…", () => postJson(`api/integracoes/${id}`, undefined, "DELETE"));
+      if (r) { await carregarInteg(); listarIntegracoes(); $("i-aviso").innerHTML = '<div class="msg ok">Integração removida e chaves apagadas.</div>'; }
+      break;
+    }
+  }
+});
+
+// envio ao ERP (simulado): já vem escolhido o sistema da integração do cliente
+function erpPadrao() {
+  const ig = LOTE && integDoCliente(LOTE.empresa);
+  if (ig) $("erp-destino").value = ig.sistema.toLowerCase();
+}
 
 /* ------------------------------------------------ um produto */
 $("form-um").addEventListener("submit", async (e) => {
@@ -1329,6 +1608,7 @@ $("rel-receitas").addEventListener("submit", (e) => {
 
 function renderErp() {
   const n = LOTE.itens.length;
+  erpPadrao();
   $("erp-enviar").textContent = `Enviar os ${n} produtos (simulação)`;
   const h = LOTE.envios_erp || [];
   $("erp-hist-sec").hidden = !h.length;
@@ -1359,7 +1639,7 @@ $("duv-copiar").onclick = async () => {
 };
 function integracoes(ia) {
   const linhas = [
-    ["Cadastro do cliente (ERP)", "Planilha CSV ou Excel, SPED (registro 0200), XMLs das notas ou chaves do Omie", "Produtos com código, descrição e NCM", "A cada envio", "Contador", "Manual (arquivo) ou automático pela API do Omie, com as chaves informadas a cada importação"],
+    ["Cadastro do cliente (ERP)", "Planilha CSV ou Excel, SPED (registro 0200), XMLs das notas ou integração com o Omie", "Produtos com código, descrição e NCM", "A cada envio", "Contador", "Manual (arquivo) ou automático pela API do Omie, com as chaves guardadas (cifradas) na integração do cliente"],
     ["IA (Gemini)", "Descrição e NCM de cada produto", "Enquadramento sugerido, confiança e justificativa", "Logo após o envio", "Sistema", ia === "gemini" ? "Automática. Nos exemplos, usa a resposta real do Gemini gravada" : "Simulada neste servidor: só os exemplos têm resposta (do Gemini, gravada)"],
     ["Tabela oficial da Receita", "NCM do produto", "Tratamentos e cClassTrib possíveis", "Em cada produto", "Grupo 4 (atualiza o arquivo)", "Arquivo local extraído da calculadora oficial em 25/11/2026; atualização manual"],
     ["Banco de dados", "Envio, sugestões e decisões", "Histórico para reabrir e conferir depois", "A cada envio e decisão", "Sistema", "Automático (SQLite)"],

@@ -97,6 +97,25 @@ CREATE TABLE IF NOT EXISTS erp_simulado_produto (
     PRIMARY KEY (empresa_id, erp, codigo)
 );
 
+-- Integração com o ERP de um cliente (REQ-70 a REQ-75). As chaves ficam cifradas (copiloto/integracoes.py), com a
+-- chave da cifra fora do banco; a tela só vê os 4 últimos dígitos da App Key.
+CREATE TABLE IF NOT EXISTS integracao (
+    id           INTEGER PRIMARY KEY,
+    nome         TEXT NOT NULL,                -- ex.: "Omie da Distribuidora Silva"
+    sistema      TEXT NOT NULL CHECK (sistema IN ('OMIE')),
+    credencial   TEXT NOT NULL,                -- App Key e App Secret cifrados (Fernet)
+    final_chave  TEXT NOT NULL,                -- 4 últimos dígitos da App Key, para reconhecer na tela
+    produtos     INTEGER,                      -- produtos no ERP no último teste
+    testada_em   TEXT,
+    criada_em    TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
+-- Qual integração cada cliente usa: uma por cliente; a mesma integração pode servir a mais de um.
+CREATE TABLE IF NOT EXISTS cliente_integracao (
+    empresa_id     INTEGER PRIMARY KEY REFERENCES empresa(id),
+    integracao_id  INTEGER NOT NULL REFERENCES integracao(id) ON DELETE CASCADE
+);
+
 -- Cenários de alíquota aprovados (docs/cenarios-aliquotas.md), carregados de dados/cenarios-aliquotas.json.
 CREATE TABLE IF NOT EXISTS cenario_aliquota (
     id          TEXT PRIMARY KEY,               -- ex.: 2027-base
