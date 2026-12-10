@@ -44,6 +44,7 @@ def conectar(caminho: str | Path) -> sqlite3.Connection:
         con.execute("ALTER TABLE enquadramento ADD COLUMN receita TEXT")
     if "demonstracao" not in {c[1] for c in con.execute("PRAGMA table_info(integracao)")}:   # antes de 10/12 (REQ-76)
         con.execute("ALTER TABLE integracao ADD COLUMN demonstracao INTEGER NOT NULL DEFAULT 0")
+    _refazer_notas(con)
     with con:
         for c in cenarios.carregar():
             con.execute(
@@ -73,6 +74,33 @@ BEGIN;
 INSERT INTO cadastro_novo ({colunas}) SELECT {colunas} FROM cadastro;
 DROP TABLE cadastro;
 ALTER TABLE cadastro_novo RENAME TO cadastro;
+COMMIT;
+PRAGMA foreign_keys = ON;""")
+
+
+def _refazer_notas(con: sqlite3.Connection) -> None:
+    """Banco de antes da conferência mensal gravada (REQ-109): nota_fiscal e item_nota eram previstas, com a chave
+    única no banco todo e sem envio nem situação. As duas tabelas são refeitas numa transação, com as linhas que
+    houver copiadas nas colunas que continuam."""
+    if "envio_id" in {c[1] for c in con.execute("PRAGMA table_info(nota_fiscal)")}:
+        return
+    esquema = SCHEMA.read_text(encoding="utf-8")
+    partes = []
+    for tabela in ("nota_fiscal", "item_nota"):
+        ddl = re.search(rf"CREATE TABLE IF NOT EXISTS {tabela} \(.*?\n\);", esquema, re.S).group(0)
+        antigas = [c[1] for c in con.execute(f"PRAGMA table_info({tabela})")]
+        colunas = ", ".join(c for c in antigas if c in re.findall(r"^\s{4}(\w+)\s", ddl, re.M))
+        partes.append(f"""{ddl.replace(f"CREATE TABLE IF NOT EXISTS {tabela} (", f"CREATE TABLE {tabela}_nova (")}
+INSERT INTO {tabela}_nova ({colunas}) SELECT {colunas} FROM {tabela};""")
+    con.commit()
+    con.executescript(f"""PRAGMA foreign_keys = OFF;
+BEGIN;
+{partes[0]}
+{partes[1]}
+DROP TABLE item_nota;
+DROP TABLE nota_fiscal;
+ALTER TABLE nota_fiscal_nova RENAME TO nota_fiscal;
+ALTER TABLE item_nota_nova RENAME TO item_nota;
 COMMIT;
 PRAGMA foreign_keys = ON;""")
 

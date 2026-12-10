@@ -7,8 +7,9 @@
 -- Datas em UTC (datetime('now') do SQLite): na tela, converter para o horário de Brasília (UTC−3).
 --
 -- Em uso desde 30/11: empresa, cadastro, produto, enquadramento, cenario_aliquota.
--- Desde 10/12: escritorio, usuario, sessao e token_api (login e papéis).
--- Previstas (roadmap): nota_fiscal, item_nota (conferência mensal e custo/preço), simulacao, resultado_produto.
+-- Desde 10/12: escritorio, usuario, sessao e token_api (login e papéis); envio_nota, nota_fiscal e item_nota
+-- (histórico da conferência mensal das notas emitidas, REQ-109 a REQ-113).
+-- Previstas (roadmap): simulacao, resultado_produto (relatório de margem).
 
 PRAGMA foreign_keys = ON;
 
@@ -175,24 +176,39 @@ CREATE TABLE IF NOT EXISTS cenario_aliquota (
     fonte       TEXT NOT NULL
 );
 
--- Previstas -------------------------------------------------------------------------------------------------
+-- Envio dos XMLs do mês de um cliente para a conferência mensal (REQ-109). Os arquivos que não deu para ler
+-- ficam aqui, com o motivo; as notas lidas vão para nota_fiscal.
+CREATE TABLE IF NOT EXISTS envio_nota (
+    id          INTEGER PRIMARY KEY,
+    empresa_id  INTEGER NOT NULL REFERENCES empresa(id),
+    enviado_em  TEXT NOT NULL DEFAULT (datetime('now')),
+    arquivos    INTEGER NOT NULL,               -- quantos arquivos vieram no envio
+    nao_lidos   TEXT NOT NULL DEFAULT '[]'      -- JSON: arquivo e motivo de cada XML não lido (REQ-107)
+);
 
--- Nota fiscal de entrada ou saída da empresa (sem CNPJ, nome ou endereço de terceiros).
+-- Nota fiscal emitida pela empresa (sem CNPJ, nome ou endereço de terceiros). A chave de acesso é única dentro da
+-- empresa: a mesma nota enviada de novo substitui a anterior, com os itens (REQ-110).
 CREATE TABLE IF NOT EXISTS nota_fiscal (
     id            INTEGER PRIMARY KEY,
     empresa_id    INTEGER NOT NULL REFERENCES empresa(id),
-    chave         TEXT NOT NULL UNIQUE,         -- chave de acesso de 44 dígitos
+    envio_id      INTEGER REFERENCES envio_nota(id),   -- vazio só em nota de banco anterior a 10/12
+    chave         TEXT NOT NULL,                -- chave de acesso de 44 dígitos
     direcao       TEXT NOT NULL CHECK (direcao IN ('ENTRADA', 'SAIDA')),
+    modelo        TEXT,                         -- 55 = NF-e, 65 = NFC-e
+    numero        TEXT,                         -- nNF
+    competencia   TEXT,                         -- AAAA-MM da emissão, ou "sem data"
     data_emissao  TEXT,
     uf_origem     TEXT,
-    uf_destino    TEXT
+    uf_destino    TEXT,
+    UNIQUE (empresa_id, chave)
 );
 
--- Item da nota. cclasstrib_emitido é o que saiu na nota: a conferência mensal compara com o enquadramento aprovado.
+-- Item da nota, com a conferência como ficou no envio (REQ-109, REQ-113): o cClassTrib emitido, o aprovado na
+-- análise liberada mais recente e a situação. Mudar a decisão depois não muda o que está gravado aqui.
 CREATE TABLE IF NOT EXISTS item_nota (
     id                  INTEGER PRIMARY KEY,
-    nota_id             INTEGER NOT NULL REFERENCES nota_fiscal(id),
-    produto_id          INTEGER REFERENCES produto(id),   -- vazio quando a compra não foi ligada a um produto
+    nota_id             INTEGER NOT NULL REFERENCES nota_fiscal(id) ON DELETE CASCADE,
+    produto_id          INTEGER REFERENCES produto(id),   -- o produto aprovado que casou; vazio = produto novo
     numero              INTEGER NOT NULL,
     codigo              TEXT,
     descricao           TEXT,
@@ -206,9 +222,18 @@ CREATE TABLE IF NOT EXISTS item_nota (
     ipi                 TEXT,
     pis                 TEXT,
     cofins              TEXT,
+    cst_emitido         TEXT,
     cclasstrib_emitido  TEXT,
+    cclasstrib_aprovado TEXT,                   -- vazio = produto sem enquadramento aprovado (produto novo)
+    enquadramento_aprovado TEXT,
+    codigo_aprovado     TEXT,                   -- código do produto aprovado que casou com o item
+    casou_por           TEXT,                   -- codigo, ncm_descricao ou vazio (REQ-102)
+    -- situação do REQ-103 a REQ-105 (uma de conferencia_mensal.SITUACOES)
+    situacao            TEXT CHECK (situacao IN ('OK', 'CCLASSTRIB_DIVERGENTE', 'CCLASSTRIB_AUSENTE', 'CODIGO_INEXISTENTE', 'PRODUTO_SEM_ENQUADRAMENTO')),
     UNIQUE (nota_id, numero)
 );
+
+-- Previstas -------------------------------------------------------------------------------------------------
 
 -- Rodada do relatório de margem num cenário.
 CREATE TABLE IF NOT EXISTS simulacao (

@@ -15,12 +15,18 @@ from pathlib import Path
 RAIZ = Path(__file__).resolve().parent.parent
 SCHEMA = RAIZ / "copiloto" / "schema.sql"
 LARG, CAB, LINHA = 300, 30, 17
-W, H = 1600, 930
+W, H = 2380, 1130
+TOPO, FUNDO = 92, 1040            # faixas livres acima e abaixo das tabelas, para ligações longas
 
+# Colunas (x): acesso | integrações e ERP | empresa e análise | produto | notas do mês | margem (prevista)
 POS = {
-    "cadastro": (40, 120), "empresa": (440, 120), "nota_fiscal": (840, 120), "simulacao": (1240, 120),
-    "enquadramento": (40, 370), "produto": (440, 370), "item_nota": (840, 370), "cenario_aliquota": (1240, 290),
-    "resultado_produto": (1240, 500),
+    "escritorio": (40, 110), "usuario": (40, 250), "sessao": (40, 500), "token_api": (40, 650),
+    "integracao": (440, 110), "cliente_integracao": (440, 370), "erp_simulado_produto": (440, 490),
+    "envio_erp": (440, 650),
+    "empresa": (840, 110), "cadastro": (840, 300), "enquadramento": (840, 540),
+    "produto": (1240, 300),
+    "envio_nota": (1640, 110), "nota_fiscal": (1640, 280), "item_nota": (1640, 550),
+    "cenario_aliquota": (2040, 110), "simulacao": (2040, 300), "resultado_produto": (2040, 460),
 }
 
 
@@ -74,18 +80,38 @@ def caixa(nome, cols):
     return x, y, LARG, CAB + LINHA * len(cols) + 8
 
 
+def especiais_do_layout(pai, filha, cx):
+    """Ligações que contornam outras tabelas (pelos corredores entre as colunas ou pelas faixas de cima e de baixo).
+    Também usadas por scripts/diagrama_banco.py, que tem o mesmo layout."""
+    px, py, pw, ph = cx[pai]
+    fx, fy, fw, fh = cx[filha]
+    ix, iy, iw, ih = cx["integracao"]
+    vao = (iy + ih + cx["cliente_integracao"][1]) / 2          # entre integracao e cliente_integracao
+    rotas = {
+        ("escritorio", "empresa"): [(px + pw / 2, py), (px + pw / 2, TOPO), (fx + 40, TOPO), (fx + 40, fy)],
+        ("empresa", "usuario"): [(px, py + 80), (px - 65, py + 80), (px - 65, vao), (fx + fw, vao)],
+        ("empresa", "cliente_integracao"): [(px, py + 100), (px - 50, py + 100), (px - 50, fy + 36), (fx + fw, fy + 36)],
+        ("empresa", "erp_simulado_produto"): [(px, py + 120), (px - 35, py + 120), (px - 35, fy + 50),
+                                              (fx + fw, fy + 50)],
+        ("cadastro", "envio_erp"): [(px, py + 150), (px - 20, py + 150), (px - 20, fy + 50), (fx + fw, fy + 50)],
+        ("usuario", "token_api"): [(px, py + ph - 20), (20, py + ph - 20), (20, fy + 40), (fx, fy + 40)],
+        ("empresa", "produto"): [(px + pw, py + 110), (px + pw + 50, py + 110), (px + pw + 50, fy + 40), (fx, fy + 40)],
+        ("produto", "enquadramento"): [(px, py + 120), (px - 50, py + 120), (px - 50, fy + 60), (fx + fw, fy + 60)],
+        ("empresa", "nota_fiscal"): [(px + pw, py + 90), (fx - 50, py + 90), (fx - 50, fy + 50), (fx, fy + 50)],
+        ("produto", "item_nota"): [(px + pw, py + 100), (fx - 35, py + 100), (fx - 35, fy + 60), (fx, fy + 60)],
+        ("empresa", "simulacao"): [(px + pw - 40, py), (px + pw - 40, TOPO), (fx - 50, TOPO), (fx - 50, fy + 50),
+                                   (fx, fy + 50)],
+        ("produto", "resultado_produto"): [(px + pw / 2, py + ph), (px + pw / 2, FUNDO), (fx + fw / 2, FUNDO),
+                                           (fx + fw / 2, fy + fh)],
+    }
+    return {(pai, filha): rotas[(pai, filha)]} if (pai, filha) in rotas else {}
+
+
 def rota(pai, filha, cx):
     """Pontos da ligação, do pai (lado "um") para a filha (lado "muitos")."""
     px, py, pw, ph = cx[pai]
     fx, fy, fw, fh = cx[filha]
-    especiais = {
-        ("empresa", "simulacao"): [(px + pw - 60, py), (px + pw - 60, 88), (fx + fw / 2, 88), (fx + fw / 2, fy)],
-        ("simulacao", "resultado_produto"): [(px + pw, py + 60), (px + pw + 30, py + 60), (px + pw + 30, fy + 50),
-                                             (fx + fw, fy + 50)],
-        ("produto", "resultado_produto"): [(px + pw / 2, py + ph), (px + pw / 2, 830), (fx + fw / 2, 830),
-                                           (fx + fw / 2, fy + fh)],
-        ("cenario_aliquota", "simulacao"): [(px + pw / 2, py), (fx + fw / 2, fy + fh)],
-    }
+    especiais = especiais_do_layout(pai, filha, cx)
     if (pai, filha) in especiais:
         return especiais[(pai, filha)]
     if fx >= px + pw or px >= fx + fw:              # lado a lado
@@ -161,7 +187,7 @@ def svg(tabelas, previstas, fks):
                      f'<text x="{x + 176}" y="{yy}" font-size="11" fill="#4a5563" font-family="IBM Plex Mono, '
                      f'monospace">{tipo}</text><text x="{x + w - 8}" y="{yy}" font-size="10.5" text-anchor="end" '
                      f'fill="#3d6fa8" font-weight="600">{" ".join(marcas)}</text>')
-    leg = ["Azul: tabelas em uso desde 30/11/2026. Cinza tracejado: previstas no roadmap.",
+    leg = ["Azul: tabelas em uso. Cinza tracejado: previstas no roadmap (relatório de margem).",
            "Pontas: || = exatamente um · |o = zero ou um · o< = zero ou muitos. Ex.: uma empresa tem zero ou muitos "
            "produtos; cada produto é de exatamente uma empresa.",
            "Gerado de copiloto/schema.sql por scripts/der_banco.py. Sem CNPJ, CPF, nome ou endereço; datas em UTC."]

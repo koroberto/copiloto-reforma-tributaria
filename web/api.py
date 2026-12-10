@@ -26,7 +26,7 @@ from starlette.responses import FileResponse, HTMLResponse, JSONResponse, Respon
 from starlette.routing import Mount, Route
 from starlette.staticfiles import StaticFiles
 
-from copiloto import acesso, banco, credito, erp, integracoes, omie, relatorio
+from copiloto import acesso, banco, conferencia_historico, credito, erp, integracoes, omie, relatorio
 from copiloto import lote as lt
 from copiloto.tabela_oficial import opcoes_cclasstrib
 from web import relatorio_html
@@ -676,6 +676,71 @@ async def modelo(_: Request) -> Response:
                     headers={"Content-Disposition": 'attachment; filename="modelo-cadastro.csv"'})
 
 
+# ---------------------------------------------------------------- conferência mensal (REQ-109 a REQ-113, REQ-119)
+
+CLIENTE_NAO_ACHADO = "Este cliente não foi encontrado."
+MAX_NOTAS = 2000                                               # XMLs por envio
+
+
+def _empresa_da_rota(request: Request) -> int | None:
+    """O cliente da rota, se for do escritório de quem pede (INV-1). Senão, None = 404."""
+    empresa_id = int(request.path_params["eid"])
+    return empresa_id if minha_empresa(request, empresa_id) else None
+
+
+async def enviar_notas(request: Request) -> JSONResponse:
+    """O contador envia os XMLs emitidos no mês; tudo fica gravado como no dia do envio (REQ-109 a REQ-112)."""
+    empresa_id = _empresa_da_rota(request)
+    if empresa_id is None:
+        return erro(CLIENTE_NAO_ACHADO, 404)
+    form = await request.form()
+    arquivos = []
+    for a in form.getlist("arquivos"):
+        if hasattr(a, "read"):
+            dados = await a.read()
+            if len(dados) > MAX_BYTES:      # recusa o envio inteiro, antes de gravar qualquer coisa
+                return erro(f"O arquivo {a.filename} passa de 5 MB. Nada foi gravado: tire-o e envie de novo.")
+            arquivos.append((a.filename or "nota.xml", dados))
+    if not arquivos:
+        return erro("Escolha os XMLs das notas emitidas no mês (NF-e e NFC-e).")
+    if len(arquivos) > MAX_NOTAS:
+        return erro(f"Envie até {MAX_NOTAS:,} notas por vez.".replace(",", "."))
+    notas, nao_lidos = await run_in_threadpool(conferencia_historico.ler_envio, arquivos)   # o banco fica aqui
+    try:
+        r = conferencia_historico.gravar_notas(con_banco(), empresa_id, len(arquivos), notas, nao_lidos)
+    except conferencia_historico.SemAnaliseLiberada as e:
+        return erro(str(e), 409)
+    return JSONResponse(r)
+
+
+async def ver_conferencias(request: Request) -> JSONResponse:
+    """Competências gravadas do cliente (a mais recente primeiro) ou, com ?competencia=AAAA-MM, o detalhe (REQ-113)."""
+    empresa_id = _empresa_da_rota(request)
+    if empresa_id is None:
+        return erro(CLIENTE_NAO_ACHADO, 404)
+    competencia = (request.query_params.get("competencia") or "").strip()[:20]
+    if not competencia:
+        return JSONResponse({"competencias": conferencia_historico.listar_competencias(con_banco(), empresa_id)})
+    detalhe = conferencia_historico.detalhe_competencia(con_banco(), empresa_id, competencia)
+    if detalhe is None:
+        return erro(f"Não há notas gravadas da competência {competencia} para este cliente.", 404)
+    return JSONResponse(detalhe)
+
+
+async def baixar_produtos_novos(request: Request) -> Response:
+    """Planilha dos produtos novos da competência, pronta para a "Nova análise" (REQ-119)."""
+    empresa_id = _empresa_da_rota(request)
+    if empresa_id is None:
+        return erro(CLIENTE_NAO_ACHADO, 404)
+    competencia = (request.query_params.get("competencia") or "").strip()[:20]
+    planilha = conferencia_historico.produtos_novos_csv(con_banco(), empresa_id, competencia) if competencia else None
+    if planilha is None:
+        return erro(f"Não há notas gravadas da competência {competencia or '(não informada)'} para este cliente.", 404)
+    nome = "produtos-novos-" + "".join(c for c in competencia if c.isalnum() or c == "-") + ".csv"
+    return Response(planilha, media_type="text/csv; charset=utf-8",
+                    headers={"Content-Disposition": f'attachment; filename="{nome}"'})
+
+
 # ---------------------------------------------------------------- rotas de acesso (REQ-86 a REQ-93)
 
 async def login(request: Request) -> JSONResponse:
@@ -832,6 +897,9 @@ app = Starlette(lifespan=ciclo_de_vida, routes=[
     Route("/api/integracoes/{iid:int}/chaves", exige(trocar_chaves_integracao), methods=["POST"]),
     Route("/api/integracoes/{iid:int}", exige(remover_integracao), methods=["DELETE"]),
     Route("/api/clientes/integracao", exige(associar_integracao), methods=["POST"]),
+    Route("/api/clientes/{eid:int}/notas", exige(enviar_notas), methods=["POST"]),
+    Route("/api/clientes/{eid:int}/conferencias", exige(ver_conferencias)),
+    Route("/api/clientes/{eid:int}/conferencias/produtos-novos.csv", exige(baixar_produtos_novos)),
     Route("/api/credito", exige(calcular_credito), methods=["POST"]),
     Route("/api/modelo.csv", exige(modelo)),
     Route("/api/consulta", exige(consultar), methods=["POST"]),

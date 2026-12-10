@@ -183,6 +183,12 @@ def conferir_xmls(arquivos: list[tuple[str, bytes]], enquadramento: list[dict]) 
           tudo_certo (bool).
       "nao_lidos": XMLs que não deu para ler: arquivo e motivo.
     """
+    notas, nao_lidos = ler_notas(arquivos)
+    return {**conferir_notas(notas, enquadramento), "nao_lidos": nao_lidos}
+
+
+def ler_notas(arquivos: list[tuple[str, bytes]]) -> tuple[list[NFe], list[dict]]:
+    """Lê os XMLs (nome, conteúdo). Devolve as notas lidas e os não lidos (arquivo e motivo), sem parar (REQ-107)."""
     notas, nao_lidos = [], []
     for nome, conteudo in arquivos:
         try:
@@ -192,4 +198,4 @@ def conferir_xmls(arquivos: list[tuple[str, bytes]], enquadramento: list[dict]) 
         except Exception as erro:  # noqa: BLE001 - qualquer XML ruim vira um aviso, como em lote.ler_xmls
             motivo = str(erro).split(": ", 1)[-1]   # ler_nfe põe a origem na frente; aqui ela é o nome do arquivo
             nao_lidos.append({"arquivo": nome, "motivo": motivo or erro.__class__.__name__})
-    return {**conferir_notas(notas, enquadramento), "nao_lidos": nao_lidos}
+    return notas, nao_lidos

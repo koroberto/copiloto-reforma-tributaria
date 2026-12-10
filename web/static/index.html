@@ -463,6 +463,24 @@ details.tec .kv { margin-top: 8px; }
         <thead><tr><th>Data</th><th>Arquivo</th><th class="num">Produtos</th><th>Situação</th><th></th></tr></thead>
         <tbody id="h-analises"></tbody>
       </table></div>
+
+      <!-- conferência mensal das notas emitidas (REQ-109 a REQ-114, REQ-119) -->
+      <section class="panel stack" id="h-conf" aria-labelledby="t-h-conf">
+        <h2 id="t-h-conf">Conferência mensal</h2>
+        <p class="note">Todo mês, envie os XMLs das NF-e e NFC-e que o cliente emitiu. O Copiloto confere se cada produto saiu com o código da Reforma (cClassTrib) aprovado na análise e guarda o resultado de cada mês, como ficou no dia do envio.</p>
+        <div class="drop secundario" id="h-conf-drop">
+          <p><b>XMLs das notas emitidas no mês</b> (pode selecionar vários; até 5 MB cada).</p>
+          <input type="file" id="h-conf-arquivos" accept=".xml,text/xml" multiple hidden>
+          <button class="btn primary" id="h-conf-escolher" type="button">Enviar os XMLs do mês</button>
+        </div>
+        <div id="h-conf-msg" hidden></div>
+        <p class="note" id="h-conf-vazio" hidden>Nenhum mês conferido ainda.</p>
+        <div class="tbl-wrap tbl-card" id="h-conf-tab" hidden><table>
+          <thead><tr><th>Mês</th><th class="num">Notas</th><th class="num">Itens</th><th>Resultado</th><th>Enviado em</th><th></th></tr></thead>
+          <tbody id="h-conf-lista"></tbody>
+        </table></div>
+        <div class="stack" id="h-conf-detalhe" hidden></div>
+      </section>
     </section>
 
     <footer>
@@ -1105,9 +1123,11 @@ async function carregarCliente(empresaId) {
   $("h-nova").textContent = "Nova análise deste cliente";
   $("h-nova").dataset.cliente = cli.apelido;
   $("h-liberar").onclick = () => store("acesso-empresa", String(cli.id));
+  if (!CLIENTE_ABERTO || CLIENTE_ABERTO.id !== cli.id) { CONF_ABERTA = null; msgConf(""); }
   CLIENTE_ABERTO = cli;
   await carregarInteg();
   integracaoDoClienteNaTela();
+  carregarConferencias(cli.id);
   $("h-analises").innerHTML = d.analises.map((a) => `<tr>
       <td class="data">${esc(a.data)}</td>
       <td>${esc(a.arquivo || "")}<br><span class="note">${esc(ORIGEM[a.origem] || a.origem)} · ${esc(IA_NOME[a.ia] || "IA: " + a.ia)}</span></td>
@@ -1115,6 +1135,104 @@ async function carregarCliente(empresaId) {
       <td>${(SITUACAO[a.situacao] || (() => ""))(a)}</td>
       <td><a class="btn small ${a.situacao === "PRONTA" ? "" : "primary"}" href="#analise-${encodeURIComponent(a.chave)}">${a.situacao === "PRONTA" ? "Abrir" : "Continuar"}</a></td></tr>`).join("");
 }
+
+/* ------------------------------------------------ conferência mensal (REQ-109 a REQ-114, REQ-119) */
+const MESES = ["janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho", "agosto", "setembro", "outubro", "novembro", "dezembro"];
+const mesExtenso = (c) => /^\d{4}-\d{2}$/.test(c) ? `${MESES[+c.slice(5) - 1]} de ${c.slice(0, 4)}` : "notas sem data";
+const MODELO = { "55": "NF-e", "65": "NFC-e" };
+let CONF_ABERTA = null;
+
+function msgConf(texto, tipo) {
+  const el = $("h-conf-msg");
+  el.hidden = !texto; el.className = "msg " + (tipo || "err"); el.textContent = texto || "";
+}
+
+async function carregarConferencias(empresaId, abrir) {
+  $("h-conf-detalhe").hidden = true;
+  let d;
+  try { d = await api(`api/clientes/${empresaId}/conferencias`); }
+  catch (e) { msgConf(e.message, "warn"); $("h-conf-vazio").hidden = true; $("h-conf-tab").hidden = true; return; }
+  const lista = d.competencias;
+  $("h-conf-vazio").hidden = lista.length > 0;
+  $("h-conf-tab").hidden = !lista.length;
+  $("h-conf-lista").innerHTML = lista.map((b) => {
+    const fora = b.itens - b.contagens.OK;
+    return `<tr>
+      <td><b>${esc(mesExtenso(b.competencia))}</b></td>
+      <td class="num">${b.notas}</td>
+      <td class="num">${b.itens}</td>
+      <td>${b.tudo_certo ? `<span class="pill zero">Tudo certo</span>` : `<span class="pill rev">${plural(fora, "item a corrigir", "itens a corrigir")}</span>`}</td>
+      <td class="data">${esc(b.enviado_em)}</td>
+      <td><button class="btn small" type="button" data-conf-comp="${esc(b.competencia)}">Ver o mês</button></td></tr>`;
+  }).join("");
+  const alvo = abrir || (CONF_ABERTA && lista.some((b) => b.competencia === CONF_ABERTA) ? CONF_ABERTA : null);
+  if (alvo) await verCompetencia(empresaId, alvo);
+}
+
+async function verCompetencia(empresaId, competencia) {
+  let d;
+  try { d = await api(`api/clientes/${empresaId}/conferencias?competencia=${encodeURIComponent(competencia)}`); }
+  catch (e) { msgConf(e.message); return; }
+  CONF_ABERTA = competencia;
+  const r = d.resumo, el = $("h-conf-detalhe");
+  const planilha = `api/clientes/${empresaId}/conferencias/produtos-novos.csv?competencia=${encodeURIComponent(competencia)}`;
+  el.innerHTML = `
+    <div class="sec-head"><h3>${esc(mesExtenso(competencia))}</h3>
+      <span class="note">${plural(r.notas, "nota", "notas")} · ${plural(r.itens, "item", "itens")} · ${plural(r.contagens.OK, "com o código certo", "com o código certo")}</span></div>
+    ${r.tudo_certo ? `<div class="msg ok">Todos os itens saíram com o código aprovado. Nada a fazer neste mês.</div>` : `
+    <ul class="lista-duv">${r.pendencias.map((p) => `<li><b>${esc(p.situacao_em_palavras)}</b> (${plural(p.quantidade, "item", "itens")}). ${esc(p.o_que_fazer)}</li>`).join("")}</ul>`}
+    ${d.itens.length ? `<div class="tbl-wrap"><table>
+      <thead><tr><th>Nota</th><th>Produto</th><th>Saiu com</th><th>Aprovado</th><th>O que aconteceu</th></tr></thead>
+      <tbody>${d.itens.map((i) => `<tr>
+        <td class="data">${esc(MODELO[i.modelo] || "Nota")} ${esc(i.nota)}<br><span class="note">item ${i.item}</span></td>
+        <td>${esc(i.descricao)}<br><span class="note">código ${esc(i.codigo)}</span></td>
+        <td>${i.cclasstrib_emitido ? esc(i.cclasstrib_emitido) : `<span class="note">sem código</span>`}</td>
+        <td>${i.cclasstrib_aprovado ? esc(i.cclasstrib_aprovado) : `<span class="note">ainda não analisado</span>`}</td>
+        <td><b>${esc(i.situacao_em_palavras)}</b><br><span class="note">${esc(i.o_que_fazer)}</span></td></tr>`).join("")}</tbody>
+    </table></div>` : ""}
+    ${d.produtos_novos.length ? `<div class="stack">
+      <h3>Produtos novos</h3>
+      <p class="note">Vendidos no mês, mas ainda sem código aprovado. Baixe a planilha e envie em "Nova análise deste cliente" para decidir o código de cada um.</p>
+      <ul class="lista-duv">${d.produtos_novos.map((p) => `<li><b>${esc(p.descricao)}</b> <span class="note">código ${esc(p.codigo)} · NCM ${esc(p.ncm)} · ${p.notas.length === 1 ? "nota" : "notas"} ${esc(p.notas.join(", "))}</span></li>`).join("")}</ul>
+      <div class="actions"><a class="btn" href="${planilha}" download>Baixar a planilha dos produtos novos</a></div></div>` : ""}
+    ${d.nao_lidos.length ? `<div class="stack">
+      <h3>Arquivos não lidos</h3>
+      <ul class="lista-duv">${d.nao_lidos.map((n) => `<li><b>${esc(n.arquivo)}</b>: ${esc(n.motivo)}</li>`).join("")}</ul></div>` : ""}`;
+  el.hidden = false;
+}
+
+async function enviarNotas(files) {
+  if (!files || !files.length || !CLIENTE_ABERTO) return;
+  const empresaId = CLIENTE_ABERTO.id, botao = $("h-conf-escolher"), original = botao.innerHTML;
+  const fd = new FormData();
+  for (const f of files) fd.append("arquivos", f);
+  msgConf("");
+  botao.disabled = true; botao.innerHTML = `<span class="spin" aria-hidden="true"></span>Conferindo as notas…`;
+  try {
+    const r = await api(`api/clientes/${empresaId}/notas`, { method: "POST", body: fd });
+    if (r.resumo.length) {
+      const ignorados = r.nao_lidos.length ? ` ${plural(r.nao_lidos.length, "arquivo não foi lido", "arquivos não foram lidos")}: veja o motivo no mês.` : "";
+      msgConf(`Notas conferidas e guardadas: ${r.resumo.map((b) => mesExtenso(b.competencia)).join(", ")}.${ignorados}`, "ok");
+    } else {
+      msgConf(`Nenhuma nota foi lida. ${r.nao_lidos.map((n) => `${n.arquivo}: ${n.motivo}`).join(" · ")}`, "warn");
+    }
+    await carregarConferencias(empresaId, r.resumo.length ? r.resumo[0].competencia : null);
+  } catch (e) { msgConf(e.message); }
+  finally { botao.disabled = false; botao.innerHTML = original; $("h-conf-arquivos").value = ""; }
+}
+
+$("h-conf-escolher").onclick = () => $("h-conf-arquivos").click();
+$("h-conf-arquivos").onchange = (e) => enviarNotas(e.target.files);
+(() => {
+  const drop = $("h-conf-drop");
+  ["dragenter", "dragover"].forEach((ev) => drop.addEventListener(ev, (e) => { e.preventDefault(); drop.classList.add("over"); }));
+  ["dragleave", "drop"].forEach((ev) => drop.addEventListener(ev, (e) => { e.preventDefault(); drop.classList.remove("over"); }));
+  drop.addEventListener("drop", (e) => enviarNotas(e.dataTransfer.files));
+})();
+document.addEventListener("click", (e) => {
+  const b = e.target.closest("[data-conf-comp]");
+  if (b && CLIENTE_ABERTO) verCompetencia(CLIENTE_ABERTO.id, b.dataset.confComp).then(() => $("h-conf-detalhe").scrollIntoView({ block: "nearest" }));
+});
 
 let buscaTimer = null;
 $("h-busca").addEventListener("input", (e) => {

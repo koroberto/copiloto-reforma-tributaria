@@ -1,0 +1,254 @@
+"""Histórico da conferência mensal no banco (REQ-109 a REQ-113, REQ-119).
+
+O contador envia os XMLs do mês de um cliente; cada nota, cada item e a situação do item ficam gravados como
+estavam no dia do envio (nota_fiscal e item_nota, em copiloto/schema.sql). A conferência usa as regras de
+`conferencia_mensal` sem mudar nada nelas, contra a decisão mais recente de cada produto entre as análises com
+planilha liberada. O envio só lê produto, cadastro e enquadramento: nunca escreve neles (INV-2).
+
+O resumo, os itens fora do OK e os produtos novos saem sempre do banco, para o reenvio de uma nota (mesma chave,
+mesma empresa) contar uma vez só.
+"""
+
+from __future__ import annotations
+
+import csv
+import io
+import json
+import sqlite3
+
+from copiloto.banco import para_brasilia
+from copiloto.conferencia_mensal import (O_QUE_FAZER, SEM_DATA, SITUACOES, _codigo, _ncm, _normalizar, _resumo,
+                                         conferir_notas, ler_notas)
+from copiloto.nfe import NFe
+
+# A situação em palavras, para a tela (nunca o código interno, REQ-57 e REQ-114).
+SITUACAO_EM_PALAVRAS = {
+    "OK": "Saiu com o código certo",
+    "CCLASSTRIB_DIVERGENTE": "Saiu com um código da Reforma diferente do aprovado",
+    "CCLASSTRIB_AUSENTE": "Saiu sem o código da Reforma",
+    "CODIGO_INEXISTENTE": "Saiu com um código da Reforma que não existe",
+    "PRODUTO_SEM_ENQUADRAMENTO": "Produto ainda não analisado",
+}
+
+SEM_ANALISE = ("Para conferir as notas, é preciso terminar e liberar a análise do cadastro deste cliente antes: "
+               "decida os produtos da fila e confirme os aprovados pela regra. Depois envie as notas de novo.")
+
+
+class SemAnaliseLiberada(Exception):
+    """O cliente não tem nenhuma análise com a planilha liberada (REQ-112)."""
+
+    def __init__(self, mensagem: str = SEM_ANALISE):
+        super().__init__(mensagem)
+
+
+# ---------------------------------------------------------------- enquadramento aprovado (REQ-111, REQ-112)
+
+def enquadramento_aprovado(con: sqlite3.Connection, empresa_id: int) -> list[dict]:
+    """A decisão mais recente de cada produto, só entre as análises com planilha liberada (sem item sem decisão e,
+    se houver aprovado pela regra, com a conferência do contador: a mesma regra de lote.pronto_para_exportar).
+
+    Uma linha por produto, no formato de `conferencia_mensal.ler_enquadramento_csv` (codigo, descricao e ncm como
+    informados na análise, enquadramento = decisão, cclasstrib), mais o produto_id. Levanta SemAnaliseLiberada se
+    o cliente não tiver nenhuma análise liberada.
+    """
+    linhas = con.execute(
+        "WITH liberadas AS ("
+        "  SELECT c.id, c.criado_em FROM cadastro c LEFT JOIN enquadramento q ON q.cadastro_id = c.id "
+        "  WHERE c.empresa_id = ? GROUP BY c.id "
+        "  HAVING COALESCE(SUM(COALESCE(q.decisao, '') = ''), 0) = 0 "
+        "     AND (COALESCE(SUM(q.decidido_por = 'automático'), 0) = 0 OR c.automaticos_conferidos_em IS NOT NULL)), "
+        "decisoes AS ("
+        "  SELECT q.produto_id, q.codigo_informado, q.descricao_informada, q.ncm_informado, q.decisao, q.cclasstrib, "
+        "    ROW_NUMBER() OVER (PARTITION BY q.produto_id ORDER BY l.criado_em DESC, l.id DESC) AS rn, "
+        "    l.criado_em, l.id AS cid, q.ordem "
+        "  FROM enquadramento q JOIN liberadas l ON l.id = q.cadastro_id) "
+        "SELECT (SELECT COUNT(*) FROM liberadas), d.produto_id, d.codigo_informado, d.descricao_informada, "
+        "  d.ncm_informado, d.decisao, d.cclasstrib "
+        "FROM (SELECT 1) LEFT JOIN decisoes d ON d.rn = 1 ORDER BY d.criado_em DESC, d.cid DESC, d.ordem",
+        (empresa_id,)).fetchall()
+    if not linhas or not linhas[0][0]:
+        raise SemAnaliseLiberada()
+    return [{"produto_id": pid, "codigo": codigo or "", "descricao": descricao or "", "ncm": ncm or "",
+             "enquadramento": decisao or "", "cclasstrib": cclasstrib or ""}
+            for _, pid, codigo, descricao, ncm, decisao, cclasstrib in linhas if pid is not None]
+
+
+# ---------------------------------------------------------------- gravação do envio (REQ-109, REQ-110)
+
+SEM_CHAVE = "A nota não tem chave de acesso: sem ela não dá para reconhecer um reenvio."
+
+
+def ler_envio(arquivos: list[tuple[str, bytes]]) -> tuple[list[NFe], list[dict]]:
+    """Lê os XMLs (nome, conteúdo) como `conferencia_mensal.ler_notas` e põe nos não lidos, com o nome do arquivo,
+    a nota sem chave de acesso. Não usa o banco: a API chama numa thread, para não travar o servidor."""
+    notas, nao_lidos = [], []
+    for nome, conteudo in arquivos:
+        lidas, falhas = ler_notas([(nome, conteudo)])
+        nao_lidos += falhas
+        for nota in lidas:
+            if nota.chave:
+                notas.append(nota)
+            else:
+                nao_lidos.append({"arquivo": nome, "motivo": SEM_CHAVE})
+    return notas, nao_lidos
+
+
+def gravar_envio(con: sqlite3.Connection, empresa_id: int, arquivos: list[tuple[str, bytes]]) -> dict:
+    """Lê os XMLs (nome, conteúdo), confere e grava. Ver `gravar_notas`."""
+    notas, nao_lidos = ler_envio(arquivos)
+    return gravar_notas(con, empresa_id, len(arquivos), notas, nao_lidos)
+
+
+def gravar_notas(con: sqlite3.Connection, empresa_id: int, arquivos: int, notas: list[NFe],
+                 nao_lidos: list[dict]) -> dict:
+    """Confere as notas já lidas e grava o envio numa transação só.
+
+    Nota sem chave de acesso vai para os não lidos (sem a chave não dá para reconhecer o reenvio). Nota com a chave
+    já gravada na mesma empresa substitui a anterior e os itens dela (REQ-110). Levanta SemAnaliseLiberada antes
+    de gravar qualquer coisa (REQ-112).
+
+    Devolve {"envio_id", "resumo": blocos das competências recebidas (como em `listar_competencias`), "nao_lidos"}.
+    """
+    aprovado = enquadramento_aprovado(con, empresa_id)
+    nao_lidos = list(nao_lidos)
+    com_chave = []
+    for nota in notas:
+        if nota.chave:
+            com_chave.append(nota)
+        else:
+            nao_lidos.append({"arquivo": f"nota {nota.numero or 'sem número'}", "motivo": SEM_CHAVE})
+    conferidos = iter(conferir_notas(com_chave, aprovado)["itens"])   # mesma ordem: nota por nota, item por item
+    produto_do_codigo = {l["codigo"]: l["produto_id"] for l in aprovado if l["codigo"]}
+    competencias = []
+    with con:
+        envio_id = con.execute("INSERT INTO envio_nota (empresa_id, arquivos, nao_lidos) VALUES (?, ?, ?)",
+                               (empresa_id, arquivos, json.dumps(nao_lidos, ensure_ascii=False))).lastrowid
+        for nota in com_chave:
+            competencia = nota.competencia or SEM_DATA
+            if competencia not in competencias:
+                competencias.append(competencia)
+            antiga = con.execute("SELECT id FROM nota_fiscal WHERE empresa_id = ? AND chave = ?",
+                                 (empresa_id, nota.chave)).fetchone()
+            if antiga:
+                con.execute("DELETE FROM item_nota WHERE nota_id = ?", antiga)
+                con.execute("DELETE FROM nota_fiscal WHERE id = ?", antiga)
+            nota_id = con.execute(
+                "INSERT INTO nota_fiscal (empresa_id, envio_id, chave, direcao, modelo, numero, competencia, "
+                "data_emissao, uf_origem, uf_destino) VALUES (?,?,?,?,?,?,?,?,?,?)",
+                (empresa_id, envio_id, nota.chave, "ENTRADA" if nota.tipo == "0" else "SAIDA", nota.modelo,
+                 nota.numero, competencia, nota.data_emissao or None, nota.uf_origem or None,
+                 nota.uf_destino or None)).lastrowid
+            for it in nota.itens:
+                c = next(conferidos)
+                con.execute(
+                    "INSERT INTO item_nota (nota_id, produto_id, numero, codigo, descricao, ncm, cfop, gtin, unidade, "
+                    "quantidade, valor, icms, ipi, pis, cofins, cst_emitido, cclasstrib_emitido, cclasstrib_aprovado, "
+                    "enquadramento_aprovado, codigo_aprovado, casou_por, situacao) "
+                    "VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+                    (nota_id, produto_do_codigo.get(c["codigo_aprovado"]) if c["codigo_aprovado"] else None,
+                     it.numero, it.codigo, it.descricao, it.ncm, it.cfop, it.ean or None, it.unidade or None,
+                     str(it.quantidade), str(it.valor_produto), str(it.icms), str(it.ipi), str(it.pis),
+                     str(it.cofins), c["cst_emitido"], c["cclasstrib_emitido"], c["cclasstrib_aprovado"],
+                     c["enquadramento_aprovado"], c["codigo_aprovado"], c["casou_por"], c["situacao"]))
+    todas = {b["competencia"]: b for b in listar_competencias(con, empresa_id)}
+    return {"envio_id": envio_id, "resumo": [todas[c] for c in _ordenar(competencias)], "nao_lidos": nao_lidos}
+
+
+# ---------------------------------------------------------------- consulta (REQ-113, REQ-119)
+
+def _ordenar(competencias) -> list[str]:
+    """A mais recente primeiro; "sem data" no fim."""
+    unicas = set(competencias)
+    return sorted(unicas - {SEM_DATA}, reverse=True) + ([SEM_DATA] if SEM_DATA in unicas else [])
+
+
+def _itens(con: sqlite3.Connection, empresa_id: int, competencia: str | None = None) -> list[dict]:
+    linhas = con.execute(
+        "SELECT n.competencia, n.numero, n.modelo, n.chave, i.numero, i.codigo, i.descricao, i.ncm, i.cst_emitido, "
+        "i.cclasstrib_emitido, i.cclasstrib_aprovado, i.enquadramento_aprovado, i.codigo_aprovado, i.casou_por, "
+        "i.situacao FROM item_nota i JOIN nota_fiscal n ON n.id = i.nota_id "
+        "WHERE n.empresa_id = ? AND (? IS NULL OR n.competencia = ?) ORDER BY n.competencia, n.id, i.numero",
+        (empresa_id, competencia, competencia)).fetchall()
+    campos = ("competencia", "nota", "modelo", "chave", "item", "codigo", "descricao", "ncm", "cst_emitido",
+              "cclasstrib_emitido", "cclasstrib_aprovado", "enquadramento_aprovado", "codigo_aprovado", "casou_por",
+              "situacao")
+    return [{k: "" if v is None else v for k, v in zip(campos, linha)} for linha in linhas]
+
+
+def _em_palavras(situacao: str) -> dict:
+    return {"situacao_em_palavras": SITUACAO_EM_PALAVRAS[situacao], "o_que_fazer": O_QUE_FAZER[situacao]}
+
+
+def _produtos_novos(itens: list[dict]) -> list[dict]:
+    """Itens sem cClassTrib aprovado, um por produto, como em conferencia_mensal.conferir_notas (REQ-105)."""
+    novos: dict = {}
+    for i in itens:
+        if i["cclasstrib_aprovado"]:
+            continue
+        chave = _codigo(i["codigo"]) or (_ncm(i["ncm"]), _normalizar(i["descricao"]))
+        novo = novos.setdefault(chave, {"codigo": i["codigo"], "descricao": i["descricao"], "ncm": i["ncm"],
+                                        "cclasstrib_emitido": i["cclasstrib_emitido"], "notas": []})
+        if i["nota"] not in novo["notas"]:
+            novo["notas"].append(i["nota"])
+    return list(novos.values())
+
+
+def _blocos(con: sqlite3.Connection, empresa_id: int, competencia: str | None = None) -> list[dict]:
+    """Resumo por competência (formato do REQ-106), com a situação em palavras nas pendências, a data do último
+    envio e quantos produtos novos."""
+    itens = _itens(con, empresa_id, competencia)
+    notas_por_mes: dict[str, set] = {}
+    for i in itens:
+        notas_por_mes.setdefault(i["competencia"], set()).add(i["chave"])
+    for comp, chave in con.execute("SELECT competencia, chave FROM nota_fiscal WHERE empresa_id = ? AND "
+                                   "(? IS NULL OR competencia = ?)", (empresa_id, competencia, competencia)):
+        notas_por_mes.setdefault(comp, set()).add(chave)          # nota sem item também conta
+    enviado = dict(con.execute(
+        "SELECT n.competencia, MAX(e.enviado_em) FROM nota_fiscal n JOIN envio_nota e ON e.id = n.envio_id "
+        "WHERE n.empresa_id = ? GROUP BY n.competencia", (empresa_id,)).fetchall())
+    blocos = []
+    for b in _resumo(itens, notas_por_mes):
+        do_mes = [i for i in itens if i["competencia"] == b["competencia"]]
+        b["pendencias"] = [{**p, **_em_palavras(p["situacao"])} for p in b["pendencias"]]
+        b["produtos_novos"] = len(_produtos_novos(do_mes))
+        b["enviado_em"] = para_brasilia(enviado.get(b["competencia"]))
+        blocos.append(b)
+    ordem = _ordenar(b["competencia"] for b in blocos)
+    return sorted(blocos, key=lambda b: ordem.index(b["competencia"]))
+
+
+def listar_competencias(con: sqlite3.Connection, empresa_id: int) -> list[dict]:
+    """As competências gravadas do cliente, a mais recente primeiro, com o resumo de cada uma (REQ-113)."""
+    return _blocos(con, empresa_id)
+
+
+def detalhe_competencia(con: sqlite3.Connection, empresa_id: int, competencia: str) -> dict | None:
+    """Itens fora do OK, produtos novos e arquivos não lidos dos envios da competência; None se não houver notas."""
+    blocos = _blocos(con, empresa_id, competencia)
+    if not blocos:
+        return None
+    itens = _itens(con, empresa_id, competencia)
+    prioridade = {s: n for n, s in enumerate(SITUACOES)}
+    fora = sorted((i for i in itens if i["situacao"] != "OK"),
+                  key=lambda i: (prioridade.get(i["situacao"], len(SITUACOES)), i["nota"], i["item"]))
+    nao_lidos = []
+    for (texto,) in con.execute("SELECT nao_lidos FROM envio_nota WHERE id IN (SELECT envio_id FROM nota_fiscal "
+                                "WHERE empresa_id = ? AND competencia = ?) ORDER BY id", (empresa_id, competencia)):
+        nao_lidos += json.loads(texto)
+    return {"competencia": competencia, "resumo": blocos[0],
+            "itens": [{**i, **_em_palavras(i["situacao"])} for i in fora if i["situacao"] in SITUACOES],
+            "produtos_novos": _produtos_novos(itens), "nao_lidos": nao_lidos}
+
+
+def produtos_novos_csv(con: sqlite3.Connection, empresa_id: int, competencia: str) -> bytes | None:
+    """Planilha dos produtos novos da competência, no formato que a "Nova análise" aceita (codigo;descricao;ncm,
+    ponto e vírgula e BOM, como lote.exportar_csv). None se a competência não tiver notas (REQ-119)."""
+    detalhe = detalhe_competencia(con, empresa_id, competencia)
+    if detalhe is None:
+        return None
+    saida = io.StringIO()
+    w = csv.writer(saida, delimiter=";", lineterminator="\r\n")
+    w.writerow(["codigo", "descricao", "ncm"])
+    for p in detalhe["produtos_novos"]:
+        w.writerow([p["codigo"], p["descricao"], p["ncm"]])
+    return saida.getvalue().encode("utf-8-sig")
