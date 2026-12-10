@@ -143,6 +143,20 @@ Formato EARS, como na Aula 07 de Construção de Assistentes (EARS → BDD → T
 - **REQ-83** Onde houver `TYPESAFE_API_KEY`, o sistema deve usar o Jev como IA principal e informar "jev" em `/api/info` e em cada análise; sem ela, o sistema segue com o Gemini, e sem as duas chaves, no modo demonstração.
 - **REQ-84** O sistema deve aceitar "jev" como IA da análise no banco, refazendo a tabela de bancos antigos sem perder análises.
 
+## Escritório, login e papéis (10/12/2026)
+
+- **REQ-85** O sistema deve ligar cada usuário a um escritório, com o papel ADMIN, CONTADOR ou CLIENTE (o CLIENTE ligado a uma empresa do mesmo escritório), e guardar a senha só como hash scrypt com sal próprio.
+- **REQ-86** Quando o usuário entrar com e-mail e senha certos, o sistema deve abrir uma sessão de 12 horas num cookie HttpOnly, Secure e SameSite=Strict, guardando no banco só o hash do token; sair encerra a sessão.
+- **REQ-87** Se o e-mail ou a senha estiverem errados, o sistema deve responder a mesma mensagem nos dois casos; se houver 5 erros em 15 minutos para o mesmo e-mail ou o mesmo IP, o sistema deve recusar novas tentativas por 15 minutos, mesmo com a senha certa.
+- **REQ-88** Se uma chamada à API não tiver sessão válida nem token válido (vencido, revogado ou de usuário desativado), o sistema deve responder 401; só a entrada (login) e a página ficam abertas.
+- **REQ-89** Enquanto o usuário for de um escritório, o sistema deve mostrar e aceitar só os clientes, as análises e as integrações desse escritório; o que for de outro escritório responde 404, como se não existisse. O mesmo apelido de cliente pode existir em escritórios diferentes.
+- **REQ-90** Enquanto o usuário for CLIENTE, o sistema deve deixar ver só a própria empresa (análises, planilha, dúvidas e relatório) e recusar com 403 decidir, conferir, enviar cadastro, enviar ao ERP, consultar, integrações, crédito e usuários.
+- **REQ-91** Quando o ADMIN cadastrar um usuário, ou o contador liberar o acesso de um cliente, o sistema deve gerar uma senha provisória, mostrada uma vez, e exigir a troca no primeiro acesso; o CONTADOR só cadastra CLIENTE, e um e-mail já usado é recusado.
+- **REQ-92** Se a senha nova tiver menos de 10 caracteres, for igual à atual ou a senha atual estiver errada, o sistema deve recusar a troca e dizer por quê.
+- **REQ-93** Onde o usuário gerar um token de acesso (para o conector MCP), o sistema deve mostrar o token uma vez, guardar só o hash e o prefixo, registrar o último uso e permitir revogar; o token vale com o mesmo papel e escritório do usuário.
+- **REQ-94** Quando um banco antigo for aberto, o sistema deve criar o escritório "Grupo 4 (demonstração)" e ligar a ele todas as empresas e integrações, sem perder análises.
+- **REQ-95** O relatório para imprimir deve usar o nome do cliente gravado na análise, sem aceitar outro nome pela URL.
+
 ## Requisito → teste
 
 | Requisito | Testes (pytest) |
@@ -184,6 +198,8 @@ Formato EARS, como na Aula 07 de Construção de Assistentes (EARS → BDD → T
 | REQ-78 a REQ-82 | `test_jev.py::test_REQ78_*` a `test_REQ82_*`, `test_lote.py::test_REQ79_*`, `test_lote.py::test_REQ82_*` |
 | REQ-83 | `test_jev.py::test_REQ83_*` |
 | REQ-84 | `test_banco.py::test_REQ84_*` |
+| REQ-85 a REQ-87, REQ-91 a REQ-94 | `test_acesso.py::test_REQ85_*` a `test_REQ94_*` |
+| REQ-86 a REQ-93, REQ-95 | `test_api_acesso.py::test_REQ86_*` a `test_REQ95_*` |
 | REQ-18 | `test_lote.py::test_REQ18_*` (contagem de pendentes; o botão desabilitado foi conferido na tela) |
 
 ## Teste de mutação
