@@ -297,3 +297,81 @@ def envios_erp(con: sqlite3.Connection, chave: str) -> list[dict]:
         (chave,)).fetchall()
     return [{"erp": e, "protocolo": p, "enviado_em": para_brasilia(t), "atualizados": a, "sem_mudanca": s,
              "erros": x} for e, p, t, a, s, x in linhas]
+
+
+# ---------------------------------------------------------------- integrações com o ERP (REQ-70 a REQ-75)
+# A credencial cifrada só sai por credencial_integracao(); as outras funções nunca a devolvem.
+
+def criar_integracao(con: sqlite3.Connection, nome: str, sistema: str, credencial: str, final_chave: str,
+                     produtos: int | None) -> int:
+    with con:
+        return con.execute("INSERT INTO integracao (nome, sistema, credencial, final_chave, produtos, testada_em) "
+                           "VALUES (?,?,?,?,?, datetime('now'))",
+                           (nome, sistema, credencial, final_chave, produtos)).lastrowid
+
+
+def trocar_credencial(con: sqlite3.Connection, iid: int, credencial: str, final_chave: str, produtos: int) -> None:
+    with con:
+        con.execute("UPDATE integracao SET credencial = ?, final_chave = ?, produtos = ?, testada_em = datetime('now') "
+                    "WHERE id = ?", (credencial, final_chave, produtos, iid))
+
+
+def registrar_teste_integracao(con: sqlite3.Connection, iid: int, produtos: int) -> None:
+    with con:
+        con.execute("UPDATE integracao SET produtos = ?, testada_em = datetime('now') WHERE id = ?", (produtos, iid))
+
+
+def credencial_integracao(con: sqlite3.Connection, iid: int) -> str | None:
+    linha = con.execute("SELECT credencial FROM integracao WHERE id = ?", (iid,)).fetchone()
+    return linha[0] if linha else None
+
+
+def _integracoes(con: sqlite3.Connection, onde: str = "", args: tuple = ()) -> list[dict]:
+    linhas = con.execute(f"SELECT id, nome, sistema, final_chave, produtos, testada_em, criada_em FROM integracao "
+                         f"{onde} ORDER BY nome COLLATE NOCASE, id", args).fetchall()
+    vinculos: dict[int, list[dict]] = {}
+    for iid, eid, apelido in con.execute("SELECT ci.integracao_id, e.id, e.apelido FROM cliente_integracao ci "
+                                         "JOIN empresa e ON e.id = ci.empresa_id ORDER BY e.apelido COLLATE NOCASE"):
+        vinculos.setdefault(iid, []).append({"id": eid, "apelido": apelido})
+    return [{"id": i, "nome": n, "sistema": s, "final_chave": f, "produtos": p, "testada_em": para_brasilia(t),
+             "criada_em": para_brasilia(c), "clientes": vinculos.get(i, [])} for i, n, s, f, p, t, c in linhas]
+
+
+def listar_integracoes(con: sqlite3.Connection) -> list[dict]:
+    return _integracoes(con)
+
+
+def obter_integracao(con: sqlite3.Connection, iid: int) -> dict | None:
+    achadas = _integracoes(con, "WHERE id = ?", (iid,))
+    return achadas[0] if achadas else None
+
+
+def remover_integracao(con: sqlite3.Connection, iid: int) -> bool:
+    """Apaga a integração (com as chaves) e desfaz as associações; as análises ficam (REQ-74)."""
+    with con:
+        con.execute("DELETE FROM cliente_integracao WHERE integracao_id = ?", (iid,))
+        return con.execute("DELETE FROM integracao WHERE id = ?", (iid,)).rowcount > 0
+
+
+def associar_integracao(con: sqlite3.Connection, empresa_id: int, iid: int | None) -> None:
+    """Liga o cliente a uma integração (troca a anterior) ou desfaz, com iid None (REQ-72)."""
+    with con:
+        if iid is None:
+            con.execute("DELETE FROM cliente_integracao WHERE empresa_id = ?", (empresa_id,))
+            return
+        if con.execute("SELECT 1 FROM integracao WHERE id = ?", (iid,)).fetchone() is None:
+            raise KeyError(iid)
+        con.execute("INSERT INTO cliente_integracao (empresa_id, integracao_id) VALUES (?, ?) "
+                    "ON CONFLICT(empresa_id) DO UPDATE SET integracao_id = excluded.integracao_id", (empresa_id, iid))
+
+
+def integracao_do_cliente(con: sqlite3.Connection, apelido: str) -> dict | None:
+    linha = con.execute("SELECT ci.integracao_id FROM cliente_integracao ci JOIN empresa e ON e.id = ci.empresa_id "
+                        "WHERE e.apelido = ?", (apelido.strip(),)).fetchone()
+    return obter_integracao(con, linha[0]) if linha else None
+
+
+def listar_empresas(con: sqlite3.Connection) -> list[dict]:
+    """Todos os clientes, com ou sem análise (para escolher na integração e na nova análise)."""
+    return [{"id": i, "apelido": a} for i, a in
+            con.execute("SELECT id, apelido FROM empresa ORDER BY apelido COLLATE NOCASE")]
