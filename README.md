@@ -114,3 +114,15 @@ tests/                  testes com uma NF-e sintética
 dados/                  XMLs e cadastros de exemplo (nunca dados reais de cliente sem anonimizar)
 docs/                   proposta, plano, regras da transição
 ```
+
+## Acesso, portal do cliente e conector MCP (10/12/2026)
+
+- **Login e papéis:** cada escritório tem os seus usuários (administrador, contador e cliente). O primeiro administrador é criado no servidor com `docker exec -it copiloto python scripts/criar_usuario.py --escritorio "Nome" --email ... --nome ... --papel ADMIN` (senha provisória, trocada no primeiro acesso). Depois, o administrador libera os outros acessos na tela **Acessos**, e o contador libera o acesso do cliente na página do cliente.
+- **Portal do cliente** (`/portal`): o empresário vê só a própria empresa, só para leitura: situação do cadastro, economia estimada e planilha quando a análise estiver pronta.
+- **Conector MCP** (`/mcp`, Streamable HTTP): em **Minha conta**, gere um token pessoal (aparece uma vez). Ele vale com o seu papel e o seu escritório. No Claude Code:
+
+  ```bash
+  claude mcp add --transport http copiloto https://caioroberto.com.br/copiloto/mcp --header "Authorization: Bearer cop_..."
+  ```
+
+  Ferramentas: `meu_acesso`, `listar_clientes`, `resumo_cliente`, `fila_de_revisao`, `opcoes_de_codigo`, `decidir_produto` (só o escritório, pelas mesmas regras da tela) e `relatorio`. O conector do claude.ai na web pede OAuth, que fica para a próxima versão.

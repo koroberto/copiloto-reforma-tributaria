@@ -11,6 +11,7 @@ Rodar:  .venv/bin/uvicorn web.api:app --port 8000   (a página fica em http://lo
 
 from __future__ import annotations
 
+import contextlib
 import logging
 import os
 import time
@@ -783,10 +784,22 @@ async def portal(_: Request) -> FileResponse:
     return FileResponse(PASTA / "static" / "portal.html", headers={"Cache-Control": "no-cache"})
 
 
+from web.mcp import conector, servidor as servidor_mcp  # noqa: E402 (o conector usa funções deste módulo)
+
+
+@contextlib.asynccontextmanager
+async def ciclo_de_vida(_app):
+    """O conector MCP (REQ-98) precisa do gerenciador de sessões rodando enquanto o servidor estiver no ar."""
+    conector.montar()
+    async with servidor_mcp.session_manager.run():
+        yield
+
+
 # exige(...): só com login (REQ-88); cliente=True: o empresário também pode, só nas rotas de leitura (REQ-90)
-app = Starlette(routes=[
+app = Starlette(lifespan=ciclo_de_vida, routes=[
     Route("/", pagina),
     Route("/portal", portal),
+    Route("/mcp", conector, methods=["GET", "POST", "DELETE"]),
     Route("/api/login", login, methods=["POST"]),
     Route("/api/logout", logout, methods=["POST"]),
     Route("/api/me", exige(me, cliente=True, na_troca=True)),
