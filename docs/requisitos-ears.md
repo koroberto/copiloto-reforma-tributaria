@@ -157,6 +157,11 @@ Formato EARS, como na Aula 07 de Construção de Assistentes (EARS → BDD → T
 - **REQ-94** Quando um banco antigo for aberto, o sistema deve criar o escritório "Grupo 4 (demonstração)" e ligar a ele todas as empresas e integrações, sem perder análises.
 - **REQ-95** O relatório para imprimir deve usar o nome do cliente gravado na análise, sem aceitar outro nome pela URL.
 
+## Portal do cliente (10/12/2026)
+
+- **REQ-96** Enquanto o usuário for CLIENTE, o sistema deve abrir o portal da empresa dele, só de leitura, com a situação do cadastro (produtos enquadrados, quantos ainda estão com o escritório e a data da última análise) e, com a análise pronta, a economia estimada em 2027 e 2033, o relatório para imprimir e a planilha com o cClassTrib.
+- **REQ-97** Se a empresa ainda não tiver análise, ou a última ainda estiver com o escritório, o portal deve dizer isso e o que falta, sem mostrar valores de uma análise incompleta.
+
 ## Requisito → teste
 
 | Requisito | Testes (pytest) |
@@ -200,6 +205,7 @@ Formato EARS, como na Aula 07 de Construção de Assistentes (EARS → BDD → T
 | REQ-84 | `test_banco.py::test_REQ84_*` |
 | REQ-85 a REQ-87, REQ-91 a REQ-94 | `test_acesso.py::test_REQ85_*` a `test_REQ94_*` |
 | REQ-86 a REQ-93, REQ-95 | `test_api_acesso.py::test_REQ86_*` a `test_REQ95_*` |
+| REQ-96, REQ-97 | `test_api_acesso.py::test_REQ96_*`, `test_REQ97_*` (a tela foi conferida no navegador) |
 | REQ-18 | `test_lote.py::test_REQ18_*` (contagem de pendentes; o botão desabilitado foi conferido na tela) |
 
 ## Teste de mutação

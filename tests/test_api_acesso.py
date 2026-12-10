@@ -193,3 +193,39 @@ def test_REQ95_relatorio_usa_o_nome_gravado(ambiente):
     assert c.post(f"/api/lotes/{lid}/conferencia", json={"conferido": True}).json()["pronto"] is True
     html = c.get(f"/api/lotes/{lid}/relatorio.html?cliente=Empresa+Inventada").text
     assert "Distribuidora A" in html and "Empresa Inventada" not in html
+
+
+def test_REQ96_portal_abre_e_o_cliente_le_a_analise_pronta(ambiente):
+    api, con, a, _ = ambiente
+    sem_login = TestClient(api.app, base_url="https://testserver")
+    pagina = sem_login.get("/portal")
+    assert pagina.status_code == 200 and "Portal do cliente" in pagina.text
+    c = entrar(api, "contador@a.test")
+    lote = analise_exemplo(c)
+    lid = lote["id"]
+    with lt.EXEMPLOS.joinpath("gabarito-cadastro-exemplo.csv").open(encoding="utf-8-sig") as f:
+        gabarito = {l["codigo"]: l for l in csv.DictReader(f, delimiter=";")}
+    for item in lote["itens"]:
+        if item["status"] != "AUTOMATICO":
+            g = gabarito[item["codigo"]]
+            c.post(f"/api/lotes/{lid}/itens/{item['id']}", json={"decisao": g["enquadramento"], "cclasstrib":
+                   g["cclasstrib"], "observacao": g["observacao"] or "conferido pelo contador"})
+    c.post(f"/api/lotes/{lid}/conferencia", json={"conferido": True})
+    empresa = c.get("/api/historico").json()["clientes"][0]["id"]
+    cli = cliente_da_empresa(api, con, a, empresa)
+    h = cli.get("/api/historico").json()
+    assert h["analises"][0]["situacao"] == "PRONTA"
+    assert cli.get(f"/api/lotes/{lid}/relatorio").json()["total"]["economia"] is not None
+    assert cli.get(f"/api/lotes/{lid}/planilha.csv").status_code == 200
+    assert cli.get(f"/api/lotes/{lid}/relatorio.html").status_code == 200
+
+
+def test_REQ97_analise_incompleta_nao_mostra_valores(ambiente):
+    api, con, a, _ = ambiente
+    c = entrar(api, "contador@a.test")
+    lid = analise_exemplo(c)["id"]
+    empresa = c.get("/api/historico").json()["clientes"][0]["id"]
+    cli = cliente_da_empresa(api, con, a, empresa)
+    assert cli.get("/api/historico").json()["analises"][0]["situacao"] == "EM_REVISAO"
+    assert cli.get(f"/api/lotes/{lid}/relatorio").status_code == 409
+    assert cli.get(f"/api/lotes/{lid}/planilha.csv").status_code == 409
