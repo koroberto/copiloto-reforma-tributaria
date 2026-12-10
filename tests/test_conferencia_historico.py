@@ -264,3 +264,77 @@ def test_REQ109_banco_antigo_ganha_as_tabelas_da_conferencia_sem_perder_analises
     assert bloco(con, eid)["itens"] == 14
     banco.conectar(arquivo)                                   # abrir de novo não refaz nem apaga
     assert contar(con, "nota_fiscal") == 6
+
+
+# ---------------------------------------------------------------- casos achados pelo teste de mutação
+
+def test_REQ113_detalhe_so_da_competencia_e_pendencias_na_ordem_de_prioridade(con, empresa):
+    ch.gravar_envio(con, empresa, [nota_de_outubro()])
+    ch.gravar_envio(con, empresa, xmls_do_exemplo())
+    outubro = ch.detalhe_competencia(con, empresa, "2026-10")
+    assert (outubro["competencia"], outubro["itens"], outubro["produtos_novos"]) == ("2026-10", [], [])
+    novembro = ch.detalhe_competencia(con, empresa, "2026-11")
+    assert [i["situacao"] for i in novembro["itens"]] == [
+        "CCLASSTRIB_DIVERGENTE", "CCLASSTRIB_AUSENTE", "CODIGO_INEXISTENTE", "PRODUTO_SEM_ENQUADRAMENTO",
+        "PRODUTO_SEM_ENQUADRAMENTO"]
+    assert novembro["produtos_novos"][0]["cclasstrib_emitido"] == "000001"
+
+
+def test_REQ113_nao_lidos_de_todos_os_envios_da_competencia(con, empresa):
+    xmls = xmls_do_exemplo()
+    ch.gravar_envio(con, empresa, xmls[:3] + [("um.xml", b"<a")])
+    ch.gravar_envio(con, empresa, xmls[3:] + [("dois.xml", b"<b")])
+    assert [n["arquivo"] for n in ch.detalhe_competencia(con, empresa, "2026-11")["nao_lidos"]] == ["um.xml", "dois.xml"]
+
+
+def test_REQ113_nota_sem_data_fica_no_fim_e_nota_sem_item_conta(con, empresa):
+    sem_data = (NOTAS / "nfe-102.xml").read_bytes().replace(b"<dhEmi>2026-11-07T10:00:00-03:00</dhEmi>", b"")
+    sem_item = (NOTAS / "nfe-103.xml").read_bytes()
+    sem_item = sem_item[:sem_item.index(b"<det ")] + sem_item[sem_item.rindex(b"</det>") + 6:]
+    ch.gravar_envio(con, empresa, [("sem-data.xml", sem_data), ("sem-item.xml", sem_item), nota_de_outubro()])
+    lista = ch.listar_competencias(con, empresa)
+    assert [b["competencia"] for b in lista] == ["2026-11", "2026-10", "sem data"]
+    assert (lista[0]["notas"], lista[0]["itens"]) == (1, 0)
+
+
+def test_REQ105_REQ113_produtos_novos_sem_codigo_pelo_ncm_e_descricao(con, empresa):
+    xml = (NOTAS / "nfe-106.xml").read_bytes()
+    sem_codigo = xml.replace(b"<cProd>1035</cProd>", b"<cProd></cProd>")
+    outra = sem_codigo.replace(b'Id="NFe352611', b'Id="NFe352699').replace(b"<nNF>106<", b"<nNF>107<").replace(
+        b"GRANOLA COM CASTANHAS 800G", b"Granola  com castanhas 800g")
+    nova = sem_codigo.replace(b'Id="NFe352611', b'Id="NFe352698').replace(b"<nNF>106<", b"<nNF>108<").replace(
+        b"GRANOLA COM CASTANHAS 800G", b"AVEIA EM FLOCOS 500G")
+    ch.gravar_envio(con, empresa, [("a.xml", sem_codigo), ("b.xml", outra), ("c.xml", nova)])
+    novos = ch.detalhe_competencia(con, empresa, "2026-11")["produtos_novos"]
+    assert [(p["descricao"], p["ncm"], p["notas"]) for p in novos] == [
+        ("GRANOLA COM CASTANHAS 800G", "19042000", ["106", "107"]), ("AVEIA EM FLOCOS 500G", "19042000", ["108"])]
+    assert ch.produtos_novos_csv(con, empresa, "2026-11").endswith(b"\r\n")
+
+
+def test_REQ109_campos_gravados_da_nota_e_do_item(con, empresa):
+    ch.gravar_envio(con, empresa, xmls_do_exemplo())
+    nota = con.execute("SELECT direcao, data_emissao, uf_origem, uf_destino FROM nota_fiscal WHERE numero = '102'").fetchone()
+    assert nota == ("SAIDA", "2026-11-07T10:00:00-03:00", "SP", "SP")
+    leite_id = con.execute("SELECT id FROM produto WHERE codigo = '1003'").fetchone()[0]
+    assert con.execute("SELECT i.produto_id, i.quantidade, i.valor, i.icms, i.ipi, i.pis, i.cofins, i.gtin, i.unidade, "
+                       "i.cfop FROM item_nota i JOIN nota_fiscal n ON n.id = i.nota_id "
+                       "WHERE n.numero = '102' AND i.numero = 1").fetchone() == (
+        leite_id, "48.0000", "229.92", "41.39", "0", "0", "0", None, "UN", "5102")
+    itens = {(i["nota"], i["item"]): i for i in ch.detalhe_competencia(con, empresa, "2026-11")["itens"]}
+    leite, ovos, granola = itens[("102", 1)], itens[("103", 1)], itens[("105", 1)]
+    assert (leite["modelo"], leite["cst_emitido"], leite["enquadramento_aprovado"], leite["codigo_aprovado"],
+            leite["casou_por"]) == ("55", "200", "ALIQUOTA_ZERO", "1003", "codigo")
+    assert (ovos["cst_emitido"], ovos["cclasstrib_emitido"]) == ("", "")
+    assert (granola["modelo"], granola["codigo_aprovado"], granola["casou_por"]) == ("65", "", "")
+    devolucao = (NOTAS / "nfe-101.xml").read_bytes().replace(b"<tpNF>1</tpNF>", b"<tpNF>0</tpNF>")
+    ch.gravar_envio(con, empresa, [("devolucao.xml", devolucao)])
+    assert con.execute("SELECT direcao FROM nota_fiscal WHERE numero = '101'").fetchone() == ("ENTRADA",)
+
+
+def test_REQ109_nota_sem_chave_tambem_e_barrada_na_gravacao(con, empresa):
+    from copiloto.conferencia_mensal import ler_notas
+    notas, _ = ler_notas([("x.xml", (NOTAS / "nfe-101.xml").read_bytes().replace(
+        b' Id="NFe35261100000000000100550010000001011000001010"', b""))])
+    r = ch.gravar_notas(con, empresa, 1, notas, [])
+    assert r["nao_lidos"] == [{"arquivo": "nota 101", "motivo": ch.SEM_CHAVE}]
+    assert contar(con, "nota_fiscal") == 0
