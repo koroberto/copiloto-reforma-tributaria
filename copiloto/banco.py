@@ -32,7 +32,7 @@ def conectar(caminho: str | Path) -> sqlite3.Connection:
     colunas = {c[1] for c in con.execute("PRAGMA table_info(cadastro)")}
     if "automaticos_conferidos_em" not in colunas:          # banco criado antes de 30/11 (REQ-40)
         con.execute("ALTER TABLE cadastro ADD COLUMN automaticos_conferidos_em TEXT")
-    _migrar_origem_omie(con)
+    _refazer_cadastro(con)
     colunas = {c[1] for c in con.execute("PRAGMA table_info(enquadramento)")}   # banco criado antes de 09/12 (REQ-60)
     if "sugestao_ia_original" not in colunas:
         con.execute("ALTER TABLE enquadramento ADD COLUMN sugestao_ia_original TEXT")
@@ -52,11 +52,12 @@ def conectar(caminho: str | Path) -> sqlite3.Connection:
     return con
 
 
-def _migrar_origem_omie(con: sqlite3.Connection) -> None:
-    """Banco criado antes do conector Omie: a regra (CHECK) da origem não aceita OMIE. O SQLite não altera CHECK,
-    então a tabela cadastro é refeita numa transação, com todas as linhas copiadas (REQ-48)."""
+def _refazer_cadastro(con: sqlite3.Connection) -> None:
+    """Banco criado antes do conector Omie (REQ-48) ou do Jev (REQ-84): a regra (CHECK) da origem não aceita OMIE ou
+    a da IA não aceita jev. O SQLite não altera CHECK, então a tabela cadastro é refeita numa transação, com todas
+    as linhas copiadas."""
     atual = con.execute("SELECT sql FROM sqlite_master WHERE type = 'table' AND name = 'cadastro'").fetchone()[0]
-    if "'OMIE'" in atual:
+    if "'OMIE'" in atual and "'jev'" in atual:
         return
     ddl = re.search(r"CREATE TABLE IF NOT EXISTS cadastro \(.*?\n\);", SCHEMA.read_text(encoding="utf-8"), re.S).group(0)
     novo = ddl.replace("CREATE TABLE IF NOT EXISTS cadastro (", "CREATE TABLE cadastro_novo (")

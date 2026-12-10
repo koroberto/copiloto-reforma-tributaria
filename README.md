@@ -85,7 +85,7 @@ uv pip install -r web/requirements.txt
 uv run uvicorn web.api:app --port 8000   # http://localhost:8000
 ```
 
-Sem `GEMINI_API_KEY`, fica em modo demonstração (só o cadastro de exemplo tem resposta da IA). Os modelos ficam em `GEMINI_MODELS` (padrão: `gemini-flash-lite-latest,gemini-3.5-flash`, o segundo entra quando o primeiro falha). Para publicar com Docker: `docker compose -f web/compose.yml up -d --build`, com a chave num `.env` na raiz (fora do git).
+Com `TYPESAFE_API_KEY`, a IA principal é o **Jev** (TypeSafe, versão fixa `jev-1.14.0`, trocável por `JEV_MODEL`): ele escolhe a categoria de cada produto com uma confiança calibrada, e a aprovação pela regra só acontece com confiança de 0,95 ou mais e a tabela oficial de acordo. Se o Jev falhar num produto, o Gemini responde esse produto (reserva). A comparação com o Gemini fica em `docs/avaliacao-jev.md` (`scripts/comparar_jev_gemini.py`). Sem nenhuma das chaves, fica em modo demonstração (só o cadastro de exemplo tem resposta da IA). Os modelos ficam em `GEMINI_MODELS` (padrão: `gemini-flash-lite-latest,gemini-3.5-flash`, o segundo entra quando o primeiro falha). Para publicar com Docker: `docker compose -f web/compose.yml up -d --build`, com a chave num `.env` na raiz (fora do git).
 
 **Uso por quem não é contador (09/12/2026):** a revisão mostra um produto por vez, em linguagem simples, com três saídas: aceitar a sugestão, escolher outra opção (cada uma com exemplos) ou "Não sei, deixar para o contador", que gera uma lista para mandar ao contador. Os aprovados pela regra são conferidos em grupos. A página inicial lista os clientes com busca, filtros e páginas de 20, e mostra no topo o que está em aberto. Requisitos REQ-56 a REQ-64.
 

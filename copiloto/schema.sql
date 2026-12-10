@@ -27,7 +27,7 @@ CREATE TABLE IF NOT EXISTS cadastro (
     chave         TEXT NOT NULL UNIQUE,         -- identificador usado na API (uuid)
     origem        TEXT NOT NULL CHECK (origem IN ('PLANILHA', 'SPED', 'XML', 'EXEMPLO', 'OMIE')),
     nome_arquivo  TEXT,
-    ia            TEXT NOT NULL CHECK (ia IN ('gemini', 'gravada')),
+    ia            TEXT NOT NULL CHECK (ia IN ('gemini', 'gravada', 'jev')),
     avisos        TEXT NOT NULL DEFAULT '[]',   -- JSON: avisos da leitura e da IA
     automaticos_conferidos_em TEXT,             -- quando o contador confirmou os aprovados pela regra (REQ-40)
     criado_em     TEXT NOT NULL DEFAULT (datetime('now'))
@@ -59,7 +59,7 @@ CREATE TABLE IF NOT EXISTS enquadramento (
     confianca_ia        TEXT,
     justificativa_ia    TEXT,
     alertas_ia          TEXT NOT NULL DEFAULT '[]',
-    origem_ia           TEXT,                   -- INTEGRADA ou SIMULADA
+    origem_ia           TEXT,                   -- JEV, INTEGRADA (Gemini), MANUAL ou SIMULADA
     tabela_situacao     TEXT,                   -- CONFERE, DIVERGE, ATENCAO, INFORMATIVO, NAO_CONFERIDO
     tabela_mensagem     TEXT,
     status              TEXT NOT NULL CHECK (status IN ('AUTOMATICO', 'REVISAR')),

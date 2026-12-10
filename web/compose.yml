@@ -1,5 +1,5 @@
 # No servidor: /opt/copiloto (cópia do repositório). Subir: docker compose -f web/compose.yml up -d --build
-# A chave do Gemini fica em /opt/copiloto/.env (GEMINI_API_KEY=...), fora do git.
+# As chaves da IA ficam em /opt/copiloto/.env (TYPESAFE_API_KEY=... do Jev e GEMINI_API_KEY=... da reserva), fora do git.
 # O banco SQLite fica em /opt/copiloto/banco/ (criar com: mkdir -p banco && chown 10001 banco).
 services:
   copiloto:

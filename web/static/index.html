@@ -762,8 +762,9 @@ async function iniciar() {
     const info = await api("api/info");
     const chip = $("ia-chip");
     integracoes(info.ia);
-    if (info.ia === "gemini") { chip.classList.add("on"); chip.lastChild.textContent = "IA ligada (Gemini)"; }
-    else { chip.lastChild.textContent = "Modo demonstração"; chip.title = "Sem chave do Gemini: só o exemplo tem resposta da IA."; }
+    if (info.ia === "jev") { chip.classList.add("on"); chip.lastChild.textContent = "IA ligada (Jev)"; chip.title = "Jev, da TypeSafe, com o Gemini de reserva."; }
+    else if (info.ia === "gemini") { chip.classList.add("on"); chip.lastChild.textContent = "IA ligada (Gemini)"; }
+    else { chip.lastChild.textContent = "Modo demonstração"; chip.title = "Sem chave de IA: só o exemplo tem resposta da IA."; }
   } catch (e) { $("ia-chip").lastChild.textContent = "Servidor fora do ar"; }
   carregarInteg();
   rota();
@@ -804,6 +805,8 @@ const SITUACAO = {
   FALTA_CONFERIR: () => `<span class="pill rev">Falta conferir</span>`,
   PRONTA: () => `<span class="pill zero">Pronta</span>`,
 };
+const IA_NOME = { jev: "IA: Jev", gemini: "IA: Gemini", gravada: "IA: resposta gravada" };
+const QUEM_RESPONDEU = { JEV: "Jev", INTEGRADA: "Gemini", SIMULADA: "Gemini (resposta gravada)", MANUAL: "IA (resposta colada)" };
 const ORIGEM = { EXEMPLO: "Exemplo", SPED: "SPED", PLANILHA: "Planilha", XML: "XMLs das notas", OMIE: "Omie" };
 const REGIME = { LUCRO_PRESUMIDO: "Lucro Presumido", LUCRO_REAL: "Lucro Real", SIMPLES: "Simples Nacional" };
 const LISTA = { busca: "", filtro: "todos", ordem: "recentes", pagina: 1 };
@@ -890,7 +893,7 @@ async function carregarCliente(empresaId) {
   integracaoDoClienteNaTela();
   $("h-analises").innerHTML = d.analises.map((a) => `<tr>
       <td class="data">${esc(a.data)}</td>
-      <td>${esc(a.arquivo || "")}<br><span class="note">${esc(ORIGEM[a.origem] || a.origem)}${a.ia === "gemini" ? " · IA: Gemini" : " · IA: resposta gravada"}</span></td>
+      <td>${esc(a.arquivo || "")}<br><span class="note">${esc(ORIGEM[a.origem] || a.origem)} · ${esc(IA_NOME[a.ia] || "IA: " + a.ia)}</span></td>
       <td class="num">${a.produtos}</td>
       <td>${(SITUACAO[a.situacao] || (() => ""))(a)}</td>
       <td><a class="btn small ${a.situacao === "PRONTA" ? "" : "primary"}" href="#analise-${encodeURIComponent(a.chave)}">${a.situacao === "PRONTA" ? "Abrir" : "Continuar"}</a></td></tr>`).join("");
@@ -1296,7 +1299,7 @@ function resultadoUm(it, ia) {
       <dt>Por quê</dt><dd>${esc(s.justificativa)}</dd>
       ${c && c.mensagem !== it.motivo ? `<dt>Tabela oficial</dt><dd>${esc(c.mensagem)}</dd>` : ""}
     </dl>
-    <p class="note">Situação: aguardando conferência do contador. ${ia === "gravada" ? "Resposta do Gemini gravada para a demonstração." : "Resposta do Gemini agora."}</p>
+    <p class="note">Situação: aguardando conferência do contador. ${ia === "gravada" ? "Resposta do Gemini gravada para a demonstração." : `Resposta do ${esc(QUEM_RESPONDEU[s.origem] || "Gemini")} agora.`}</p>
   </div>`;
 }
 
@@ -1330,7 +1333,7 @@ function render() {
   const abertos = r.pendentes - duvidas.length;
   passo(L.pronto ? 3 : 2);
 
-  $("r-nome").textContent = `${L.nome} · ${r.itens} produtos · ${L.ia === "gemini" ? "IA: Gemini" : "IA: resposta do Gemini gravada (demonstração)"}`;
+  $("r-nome").textContent = `${L.nome} · ${r.itens} produtos · ${L.ia === "gravada" ? "IA: resposta do Gemini gravada (demonstração)" : (IA_NOME[L.ia] || "IA: " + L.ia)}`;
   $("r-titulo").textContent = abertos
     ? `${abertos} ${abertos === 1 ? "produto precisa" : "produtos precisam"} da sua decisão`
     : duvidas.length ? `${duvidas.length} ${duvidas.length === 1 ? "produto ficou" : "produtos ficaram"} para o contador`
@@ -1426,7 +1429,7 @@ function cartaoFoco(it, pos, total) {
     ? `<div class="sug"><span>A IA sugere: <b class="grande">${esc(ROT[it.sugestao_ia] || it.sugestao_ia)}</b>
          ${it.conferencia?.situacao === "DIVERGE" ? "" : `<span class="note">(${esc(SEGURANCA[s?.confianca] || "")}${s?.confianca === "alta" ? ", o que não garante que esteja certa" : ""})</span>`}</span>
          <span class="note">${esc(EXPLICA[it.sugestao_ia] || "")}</span>
-         ${s?.justificativa ? `<q>${esc(s.justificativa)}</q>` : ""}</div>`
+         ${s?.justificativa ? `<q>${esc(s.justificativa)}</q>` : ""}${s?.origem === "INTEGRADA" && LOTE?.ia === "jev" ? `<span class="note">Sugestão do Gemini, a IA de reserva: o Jev não respondeu este produto.</span>` : ""}</div>`
     : s?.justificativa ? `<div class="sug"><span>A IA disse:</span><q>${esc(s.justificativa)}</q></div>` : "";
   const detalhes = `<details class="tec"><summary>Ver detalhes técnicos</summary><dl class="kv">
       <dt>Por que está aqui</dt><dd>${esc(it.motivo)}</dd>
@@ -1745,7 +1748,7 @@ $("duv-copiar").onclick = async () => {
 function integracoes(ia) {
   const linhas = [
     ["Cadastro do cliente (ERP)", "Planilha CSV ou Excel, SPED (registro 0200), XMLs das notas ou integração com o Omie", "Produtos com código, descrição e NCM", "A cada envio", "Contador", "Manual (arquivo) ou automático pela API do Omie, com as chaves guardadas (cifradas) na integração do cliente"],
-    ["IA (Gemini)", "Descrição e NCM de cada produto", "Enquadramento sugerido, confiança e justificativa", "Logo após o envio", "Sistema", ia === "gemini" ? "Automática. Nos exemplos, usa a resposta real do Gemini gravada" : "Simulada neste servidor: só os exemplos têm resposta (do Gemini, gravada)"],
+    [ia === "jev" ? "IA (Jev, com o Gemini de reserva)" : "IA (Gemini)", "Descrição e NCM de cada produto", "Enquadramento sugerido e confiança (no Jev, medida); justificativa", "Logo após o envio", "Sistema", ia === "jev" ? "Automática: o Jev responde cada produto; se ele falhar, o Gemini responde. Nos exemplos, usa a resposta real do Gemini gravada" : ia === "gemini" ? "Automática. Nos exemplos, usa a resposta real do Gemini gravada" : "Simulada neste servidor: só os exemplos têm resposta (do Gemini, gravada)"],
     ["Tabela oficial da Receita", "NCM do produto", "Tratamentos e cClassTrib possíveis", "Em cada produto", "Grupo 4 (atualiza o arquivo)", "Arquivo local extraído da calculadora oficial em 25/11/2026; atualização manual"],
     ["Banco de dados", "Envio, sugestões e decisões", "Histórico para reabrir e conferir depois", "A cada envio e decisão", "Sistema", "Automático (SQLite)"],
     ["ERP do cliente (volta)", "Planilha com o cClassTrib de cada produto", "Cadastro do ERP atualizado", "Depois da revisão", "Cliente ou contador", "Manual: importar a planilha no ERP"],

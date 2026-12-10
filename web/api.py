@@ -2,8 +2,9 @@
 
 O app.py (Streamlit) continua sendo a versão de laboratório, com os três modos de IA à mostra.
 Aqui o contador vê só o percurso: enviar o cadastro → revisar o que a tabela e a IA não confirmaram
-→ baixar a planilha. A IA é o Gemini quando há GEMINI_API_KEY; o cadastro de exemplo usa a resposta
-real do Gemini gravada (modo Simulada), para a demonstração não depender da internet.
+→ baixar a planilha. A IA é o Jev quando há TYPESAFE_API_KEY (com o Gemini de reserva), senão o Gemini quando há
+GEMINI_API_KEY; o cadastro de exemplo usa a resposta real do Gemini gravada (modo Simulada), para a
+demonstração não depender da internet.
 
 Rodar:  .venv/bin/uvicorn web.api:app --port 8000   (a página fica em http://localhost:8000/)
 """
@@ -84,8 +85,17 @@ def chamar_com_reserva(prompt: str) -> str:
     raise ultimo or IAIndisponivel("Nenhum modelo configurado.")
 
 
-def tem_ia() -> bool:
-    return bool(os.environ.get("GEMINI_API_KEY") or os.environ.get("GOOGLE_API_KEY"))
+def modo_ia() -> str:
+    """REQ-83: com a chave do Jev, ele é a IA principal (o Gemini fica de reserva); sem chave nenhuma, demonstração."""
+    if os.environ.get("TYPESAFE_API_KEY"):
+        return "jev"
+    if os.environ.get("GEMINI_API_KEY") or os.environ.get("GOOGLE_API_KEY"):
+        return "gemini"
+    return "simulada"
+
+
+MODO_LOTE = {"jev": "JEV", "gemini": "INTEGRADA", "simulada": "SIMULADA"}      # modo de lt.classificar_lote
+IA_DA_ANALISE = {"JEV": "jev", "INTEGRADA": "gemini", "SIMULADA": "gravada"}  # o que fica gravado na análise
 
 
 # ---------------------------------------------------------------- conversão para JSON
@@ -144,7 +154,7 @@ def guardar(itens, nome: str, ia: str, avisos: list[str], falhas: list[str], emp
 # ---------------------------------------------------------------- rotas
 
 async def info(_: Request) -> JSONResponse:
-    return JSONResponse({"ia": "gemini" if tem_ia() else "simulada", "max_itens": MAX_ITENS,
+    return JSONResponse({"ia": modo_ia(), "max_itens": MAX_ITENS,
                          "rotulos": ROTULOS, "decisoes": list(lt.DECISOES)})
 
 
@@ -371,7 +381,7 @@ async def criar_lote(request: Request) -> JSONResponse:
         if not linhas:
             return erro("O Omie não devolveu nenhum produto ativo para analisar." +
                         (" " + " ".join(leitura) if leitura else ""))
-        modo = "INTEGRADA" if tem_ia() else "SIMULADA"
+        modo = MODO_LOTE[modo_ia()]
     else:
         arquivos = [a for a in form.getlist("arquivos") if hasattr(a, "read")]
         if not arquivos:
@@ -410,10 +420,10 @@ async def criar_lote(request: Request) -> JSONResponse:
         if len(linhas) > MAX_ITENS:
             return erro(f"O arquivo tem {len(linhas)} produtos. Nesta versão o limite é {MAX_ITENS} por envio: "
                         "divida o cadastro em partes.")
-        modo = "INTEGRADA" if tem_ia() else "SIMULADA"
+        modo = MODO_LOTE[modo_ia()]
     itens = lt.preparar(linhas)
     avisos = leitura + lt.classificar_lote(itens, modo, chamar=chamar_com_reserva)
-    lid = guardar(itens, nome, "gemini" if modo == "INTEGRADA" else "gravada", avisos, falhas, empresa, origem)
+    lid = guardar(itens, nome, IA_DA_ANALISE[modo], avisos, falhas, empresa, origem)
     return JSONResponse(lote_json(lid))
 
 
@@ -563,9 +573,9 @@ async def consultar(request: Request) -> JSONResponse:
     itens = lt.preparar([{"codigo": "", "descricao": descricao, "ncm": ncm}])
     if itens[0].erros:
         return JSONResponse({"item": item_json(itens[0]), "ia": None})
-    modo = "INTEGRADA" if tem_ia() else "SIMULADA"
+    modo = MODO_LOTE[modo_ia()]
     avisos = lt.classificar_lote(itens, modo, chamar=chamar_com_reserva)
-    return JSONResponse({"item": item_json(itens[0]), "ia": "gemini" if modo == "INTEGRADA" else "gravada",
+    return JSONResponse({"item": item_json(itens[0]), "ia": IA_DA_ANALISE[modo],
                          "avisos": avisos})
 
 

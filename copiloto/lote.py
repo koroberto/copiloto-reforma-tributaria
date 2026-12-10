@@ -14,6 +14,7 @@ import csv
 import io
 import re
 import unicodedata
+from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field, replace
 from decimal import Decimal, InvalidOperation
 from pathlib import Path
@@ -21,6 +22,7 @@ from pathlib import Path
 from copiloto.enquadramento import (CASOS_DE_TESTE, NOMES, REGRAS_V3, Entrada, IAIndisponivel, Sugestao, chamar_gemini,
                                     classificar_simulado, conferir_resposta, formatar_ncm,
                                     verificar_entrada)
+from copiloto import jev
 from copiloto.nfe import ler_nfe
 from copiloto.tabela_oficial import (CCLASSTRIB_PADRAO, DEPENDE_DA_OPERACAO, Conferencia, Tratamento,
                                      candidatos, codigo_oficial, conferir, fora_da_tabela)
@@ -28,6 +30,7 @@ from copiloto.tabela_oficial import (CCLASSTRIB_PADRAO, DEPENDE_DA_OPERACAO, Con
 AUTOMATICO, REVISAR = "AUTOMATICO", "REVISAR"
 DECISOES = ("ALIQUOTA_ZERO", "REDUCAO_60", "PADRAO", "REGIME_ESPECIFICO")  # o contador não "decide revisão"
 TAMANHO_BLOCO = 40  # itens por chamada no modo integrado
+JEV_PARALELO = 8    # chamadas simultâneas ao Jev (uma por item; o limite da conta é de ~40 por segundo)
 
 EXEMPLOS = Path(__file__).resolve().parent.parent / "exemplos"
 CADASTRO_EXEMPLO = EXEMPLOS / "cadastro-distribuidora-ficticia.csv"
@@ -315,7 +318,7 @@ def sugestao_simulada(entrada) -> Sugestao:
 
 
 def classificar_lote(itens: list[ItemLote], modo: str, resposta_manual: str | None = None,
-                     chamar=chamar_gemini) -> list[str]:
+                     chamar=chamar_gemini, classificar_jev=None) -> list[str]:
     """Preenche a sugestão de cada item e decide o que é automático e o que vai para a fila."""
     validos = [i for i in itens if i.entrada]
     avisos: list[str] = []
@@ -333,20 +336,49 @@ def classificar_lote(itens: list[ItemLote], modo: str, resposta_manual: str | No
         sugs, avisos = ler_resposta_lote(resposta_manual or "", {i.id for i in validos}, "MANUAL")
         for i in validos:
             i.sugestao = sugs.get(i.id)
-    else:  # INTEGRADA: um bloco por chamada; um bloco que falha não derruba o lote
-        for ini in range(0, len(validos), TAMANHO_BLOCO):
-            bloco = validos[ini:ini + TAMANHO_BLOCO]
+    elif modo == "JEV":  # REQ-78 a REQ-82: Jev item a item; o que falhar vai em bloco para o Gemini de reserva
+        um = classificar_jev or jev.classificar
+
+        def tentar(item):
             try:
-                texto = chamar(montar_prompt_lote(bloco))
+                return um(item.entrada)
             except IAIndisponivel as erro:
-                avisos.append(f"IA indisponível nos itens {bloco[0].id} a {bloco[-1].id}: {erro}")
-                continue
-            sugs, av = ler_resposta_lote(texto, {i.id for i in bloco}, "INTEGRADA")
-            avisos += av
-            for i in bloco:
-                i.sugestao = sugs.get(i.id)
+                return erro
+
+        with ThreadPoolExecutor(max_workers=JEV_PARALELO) as ex:
+            resultados = list(ex.map(tentar, validos))
+        falhou = []
+        for item, r in zip(validos, resultados):
+            if isinstance(r, IAIndisponivel):
+                falhou.append((item, str(r)))
+            else:
+                item.sugestao = r
+        if falhou:
+            motivos = sorted({m for _, m in falhou})
+            avisos.append(f"Jev indisponível em {len(falhou)} item(ns) ({' '.join(motivos)}); "
+                          "eles foram para a IA de reserva (Gemini).")
+            avisos += _por_blocos([i for i, _ in falhou], chamar)
+    else:  # INTEGRADA
+        avisos += _por_blocos(validos, chamar)
     for i in itens:
         decidir(i)
+    return avisos
+
+
+def _por_blocos(itens: list[ItemLote], chamar) -> list[str]:
+    """Gemini: um bloco por chamada; um bloco que falha não derruba o lote (REQ-10)."""
+    avisos: list[str] = []
+    for ini in range(0, len(itens), TAMANHO_BLOCO):
+        bloco = itens[ini:ini + TAMANHO_BLOCO]
+        try:
+            texto = chamar(montar_prompt_lote(bloco))
+        except IAIndisponivel as erro:
+            avisos.append(f"IA indisponível nos itens {bloco[0].id} a {bloco[-1].id}: {erro}")
+            continue
+        sugs, av = ler_resposta_lote(texto, {i.id for i in bloco}, "INTEGRADA")
+        avisos += av
+        for i in bloco:
+            i.sugestao = sugs.get(i.id)
     return avisos
 
 
