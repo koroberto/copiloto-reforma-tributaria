@@ -79,13 +79,13 @@ def _pendentes(lote: dict) -> int:
 
 
 @servidor.tool()
-def meu_acesso() -> dict:
+async def meu_acesso() -> dict:
     """Quem é o dono do token: nome, papel (ADMIN, CONTADOR ou CLIENTE), escritório e, se for cliente, a empresa."""
     return _eu().json()
 
 
 @servidor.tool()
-def listar_clientes(busca: str = "") -> dict:
+async def listar_clientes(busca: str = "") -> dict:
     """Clientes do escritório com a situação da última análise (pendentes, conferência, pronta). Só para o escritório.
     busca: parte do apelido do cliente, sem diferença de acento ou maiúscula."""
     u = _eu()
@@ -98,7 +98,7 @@ def listar_clientes(busca: str = "") -> dict:
 
 
 @servidor.tool()
-def resumo_cliente(cliente: str = "") -> dict:
+async def resumo_cliente(cliente: str = "") -> dict:
     """Situação do cliente: análises, a última (data, produtos, aprovados pela regra, decididos e pendentes).
     cliente: apelido do cliente (o escritório informa; para o cliente, é sempre a própria empresa)."""
     api, u = _api(), _eu()
@@ -119,7 +119,7 @@ def resumo_cliente(cliente: str = "") -> dict:
 
 
 @servidor.tool()
-def fila_de_revisao(analise: str) -> dict:
+async def fila_de_revisao(analise: str) -> dict:
     """Produtos da análise que ainda esperam a decisão do contador, com o motivo e a sugestão da IA. Só para o escritório.
     analise: a chave da análise (vem de 'listar_clientes' ou 'resumo_cliente')."""
     _so_escritorio(_eu())
@@ -132,7 +132,7 @@ def fila_de_revisao(analise: str) -> dict:
 
 
 @servidor.tool()
-def opcoes_de_codigo(analise: str, produto: int, decisao: str) -> dict:
+async def opcoes_de_codigo(analise: str, produto: int, decisao: str) -> dict:
     """Códigos cClassTrib oficiais para a decisão escolhida, na ordem de sugestão (os previstos para o NCM primeiro).
     decisao: ALIQUOTA_ZERO, REDUCAO_60, PADRAO ou REGIME_ESPECIFICO."""
     _so_escritorio(_eu())
@@ -149,22 +149,22 @@ def opcoes_de_codigo(analise: str, produto: int, decisao: str) -> dict:
 
 
 @servidor.tool()
-def decidir_produto(analise: str, produto: int, decisao: str, cclasstrib: str = "", motivo: str = "") -> dict:
+async def decidir_produto(analise: str, produto: int, decisao: str, cclasstrib: str = "", motivo: str = "") -> dict:
     """Grava a decisão do contador para um produto, pelas mesmas regras da tela: o código precisa existir na tabela
     oficial e ser da opção escolhida; se a tabela não ligar o código ao NCM, informe o motivo. Só para o escritório."""
     _so_escritorio(_eu())
     lid, lote = _lote(analise)
     item = _item(lote, produto)
     erro = lt.aplicar_decisao(item, decisao.strip().upper(), cclasstrib.strip(), motivo.strip() or None)
+    _api().no_banco(banco.registrar_decisao, lid, item)     # como na tela: o banco fica igual ao que se vê
     if erro:
         raise ToolError(erro)
-    _api().no_banco(banco.registrar_decisao, lid, item)
     return {"produto": item.id, "descricao": item.descricao, "decisao": item.decisao, "cclasstrib": item.cclasstrib,
             "pendentes": _pendentes(lote)}
 
 
 @servidor.tool()
-def relatorio(analise: str = "") -> dict:
+async def relatorio(analise: str = "") -> dict:
     """Economia estimada com o enquadramento certo, em 2027 e 2033 (sobre as vendas, antes dos créditos das compras).
     Só sai com a análise pronta. analise: a chave; o cliente pode deixar vazio para usar a última."""
     _, lote = _lote(analise)
@@ -176,6 +176,10 @@ def relatorio(analise: str = "") -> dict:
                              "total": r["total"], "grupos": [{k: g[k] for k in ("nome", "quantidade", "economia",
                                                                                  "economia_2033")} for g in r["grupos"]]})
 
+
+
+# As ferramentas são async: rodam no mesmo loop das rotas da API, sem disputar o banco e o cache LOTES em outra
+# thread (o SDK roda as funções comuns numa thread separada).
 
 
 class ConectorMCP:

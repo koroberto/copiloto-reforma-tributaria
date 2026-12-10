@@ -16,6 +16,7 @@ import logging
 import os
 import time
 import uuid
+from urllib.parse import urlsplit
 from pathlib import Path
 
 from starlette.applications import Starlette
@@ -169,6 +170,13 @@ def usuario_da_requisicao(request: Request) -> acesso.Usuario | None:
     return acesso.usuario_da_sessao(con_banco(), request.cookies.get(COOKIE))
 
 
+def origem_estranha(request: Request) -> bool:
+    """REQ-86: escrita com cookie vinda de outro site (até de um subdomínio irmão) é recusada. O navegador manda o
+    Origin em todo POST de outro site; sem Origin (ex.: curl, testes) não há cookie de navegador envolvido."""
+    origem = request.headers.get("origin")
+    return bool(origem) and urlsplit(origem).netloc != request.headers.get("host", "")
+
+
 def exige(fn, cliente: bool = False, na_troca: bool = False):
     """Rota só para quem entrou (REQ-88). cliente=True: o empresário também pode (REQ-90). na_troca=True: vale com a
     senha provisória ainda não trocada (REQ-91)."""
@@ -180,6 +188,8 @@ def exige(fn, cliente: bool = False, na_troca: bool = False):
             return erro("O acesso está indisponível agora. Tente de novo em instantes.", 503)
         if u is None:
             return erro("Entre com seu e-mail e senha.", 401)
+        if request.method not in ("GET", "HEAD") and request.state.via == "sessao" and origem_estranha(request):
+            return erro("Pedido recusado: ele veio de outro site.", 403)
         if u.trocar_senha and not na_troca:
             return erro("Troque a senha provisória para continuar.", 403)
         if u.cliente and not cliente:
@@ -503,7 +513,8 @@ async def criar_lote(request: Request) -> JSONResponse:
                         "divida o cadastro em partes.")
         modo = MODO_LOTE[modo_ia()]
     itens = lt.preparar(linhas)
-    avisos = leitura + lt.classificar_lote(itens, modo, chamar=chamar_com_reserva)
+    # a IA demora: roda numa thread para não travar o servidor (os itens são só deste pedido)
+    avisos = leitura + await run_in_threadpool(lt.classificar_lote, itens, modo, chamar=chamar_com_reserva)
     lid = guardar(itens, nome, IA_DA_ANALISE[modo], avisos, falhas, empresa, origem, eu(request).escritorio_id)
     return JSONResponse(lote_json(lid))
 
@@ -655,7 +666,7 @@ async def consultar(request: Request) -> JSONResponse:
     if itens[0].erros:
         return JSONResponse({"item": item_json(itens[0]), "ia": None})
     modo = MODO_LOTE[modo_ia()]
-    avisos = lt.classificar_lote(itens, modo, chamar=chamar_com_reserva)
+    avisos = await run_in_threadpool(lt.classificar_lote, itens, modo, chamar=chamar_com_reserva)
     return JSONResponse({"item": item_json(itens[0]), "ia": IA_DA_ANALISE[modo],
                          "avisos": avisos})
 
@@ -668,6 +679,8 @@ async def modelo(_: Request) -> Response:
 # ---------------------------------------------------------------- rotas de acesso (REQ-86 a REQ-93)
 
 async def login(request: Request) -> JSONResponse:
+    if origem_estranha(request):
+        return erro("Pedido recusado: ele veio de outro site.", 403)
     c = await _corpo(request)
     email, senha = str(c.get("email") or "")[:200], str(c.get("senha") or "")[:200]
     ip = request.client.host if request.client else ""

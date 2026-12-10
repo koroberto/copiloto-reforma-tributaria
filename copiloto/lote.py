@@ -344,6 +344,8 @@ def classificar_lote(itens: list[ItemLote], modo: str, resposta_manual: str | No
                 return um(item.entrada)
             except IAIndisponivel as erro:
                 return erro
+            except Exception as erro:  # noqa: BLE001 - falha inesperada do Jev não pode derrubar o lote (REQ-82)
+                return IAIndisponivel(f"erro inesperado do Jev ({type(erro).__name__}).")
 
         with ThreadPoolExecutor(max_workers=JEV_PARALELO) as ex:
             resultados = list(ex.map(tentar, validos))

@@ -13,6 +13,7 @@ Usar sempre a API oficial (api.typesafe.ai), nunca revendedor. Só a biblioteca 
 
 from __future__ import annotations
 
+import http.client
 import json
 import os
 import time
@@ -75,7 +76,7 @@ def perguntar(entrada: Entrada, chave: str | None = None, modelo: str | None = N
             if erro.code not in REPETIR:
                 raise IAIndisponivel(f"O Jev recusou o pedido ({erro.code}).") from None
             motivo = f"o Jev respondeu {erro.code}"
-        except (urllib.error.URLError, TimeoutError) as erro:
+        except (urllib.error.URLError, OSError, http.client.HTTPException) as erro:   # inclui conexão derrubada
             motivo = f"falha de rede ({type(erro).__name__})"
         except ValueError:
             raise IAIndisponivel("O Jev devolveu uma resposta que não é JSON.") from None
@@ -85,7 +86,8 @@ def perguntar(entrada: Entrada, chave: str | None = None, modelo: str | None = N
 def interpretar(dados: dict) -> Sugestao:
     """Converte a resposta do Jev numa Sugestao que segue as mesmas regras de conferência do Gemini."""
     bruta = json.dumps(dados, ensure_ascii=False)
-    resposta = (dados.get("answers") or {}).get(PERGUNTA)
+    respostas = dados.get("answers") if isinstance(dados, dict) else None
+    resposta = respostas.get(PERGUNTA) if isinstance(respostas, dict) else None
     if not isinstance(resposta, dict):
         return Sugestao("REVISAO_HUMANA", "baixa", "O Jev não devolveu a escolha.", "JEV",
                         ["Resposta vazia: o caso foi encaminhado para revisão."], bruta)
@@ -101,14 +103,15 @@ def interpretar(dados: dict) -> Sugestao:
     if escolha == "REVISAO_HUMANA":
         nivel = "baixa"
     texto = f"O Jev escolheu {NOMES[escolha]} com confiança {_numero(confianca)}."
-    probs = {k: v for k, v in (resposta.get("probabilities") or {}).items()
+    brutas = resposta.get("probabilities")
+    probs = {k: v for k, v in (brutas if isinstance(brutas, dict) else {}).items()
              if k in CATEGORIAS and k != escolha and isinstance(v, (int, float))}
     if probs:
         segunda, p = max(probs.items(), key=lambda kv: kv[1])
         if p >= SEGUNDA_OPCAO_MINIMA:
             texto += f" Segunda opção: {NOMES[segunda]} ({_numero(p)})."
     alertas = []
-    modelo = str(dados.get("model") or "")
+    modelo = str(dados.get("model") or "")      # dados é dict aqui (senão a resposta já saiu acima)
     if not modelo.startswith("jev"):                               # REQ-81
         alertas.append(f"A resposta veio do modelo {modelo or 'desconhecido'}, não do Jev: confira antes de aceitar.")
     return Sugestao(escolha, nivel, texto, "JEV", alertas, bruta)

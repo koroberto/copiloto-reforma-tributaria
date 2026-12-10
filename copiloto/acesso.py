@@ -22,6 +22,7 @@ from copiloto.banco import escritorio_da_empresa, para_brasilia
 PAPEIS = ("ADMIN", "CONTADOR", "CLIENTE")
 SESSAO_HORAS = 12
 SENHA_MINIMA = 10
+SENHA_MAXIMA = 200                            # o login lê até 200 caracteres
 SCRYPT = {"n": 2 ** 14, "r": 8, "p": 1}       # ~16 MB de memória e ~50 ms por conferência
 TENTATIVAS = 5                                # REQ-87
 JANELA_S = 15 * 60
@@ -125,8 +126,8 @@ def criar_usuario(con: sqlite3.Connection, escritorio_id: int, email: str, nome:
     provisoria = None
     if senha is None:
         provisoria = senha = secrets.token_urlsafe(12)
-    elif len(senha) < SENHA_MINIMA:
-        raise AcessoErro(f"A senha precisa de pelo menos {SENHA_MINIMA} caracteres.")
+    elif not SENHA_MINIMA <= len(senha) <= SENHA_MAXIMA:
+        raise AcessoErro(f"A senha precisa ter pelo menos {SENHA_MINIMA} caracteres e no máximo {SENHA_MAXIMA}.")
     with con:
         try:
             uid = con.execute("INSERT INTO usuario (escritorio_id, email, nome, papel, empresa_id, senha_hash, "
@@ -161,18 +162,21 @@ def autenticar(con: sqlite3.Connection, email: str, senha: str) -> Usuario | Non
 
 
 def trocar_senha(con: sqlite3.Connection, uid: int, atual: str, nova: str, manter_sessao: str | None = None) -> None:
-    """REQ-92. Encerra as outras sessões do usuário (fica só a de quem trocou, se informada)."""
+    """REQ-92. Encerra as outras sessões do usuário (fica só a de quem trocou, se informada) e revoga os tokens
+    pessoais (REQ-93): quem roubou uma sessão e gerou um token perde o acesso junto."""
     linha = con.execute("SELECT senha_hash FROM usuario WHERE id = ? AND ativo = 1", (uid,)).fetchone()
     if linha is None or not senha_confere(atual or "", linha[0]):
         raise AcessoErro("A senha atual não confere.")
-    if len(nova or "") < SENHA_MINIMA:
-        raise AcessoErro(f"A senha nova precisa de pelo menos {SENHA_MINIMA} caracteres.")
+    if not SENHA_MINIMA <= len(nova or "") <= SENHA_MAXIMA:
+        raise AcessoErro(f"A senha nova precisa ter pelo menos {SENHA_MINIMA} caracteres e no máximo {SENHA_MAXIMA}.")
     if nova == atual:
         raise AcessoErro("A senha nova é igual à atual.")
     with con:
         con.execute("UPDATE usuario SET senha_hash = ?, trocar_senha = 0 WHERE id = ?", (hash_senha(nova), uid))
         con.execute("DELETE FROM sessao WHERE usuario_id = ? AND token_hash != ?",
                     (uid, _sha(manter_sessao) if manter_sessao else ""))
+        con.execute("UPDATE token_api SET revogado_em = datetime('now') WHERE usuario_id = ? AND revogado_em IS NULL",
+                    (uid,))
 
 
 def listar_usuarios(con: sqlite3.Connection, escritorio_id: int, so_clientes: bool = False) -> list[dict]:
