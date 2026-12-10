@@ -21,6 +21,7 @@ from copiloto.tabela_oficial import Conferencia, candidatos
 
 SCHEMA = Path(__file__).resolve().parent / "schema.sql"
 BRASILIA = timezone(timedelta(hours=-3))      # sem horário de verão desde 2019
+ESCRITORIO_DEMO = "Grupo 4 (demonstração)"    # dono dos dados de antes do login (REQ-94)
 
 
 def conectar(caminho: str | Path) -> sqlite3.Connection:
@@ -32,7 +33,8 @@ def conectar(caminho: str | Path) -> sqlite3.Connection:
     colunas = {c[1] for c in con.execute("PRAGMA table_info(cadastro)")}
     if "automaticos_conferidos_em" not in colunas:          # banco criado antes de 30/11 (REQ-40)
         con.execute("ALTER TABLE cadastro ADD COLUMN automaticos_conferidos_em TEXT")
-    _migrar_origem_omie(con)
+    _refazer_cadastro(con)
+    _migrar_escritorios(con)
     colunas = {c[1] for c in con.execute("PRAGMA table_info(enquadramento)")}   # banco criado antes de 09/12 (REQ-60)
     if "sugestao_ia_original" not in colunas:
         con.execute("ALTER TABLE enquadramento ADD COLUMN sugestao_ia_original TEXT")
@@ -42,6 +44,7 @@ def conectar(caminho: str | Path) -> sqlite3.Connection:
         con.execute("ALTER TABLE enquadramento ADD COLUMN receita TEXT")
     if "demonstracao" not in {c[1] for c in con.execute("PRAGMA table_info(integracao)")}:   # antes de 10/12 (REQ-76)
         con.execute("ALTER TABLE integracao ADD COLUMN demonstracao INTEGER NOT NULL DEFAULT 0")
+    _refazer_notas(con)
     with con:
         for c in cenarios.carregar():
             con.execute(
@@ -52,11 +55,12 @@ def conectar(caminho: str | Path) -> sqlite3.Connection:
     return con
 
 
-def _migrar_origem_omie(con: sqlite3.Connection) -> None:
-    """Banco criado antes do conector Omie: a regra (CHECK) da origem não aceita OMIE. O SQLite não altera CHECK,
-    então a tabela cadastro é refeita numa transação, com todas as linhas copiadas (REQ-48)."""
+def _refazer_cadastro(con: sqlite3.Connection) -> None:
+    """Banco criado antes do conector Omie (REQ-48) ou do Jev (REQ-84): a regra (CHECK) da origem não aceita OMIE ou
+    a da IA não aceita jev. O SQLite não altera CHECK, então a tabela cadastro é refeita numa transação, com todas
+    as linhas copiadas."""
     atual = con.execute("SELECT sql FROM sqlite_master WHERE type = 'table' AND name = 'cadastro'").fetchone()[0]
-    if "'OMIE'" in atual:
+    if "'OMIE'" in atual and "'jev'" in atual:
         return
     ddl = re.search(r"CREATE TABLE IF NOT EXISTS cadastro \(.*?\n\);", SCHEMA.read_text(encoding="utf-8"), re.S).group(0)
     novo = ddl.replace("CREATE TABLE IF NOT EXISTS cadastro (", "CREATE TABLE cadastro_novo (")
@@ -74,12 +78,88 @@ COMMIT;
 PRAGMA foreign_keys = ON;""")
 
 
-def obter_empresa(con: sqlite3.Connection, apelido: str, regime: str = "LUCRO_PRESUMIDO") -> int:
-    apelido = apelido.strip() or "Cliente sem apelido"
+def _refazer_notas(con: sqlite3.Connection) -> None:
+    """Banco de antes da conferência mensal gravada (REQ-109): nota_fiscal e item_nota eram previstas, com a chave
+    única no banco todo e sem envio nem situação. As duas tabelas são refeitas numa transação, com as linhas que
+    houver copiadas nas colunas que continuam."""
+    if "envio_id" in {c[1] for c in con.execute("PRAGMA table_info(nota_fiscal)")}:
+        return
+    esquema = SCHEMA.read_text(encoding="utf-8")
+    partes = []
+    for tabela in ("nota_fiscal", "item_nota"):
+        ddl = re.search(rf"CREATE TABLE IF NOT EXISTS {tabela} \(.*?\n\);", esquema, re.S).group(0)
+        antigas = [c[1] for c in con.execute(f"PRAGMA table_info({tabela})")]
+        colunas = ", ".join(c for c in antigas if c in re.findall(r"^\s{4}(\w+)\s", ddl, re.M))
+        partes.append(f"""{ddl.replace(f"CREATE TABLE IF NOT EXISTS {tabela} (", f"CREATE TABLE {tabela}_nova (")}
+INSERT INTO {tabela}_nova ({colunas}) SELECT {colunas} FROM {tabela};""")
+    con.commit()
+    con.executescript(f"""PRAGMA foreign_keys = OFF;
+BEGIN;
+{partes[0]}
+{partes[1]}
+DROP TABLE item_nota;
+DROP TABLE nota_fiscal;
+ALTER TABLE nota_fiscal_nova RENAME TO nota_fiscal;
+ALTER TABLE item_nota_nova RENAME TO item_nota;
+COMMIT;
+PRAGMA foreign_keys = ON;""")
+
+
+def escritorio_padrao(con: sqlite3.Connection) -> int:
+    """Escritório de demonstração: recebe os dados de antes do login e o que for gravado sem escritório (REQ-94)."""
     with con:
-        con.execute("INSERT INTO empresa (apelido, regime) VALUES (?, ?) ON CONFLICT(apelido) DO NOTHING",
-                    (apelido, regime))
-    return con.execute("SELECT id FROM empresa WHERE apelido = ?", (apelido,)).fetchone()[0]
+        con.execute("INSERT INTO escritorio (nome) VALUES (?) ON CONFLICT(nome) DO NOTHING", (ESCRITORIO_DEMO,))
+    return con.execute("SELECT id FROM escritorio WHERE nome = ?", (ESCRITORIO_DEMO,)).fetchone()[0]
+
+
+def _migrar_escritorios(con: sqlite3.Connection) -> None:
+    """Banco de antes do login: a empresa não tinha escritório e o apelido era único no banco inteiro. A tabela é
+    refeita com o escritório de demonstração, com os mesmos ids (as análises continuam ligadas) (REQ-94)."""
+    if "escritorio_id" not in {c[1] for c in con.execute("PRAGMA table_info(empresa)")}:
+        demo = escritorio_padrao(con)
+        ddl = re.search(r"CREATE TABLE IF NOT EXISTS empresa \(.*?\n\);", SCHEMA.read_text(encoding="utf-8"),
+                        re.S).group(0)
+        novo = ddl.replace("CREATE TABLE IF NOT EXISTS empresa (", "CREATE TABLE empresa_nova (")
+        con.commit()
+        con.executescript(f"""PRAGMA foreign_keys = OFF;
+BEGIN;
+{novo}
+INSERT INTO empresa_nova (id, escritorio_id, apelido, regime, uf, criada_em)
+    SELECT id, {int(demo)}, apelido, regime, uf, criada_em FROM empresa;
+DROP TABLE empresa;
+ALTER TABLE empresa_nova RENAME TO empresa;
+COMMIT;
+PRAGMA foreign_keys = ON;""")
+    if "escritorio_id" not in {c[1] for c in con.execute("PRAGMA table_info(integracao)")}:
+        con.execute("ALTER TABLE integracao ADD COLUMN escritorio_id INTEGER REFERENCES escritorio(id)")
+    if con.execute("SELECT 1 FROM integracao WHERE escritorio_id IS NULL LIMIT 1").fetchone():
+        demo = escritorio_padrao(con)
+        with con:
+            con.execute("UPDATE integracao SET escritorio_id = ? WHERE escritorio_id IS NULL", (demo,))
+
+
+def obter_empresa(con: sqlite3.Connection, apelido: str, regime: str = "LUCRO_PRESUMIDO",
+                  escritorio_id: int | None = None) -> int:
+    """Id do cliente pelo apelido dentro do escritório; cria se não existir. Sem escritório: o de demonstração."""
+    apelido = apelido.strip() or "Cliente sem apelido"
+    escritorio_id = escritorio_id or escritorio_padrao(con)
+    with con:
+        con.execute("INSERT INTO empresa (escritorio_id, apelido, regime) VALUES (?, ?, ?) "
+                    "ON CONFLICT(escritorio_id, apelido) DO NOTHING", (escritorio_id, apelido, regime))
+    return con.execute("SELECT id FROM empresa WHERE escritorio_id = ? AND apelido = ?",
+                       (escritorio_id, apelido)).fetchone()[0]
+
+
+def escritorio_da_empresa(con: sqlite3.Connection, empresa_id: int) -> int | None:
+    linha = con.execute("SELECT escritorio_id FROM empresa WHERE id = ?", (empresa_id,)).fetchone()
+    return linha[0] if linha else None
+
+
+def dono_do_cadastro(con: sqlite3.Connection, chave: str) -> tuple[int, int] | None:
+    """(escritório, empresa) da análise, para conferir quem pode abrir (REQ-89, REQ-90)."""
+    linha = con.execute("SELECT e.escritorio_id, e.id FROM cadastro c JOIN empresa e ON e.id = c.empresa_id "
+                        "WHERE c.chave = ?", (chave,)).fetchone()
+    return (linha[0], linha[1]) if linha else None
 
 
 def _codigo(item: lt.ItemLote) -> str:
@@ -137,7 +217,8 @@ def registrar_conferencia(con: sqlite3.Connection, chave: str, conferido: bool) 
 
 def carregar_cadastro(con: sqlite3.Connection, chave: str) -> dict | None:
     """Reabre um envio gravado. A verificação da entrada é refeita pelo mesmo código (é determinística)."""
-    cab = con.execute("SELECT c.id, c.nome_arquivo, c.ia, c.avisos, c.automaticos_conferidos_em, e.apelido "
+    cab = con.execute("SELECT c.id, c.nome_arquivo, c.ia, c.avisos, c.automaticos_conferidos_em, e.apelido, "
+                      "e.escritorio_id, e.id "
                       "FROM cadastro c JOIN empresa e ON e.id = c.empresa_id WHERE c.chave = ?", (chave,)).fetchone()
     if cab is None:
         return None
@@ -161,7 +242,8 @@ def carregar_cadastro(con: sqlite3.Connection, chave: str) -> dict | None:
         item.sugestao_ia, item.duvida = sug_original or (sug or ""), bool(duvida)
         item.receita = Decimal(receita) if receita else None
     return {"nome": cab[1], "ia": cab[2], "avisos": json.loads(cab[3]), "itens": itens,
-            "automaticos_conferidos": cab[4] is not None, "empresa": cab[5]}
+            "automaticos_conferidos": cab[4] is not None, "empresa": cab[5], "escritorio_id": cab[6],
+            "empresa_id": cab[7]}
 
 
 # ---------------------------------------------------------------- homepage: histórico e clientes (REQ-41 a 43)
@@ -174,15 +256,18 @@ def para_brasilia(utc: str | None) -> str:
     return momento.astimezone(BRASILIA).strftime("%d/%m/%Y %H:%M")
 
 
-def listar_analises(con: sqlite3.Connection, empresa_id: int | None = None, limite: int = 200) -> list[dict]:
-    """Análises (envios) da mais recente para a mais antiga, com as contagens e a situação."""
+def listar_analises(con: sqlite3.Connection, empresa_id: int | None = None, limite: int = 200,
+                    escritorio_id: int | None = None) -> list[dict]:
+    """Análises (envios) da mais recente para a mais antiga, com as contagens e a situação. Com escritório, só as
+    dele (REQ-89)."""
     linhas = con.execute(
         "SELECT c.chave, e.id, e.apelido, c.origem, c.nome_arquivo, c.ia, c.criado_em, c.automaticos_conferidos_em, "
         "COUNT(q.id), COALESCE(SUM(q.decidido_por = 'automático'), 0), COALESCE(SUM(q.decidido_por = 'contador'), 0), "
         "COALESCE(SUM(COALESCE(q.decisao, '') = ''), 0) "
         "FROM cadastro c JOIN empresa e ON e.id = c.empresa_id LEFT JOIN enquadramento q ON q.cadastro_id = c.id "
-        "WHERE (? IS NULL OR c.empresa_id = ?) GROUP BY c.id ORDER BY c.criado_em DESC, c.id DESC LIMIT ?",
-        (empresa_id, empresa_id, limite)).fetchall()
+        "WHERE (? IS NULL OR c.empresa_id = ?) AND (? IS NULL OR e.escritorio_id = ?) "
+        "GROUP BY c.id ORDER BY c.criado_em DESC, c.id DESC LIMIT ?",
+        (empresa_id, empresa_id, escritorio_id, escritorio_id, limite)).fetchall()
     analises = []
     for (chave, eid, apelido, origem, arquivo, ia, criado, conferido, produtos, regra, contador, pendentes) in linhas:
         situacao = ("EM_REVISAO" if pendentes else "FALTA_CONFERIR" if regra and not conferido else "PRONTA")
@@ -193,7 +278,7 @@ def listar_analises(con: sqlite3.Connection, empresa_id: int | None = None, limi
     return analises
 
 
-def _resumo_clientes(con: sqlite3.Connection) -> list[dict]:
+def _resumo_clientes(con: sqlite3.Connection, escritorio_id: int | None = None) -> list[dict]:
     """Cada cliente com a situação da análise mais recente dele (REQ-62). Uma consulta só, para muitos clientes."""
     linhas = con.execute(
         "WITH st AS (SELECT c.id AS cid, c.empresa_id, c.chave, c.criado_em, c.automaticos_conferidos_em AS conf, "
@@ -205,7 +290,8 @@ def _resumo_clientes(con: sqlite3.Connection) -> list[dict]:
         "SELECT e.id, e.apelido, e.regime, u.analises, "
         "(SELECT COUNT(*) FROM produto p WHERE p.empresa_id = e.id), u.criado_em, u.chave, u.pendentes, u.regra, "
         "u.conf, u.itens "
-        "FROM empresa e JOIN ult u ON u.empresa_id = e.id AND u.rn = 1 ORDER BY u.criado_em DESC, u.cid DESC"
+        "FROM empresa e JOIN ult u ON u.empresa_id = e.id AND u.rn = 1 WHERE (? IS NULL OR e.escritorio_id = ?) "
+        "ORDER BY u.criado_em DESC, u.cid DESC", (escritorio_id, escritorio_id)
     ).fetchall()
     clientes = []
     for eid, apelido, regime, analises, produtos, criado, chave, pendentes, regra, conf, itens in linhas:
@@ -216,18 +302,19 @@ def _resumo_clientes(con: sqlite3.Connection) -> list[dict]:
     return clientes
 
 
-def cliente_sem_analise(con: sqlite3.Connection, empresa_id: int) -> dict | None:
+def cliente_sem_analise(con: sqlite3.Connection, empresa_id: int, escritorio_id: int | None = None) -> dict | None:
     """Cliente criado sem análise (ex.: na integração), no mesmo formato da lista de clientes."""
-    linha = con.execute("SELECT id, apelido, regime FROM empresa WHERE id = ?", (empresa_id,)).fetchone()
+    linha = con.execute("SELECT id, apelido, regime FROM empresa WHERE id = ? AND (? IS NULL OR escritorio_id = ?)",
+                        (empresa_id, escritorio_id, escritorio_id)).fetchone()
     if linha is None:
         return None
     return {"id": linha[0], "apelido": linha[1], "regime": linha[2], "analises": 0, "produtos": 0, "ultima": "",
             "criado_utc": None, "chave_ultima": None, "itens_ultima": 0, "pendentes": 0, "situacao": None}
 
 
-def listar_clientes(con: sqlite3.Connection) -> list[dict]:
+def listar_clientes(con: sqlite3.Connection, escritorio_id: int | None = None) -> list[dict]:
     """Clientes com pelo menos uma análise, do que teve análise mais recente para o mais antigo."""
-    return _resumo_clientes(con)
+    return _resumo_clientes(con, escritorio_id)
 
 
 def _normalizar(texto: str) -> str:
@@ -240,10 +327,10 @@ FILTROS = ("todos", "pendentes", "prontos")
 
 
 def painel_clientes(con: sqlite3.Connection, busca: str = "", filtro: str = "todos", ordem: str = "recentes",
-                    pagina: int = 1, por_pagina: int = 20) -> dict:
+                    pagina: int = 1, por_pagina: int = 20, escritorio_id: int | None = None) -> dict:
     """Lista de clientes da página inicial: busca, filtro com contagem, ordem e páginas de 20 (REQ-61 a REQ-63)."""
     termo = _normalizar(busca.strip())
-    achados = [c for c in _resumo_clientes(con) if not termo or termo in _normalizar(c["apelido"])]
+    achados = [c for c in _resumo_clientes(con, escritorio_id) if not termo or termo in _normalizar(c["apelido"])]
     contagem = {"todos": len(achados), "pendentes": sum(c["situacao"] != "PRONTA" for c in achados),
                 "prontos": sum(c["situacao"] == "PRONTA" for c in achados)}
     if filtro == "pendentes":
@@ -263,9 +350,9 @@ def painel_clientes(con: sqlite3.Connection, busca: str = "", filtro: str = "tod
             "por_pagina": por_pagina, "contagem": contagem}
 
 
-def para_continuar(con: sqlite3.Connection, limite: int = 5) -> dict:
+def para_continuar(con: sqlite3.Connection, limite: int = 5, escritorio_id: int | None = None) -> dict:
     """Análises que ainda precisam de alguém, uma por cliente (a mais recente dele), da mais nova à mais antiga (REQ-64)."""
-    abertas = [c for c in _resumo_clientes(con) if c["situacao"] != "PRONTA"]
+    abertas = [c for c in _resumo_clientes(con, escritorio_id) if c["situacao"] != "PRONTA"]
     return {"total": len(abertas),
             "analises": [{"chave": c["chave_ultima"], "empresa_id": c["id"], "cliente": c["apelido"],
                           "data": c["ultima"], "produtos": c["itens_ultima"], "pendentes": c["pendentes"],
@@ -314,11 +401,13 @@ def envios_erp(con: sqlite3.Connection, chave: str) -> list[dict]:
 # A credencial cifrada só sai por credencial_integracao(); as outras funções nunca a devolvem.
 
 def criar_integracao(con: sqlite3.Connection, nome: str, sistema: str, credencial: str, final_chave: str,
-                     produtos: int | None, demonstracao: bool = False) -> int:
+                     produtos: int | None, demonstracao: bool = False, escritorio_id: int | None = None) -> int:
+    escritorio_id = escritorio_id or escritorio_padrao(con)
     with con:
-        return con.execute("INSERT INTO integracao (nome, sistema, credencial, final_chave, produtos, testada_em, "
-                           "demonstracao) VALUES (?,?,?,?,?, datetime('now'), ?)",
-                           (nome, sistema, credencial, final_chave, produtos, int(demonstracao))).lastrowid
+        return con.execute("INSERT INTO integracao (escritorio_id, nome, sistema, credencial, final_chave, produtos, "
+                           "testada_em, demonstracao) VALUES (?,?,?,?,?,?, datetime('now'), ?)",
+                           (escritorio_id, nome, sistema, credencial, final_chave, produtos,
+                            int(demonstracao))).lastrowid
 
 
 def trocar_credencial(con: sqlite3.Connection, iid: int, credencial: str, final_chave: str, produtos: int) -> None:
@@ -349,12 +438,12 @@ def _integracoes(con: sqlite3.Connection, onde: str = "", args: tuple = ()) -> l
             for i, n, s, f, p, t, c, d in linhas]
 
 
-def listar_integracoes(con: sqlite3.Connection) -> list[dict]:
-    return _integracoes(con)
+def listar_integracoes(con: sqlite3.Connection, escritorio_id: int | None = None) -> list[dict]:
+    return _integracoes(con, "WHERE (? IS NULL OR escritorio_id = ?)", (escritorio_id, escritorio_id))
 
 
-def obter_integracao(con: sqlite3.Connection, iid: int) -> dict | None:
-    achadas = _integracoes(con, "WHERE id = ?", (iid,))
+def obter_integracao(con: sqlite3.Connection, iid: int, escritorio_id: int | None = None) -> dict | None:
+    achadas = _integracoes(con, "WHERE id = ? AND (? IS NULL OR escritorio_id = ?)", (iid, escritorio_id, escritorio_id))
     return achadas[0] if achadas else None
 
 
@@ -377,13 +466,15 @@ def associar_integracao(con: sqlite3.Connection, empresa_id: int, iid: int | Non
                     "ON CONFLICT(empresa_id) DO UPDATE SET integracao_id = excluded.integracao_id", (empresa_id, iid))
 
 
-def integracao_do_cliente(con: sqlite3.Connection, apelido: str) -> dict | None:
+def integracao_do_cliente(con: sqlite3.Connection, apelido: str, escritorio_id: int | None = None) -> dict | None:
+    escritorio_id = escritorio_id or escritorio_padrao(con)
     linha = con.execute("SELECT ci.integracao_id FROM cliente_integracao ci JOIN empresa e ON e.id = ci.empresa_id "
-                        "WHERE e.apelido = ?", (apelido.strip(),)).fetchone()
+                        "WHERE e.apelido = ? AND e.escritorio_id = ?", (apelido.strip(), escritorio_id)).fetchone()
     return obter_integracao(con, linha[0]) if linha else None
 
 
-def listar_empresas(con: sqlite3.Connection) -> list[dict]:
+def listar_empresas(con: sqlite3.Connection, escritorio_id: int | None = None) -> list[dict]:
     """Todos os clientes, com ou sem análise (para escolher na integração e na nova análise)."""
     return [{"id": i, "apelido": a} for i, a in
-            con.execute("SELECT id, apelido FROM empresa ORDER BY apelido COLLATE NOCASE")]
+            con.execute("SELECT id, apelido FROM empresa WHERE (? IS NULL OR escritorio_id = ?) "
+                        "ORDER BY apelido COLLATE NOCASE", (escritorio_id, escritorio_id))]

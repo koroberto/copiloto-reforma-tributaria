@@ -1,0 +1,35 @@
+﻿codigo;descricao;ncm;enquadramento;cclasstrib;descricao_cclasstrib;anexo;decidido_por;sugestao_ia;confianca_ia;tabela_oficial;motivo_revisao;observacao
+1001;ARROZ BRANCO TIPO 1 5KG;1006.30.21;ALIQUOTA_ZERO;200003;Vendas de produtos destinados à alimentação humana (Anexo I);I;automático;ALIQUOTA_ZERO;alta;CONFERE;;
+1002;FEIJAO CARIOCA TIPO 1 1KG;0713.33.99;ALIQUOTA_ZERO;200003;Vendas de produtos destinados à alimentação humana (Anexo I);I;automático;ALIQUOTA_ZERO;alta;CONFERE;;
+1003;LEITE UHT INTEGRAL 1L;0401.20.10;ALIQUOTA_ZERO;200003;Vendas de produtos destinados à alimentação humana (Anexo I);I;automático;ALIQUOTA_ZERO;alta;CONFERE;;NCM com 7 dígitos: completado com zero à esquerda (o Excel costuma tirar).
+1004;CAFE TORRADO E MOIDO 500G;0901.21.00;ALIQUOTA_ZERO;200003;Vendas de produtos destinados à alimentação humana (Anexo I);I;automático;ALIQUOTA_ZERO;alta;CONFERE;;
+1005;ACUCAR CRISTAL 5KG;1701.14.00;ALIQUOTA_ZERO;200003;Vendas de produtos destinados à alimentação humana (Anexo I);I;automático;ALIQUOTA_ZERO;alta;CONFERE;;
+1006;OLEO DE SOJA 900ML;1507.90.11;REDUCAO_60;200034;Fornecimento dos alimentos destinados ao consumo humano (Anexo VII);VII;automático;REDUCAO_60;alta;CONFERE;;
+1007;MARGARINA COM SAL 500G;1517.10.00;ALIQUOTA_ZERO;200003;Vendas de produtos destinados à alimentação humana (Anexo I);I;contador;PADRAO;alta;ATENCAO;O NCM aparece na tabela oficial (Anexo I). Confira se o produto se encaixa em algum desses tratamentos antes de aceitar o padrão.;Margarina está no Anexo I (Cesta Básica Nacional)
+1008;MEL PURO 500G;0409.00.00;REDUCAO_60;200034;Fornecimento dos alimentos destinados ao consumo humano (Anexo VII);VII;automático;REDUCAO_60;alta;CONFERE;;
+1009;SABONETE EM BARRA 90G;3401.11.90;REDUCAO_60;200035;Fornecimento dos produtos de higiene pessoal e limpeza (Anexo VIII);VIII;automático;REDUCAO_60;alta;CONFERE;;
+1010;CREME DENTAL 90G;3306.10.00;REDUCAO_60;200035;Fornecimento dos produtos de higiene pessoal e limpeza (Anexo VIII);VIII;automático;REDUCAO_60;alta;CONFERE;;
+1011;PAPEL HIGIENICO FOLHA DUPLA 12X30M;4818.10.00;REDUCAO_60;200035;Fornecimento dos produtos de higiene pessoal e limpeza (Anexo VIII);VIII;automático;REDUCAO_60;alta;CONFERE;;
+1012;AGUA SANITARIA 2L;3808.94.19;REDUCAO_60;200035;Fornecimento dos produtos de higiene pessoal e limpeza (Anexo VIII);VIII;automático;REDUCAO_60;alta;CONFERE;;
+1013;FRALDA INFANTIL TAM G C/30;9619.00.00;REDUCAO_60;200035;Fornecimento dos produtos de higiene pessoal e limpeza (Anexo VIII);VIII;contador;REDUCAO_60;alta;CONFERE;"Confira o produto: absorventes e tampões higiênicos têm alíquota zero (art. 147, cClassTrib 200013) e dividem o NCM com as fraldas (Anexo VIII); a tabela por NCM não separa os dois.";Fralda: Anexo VIII
+1014;ABSORVENTE EXTERNO COM ABAS C/8;9619.00.00;ALIQUOTA_ZERO;200013;Fornecimento de tampões higiênicos, absorventes higiênicos internos ou externos (Art. 147);;contador;REVISAO_HUMANA;baixa;DIVERGE;"A IA sugeriu ALIQUOTA_ZERO, mas a tabela oficial não prevê esse tratamento para o NCM. Para ele a tabela só prevê: Anexo VIII. Atenção: absorventes e tampões higiênicos têm alíquota zero (art. 147, cClassTrib 200013) e dividem o NCM com as fraldas (Anexo VIII); a tabela por NCM não separa os dois.";Absorvente: art. 147, alíquota zero
+1015;OVOS BRANCOS GRANDES DZ;0407.21.00;ALIQUOTA_ZERO;200014;Fornecimento dos produtos hortícolas, frutas e ovos (Anexo XV);XV;automático;ALIQUOTA_ZERO;alta;CONFERE;;
+1016;BANANA PRATA KG;0803.90.00;ALIQUOTA_ZERO;200014;Fornecimento dos produtos hortícolas, frutas e ovos (Anexo XV);XV;automático;ALIQUOTA_ZERO;alta;CONFERE;;
+1017;QUEIJO MUSSARELA FATIADO KG;0406.10.10;ALIQUOTA_ZERO;200003;Vendas de produtos destinados à alimentação humana (Anexo I);I;automático;ALIQUOTA_ZERO;alta;CONFERE;;
+1018;CONTRAFILE BOVINO RESFRIADO KG;0201.30.00;ALIQUOTA_ZERO;200003;Vendas de produtos destinados à alimentação humana (Anexo I);I;automático;ALIQUOTA_ZERO;alta;CONFERE;;
+1019;MACARRAO ESPAGUETE 500G;1902.19.00;ALIQUOTA_ZERO;200003;Vendas de produtos destinados à alimentação humana (Anexo I);I;automático;ALIQUOTA_ZERO;alta;CONFERE;;
+1020;PAO DE FORMA TRADICIONAL 500G;1905.90.10;REDUCAO_60;200034;Fornecimento dos alimentos destinados ao consumo humano (Anexo VII);VII;automático;REDUCAO_60;alta;CONFERE;;
+1021;EXTRATO DE TOMATE 340G;2002.90.00;REDUCAO_60;200034;Fornecimento dos alimentos destinados ao consumo humano (Anexo VII);VII;automático;REDUCAO_60;alta;CONFERE;;
+1022;LEITE FERMENTADO 80G C/6;0403.90.00;REDUCAO_60;200034;Fornecimento dos alimentos destinados ao consumo humano (Anexo VII);VII;automático;REDUCAO_60;alta;CONFERE;;
+1023;SUCO DE LARANJA INTEGRAL SEM ACUCAR 1L;2009.12.00;REDUCAO_60;200034;Fornecimento dos alimentos destinados ao consumo humano (Anexo VII);VII;automático;REDUCAO_60;alta;CONFERE;;
+1024;SHAMPOO ANTICASPA 400ML;3305.10.00;PADRAO;000001;Situações tributadas integralmente pelo IBS e CBS.;;automático;PADRAO;alta;CONFERE;;
+1025;DESODORANTE AEROSOL 150ML;3307.20.10;PADRAO;000001;Situações tributadas integralmente pelo IBS e CBS.;;automático;PADRAO;alta;CONFERE;;
+1026;DETERGENTE LIQUIDO NEUTRO 500ML;3402.50.00;PADRAO;000001;Situações tributadas integralmente pelo IBS e CBS.;;automático;PADRAO;alta;CONFERE;;
+1027;REFRIGERANTE COLA 2L;2202.10.00;PADRAO;000001;Situações tributadas integralmente pelo IBS e CBS.;;automático;PADRAO;alta;CONFERE;;
+1028;BISCOITO RECHEADO CHOCOLATE 130G;1905.31.00;PADRAO;000001;Situações tributadas integralmente pelo IBS e CBS.;;automático;PADRAO;alta;CONFERE;;
+1029;AGUA MINERAL SEM GAS 500ML;2201.10.00;PADRAO;000001;Situações tributadas integralmente pelo IBS e CBS.;;automático;PADRAO;alta;CONFERE;;
+1030;RACAO PARA CAES ADULTOS 15KG;2309.10.00;PADRAO;000001;Situações tributadas integralmente pelo IBS e CBS.;;automático;PADRAO;alta;CONFERE;;
+1031;SHAMPOO INFANTIL 200ML;1006.30.21;PADRAO;000001;Situações tributadas integralmente pelo IBS e CBS.;;contador;REVISAO_HUMANA;baixa;INFORMATIVO;A IA pediu revisão: Descrição de shampoo infantil não corresponde ao NCM 1006.30.21 de arroz.;NCM do arroz no cadastro: corrigir para 3305.10.00 no ERP
+1032;KIT CESTA FESTIVA;;PADRAO;000001;Situações tributadas integralmente pelo IBS e CBS.;;contador;REVISAO_HUMANA;baixa;NAO_CONFERIDO;A IA pediu revisão: Descrição genérica de kit cesta festiva e NCM ausente impedem o enquadramento direto.;Kit sem NCM: conferir a composição com o cliente
+1033;PROD DIVERSO;3924.10.00;PADRAO;000001;Situações tributadas integralmente pelo IBS e CBS.;;contador;REVISAO_HUMANA;baixa;INFORMATIVO;A IA pediu revisão: Descrição vaga de produto diverso exige revisão humana frente ao NCM 3924.10.00.;Utensílio plástico de mesa e cozinha
+1034;ESCOVA DENTAL MACIA;9603.21;REDUCAO_60;200035;Fornecimento dos produtos de higiene pessoal e limpeza (Anexo VIII) (Art. 136);;contador;;;;Entrada com problema: O NCM deve ter 8 dígitos (ex.: 1006.30.21). Corrija ou deixe em branco.;"Escova dental: Anexo VIII; corrigir o NCM para 9603.21.00"

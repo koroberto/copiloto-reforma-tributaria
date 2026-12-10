@@ -133,6 +133,66 @@ Formato EARS, como na Aula 07 de Construção de Assistentes (EARS → BDD → T
 
 - **REQ-77** Quando o contador escolhe a opção de um produto (alíquota zero, redução de 60% ou regime específico), o sistema deve listar os cClassTrib oficiais dessa opção (tabela completa de IBS e CBS para NF-e e NFC-e, extraída da calculadora da Receita, dados/receita/cclasstrib.csv), com número, descrição e artigo da LC 214/2025, nesta ordem: os que a tabela prevê para o NCM, os que a lei liga ao produto e não ao NCM (ex.: absorventes no 9619), os parecidos com a descrição e os demais, com os de operação específica no fim de cada grupo. Se o código escolhido ou digitado não existir na tabela oficial ou for de outra opção, o sistema deve recusar e dizer por quê; se a tabela não ligar o código ao NCM do produto, o sistema deve exigir o motivo na observação, que vai para a planilha.
 
+## Jev como IA principal, Gemini de reserva (10/12/2026)
+
+- **REQ-78** O sistema deve mandar ao Jev (TypeSafe, `POST /v1/systemone`) só a descrição e o NCM de cada item, com a versão do modelo fixada (`jev-1.14.0`, trocável por `JEV_MODEL`), numa única pergunta de escolha entre as 5 categorias do prompt V3.
+- **REQ-79** Quando o Jev responder, o sistema deve converter a confiança calibrada em "alta" (≥ 0,95), "média" (≥ 0,70) ou "baixa" e escrever a justificativa com a opção escolhida, a confiança e a segunda opção mais provável quando ela tiver pelo menos 5%; a aprovação pela regra continua exigindo tabela oficial de acordo, confiança alta e um único cClassTrib.
+- **REQ-80** Se o Jev devolver uma opção fora da lista ou uma resposta sem a escolha, o sistema deve tratar o item como no REQ-08: revisão humana, confiança baixa e o motivo de recusa da aplicação.
+- **REQ-81** Se a resposta vier de um modelo cujo nome não comece com "jev", o sistema deve mandar o item para a fila com o aviso, mesmo com confiança alta.
+- **REQ-82** Se o Jev responder 429 ou 529, ou a rede falhar, o sistema deve tentar de novo até 3 vezes com espera crescente; se ainda assim falhar (ou responder 401 ou 422), o item deve ser classificado pelo Gemini de reserva, com um aviso de quantos itens foram para a reserva e por quê; se o Gemini também falhar, o item vai para a fila (REQ-10).
+- **REQ-83** Onde houver `TYPESAFE_API_KEY`, o sistema deve usar o Jev como IA principal e informar "jev" em `/api/info` e em cada análise; sem ela, o sistema segue com o Gemini, e sem as duas chaves, no modo demonstração.
+- **REQ-84** O sistema deve aceitar "jev" como IA da análise no banco, refazendo a tabela de bancos antigos sem perder análises.
+
+## Escritório, login e papéis (10/12/2026)
+
+- **REQ-85** O sistema deve ligar cada usuário a um escritório, com o papel ADMIN, CONTADOR ou CLIENTE (o CLIENTE ligado a uma empresa do mesmo escritório), e guardar a senha só como hash scrypt com sal próprio.
+- **REQ-86** Quando o usuário entrar com e-mail e senha certos, o sistema deve abrir uma sessão de 12 horas num cookie HttpOnly, Secure e SameSite=Strict, guardando no banco só o hash do token; sair encerra a sessão. Se um pedido de escrita com sessão (ou o login) vier de outra origem (cabeçalho Origin diferente do endereço do Copiloto), o sistema deve recusar com 403.
+- **REQ-87** Se o e-mail ou a senha estiverem errados, o sistema deve responder a mesma mensagem nos dois casos; se houver 5 erros em 15 minutos para o mesmo e-mail ou o mesmo IP, o sistema deve recusar novas tentativas por 15 minutos, mesmo com a senha certa.
+- **REQ-88** Se uma chamada à API não tiver sessão válida nem token válido (vencido, revogado ou de usuário desativado), o sistema deve responder 401; só a entrada (login) e a página ficam abertas.
+- **REQ-89** Enquanto o usuário for de um escritório, o sistema deve mostrar e aceitar só os clientes, as análises e as integrações desse escritório; o que for de outro escritório responde 404, como se não existisse. O mesmo apelido de cliente pode existir em escritórios diferentes.
+- **REQ-90** Enquanto o usuário for CLIENTE, o sistema deve deixar ver só a própria empresa (análises, planilha, dúvidas e relatório) e recusar com 403 decidir, conferir, enviar cadastro, enviar ao ERP, consultar, integrações, crédito e usuários.
+- **REQ-91** Quando o ADMIN cadastrar um usuário, ou o contador liberar o acesso de um cliente, o sistema deve gerar uma senha provisória, mostrada uma vez, e exigir a troca no primeiro acesso; o CONTADOR só cadastra CLIENTE, e um e-mail já usado é recusado.
+- **REQ-92** Se a senha nova tiver menos de 10 ou mais de 200 caracteres, for igual à atual ou a senha atual estiver errada, o sistema deve recusar a troca e dizer por quê.
+- **REQ-93** Onde o usuário gerar um token de acesso (para o conector MCP), o sistema deve mostrar o token uma vez, guardar só o hash e o prefixo, registrar o último uso e permitir revogar (trocar a senha revoga todos os tokens); o token vale com o mesmo papel e escritório do usuário.
+- **REQ-94** Quando um banco antigo for aberto, o sistema deve criar o escritório "Grupo 4 (demonstração)" e ligar a ele todas as empresas e integrações, sem perder análises.
+- **REQ-95** O relatório para imprimir deve usar o nome do cliente gravado na análise, sem aceitar outro nome pela URL.
+
+## Portal do cliente (10/12/2026)
+
+- **REQ-96** Enquanto o usuário for CLIENTE, o sistema deve abrir o portal da empresa dele, só de leitura, com a situação do cadastro (produtos enquadrados, quantos ainda estão com o escritório e a data da última análise) e, com a análise pronta, a economia estimada em 2027 e 2033, o relatório para imprimir e a planilha com o cClassTrib.
+- **REQ-97** Se a empresa ainda não tiver análise, ou a última ainda estiver com o escritório, o portal deve dizer isso e o que falta, sem mostrar valores de uma análise incompleta.
+
+## Conector MCP (10/12/2026)
+
+- **REQ-98** Quando um assistente de IA chamar o conector MCP (`/mcp`, Streamable HTTP) com um token pessoal válido, o sistema deve atender como o dono do token, com o mesmo papel, escritório e empresa, oferecendo ferramentas para ver clientes, análises, a fila de revisão, os códigos possíveis e o relatório e, para o contador, decidir um produto pelas mesmas regras da tela (REQ-77); sem token, com token revogado ou de usuário desativado, o sistema deve responder 401.
+- **REQ-99** Enquanto o dono do token for CLIENTE, as ferramentas devem ler só a própria empresa e recusar decidir produtos e listar clientes; análise de outro escritório ou de outra empresa deve ser tratada como inexistente.
+
+## Conferência mensal das notas emitidas (10/12/2026)
+
+Todo mês a empresa envia os XMLs das NF-e e NFC-e que emitiu, e o Copiloto confere se cada item saiu com o cClassTrib do enquadramento aprovado (a planilha que o próprio Copiloto exporta). Faixa REQ-100 a REQ-119.
+
+- **REQ-100** Quando o sistema lê um item de NF-e ou NFC-e que tem o grupo IBSCBS (leiaute da NT 2025.002, Reforma Tributária do Consumo), deve trazer o CST e o cClassTrib e, quando informados, a base de cálculo, as alíquotas e os valores do IBS estadual, do IBS municipal e da CBS, além do modelo (55 ou 65), do número e da competência (AAAA-MM) da nota.
+- **REQ-101** Se o item não tiver o grupo IBSCBS, o sistema deve ler a nota normalmente e deixar o cClassTrib do item vazio, sem tratar a falta como erro de leitura.
+- **REQ-102** Quando o sistema confere as notas do mês, deve casar cada item com o enquadramento aprovado primeiro pelo código do produto e, se o código não estiver no enquadramento, pelo NCM com a descrição normalizada (sem acento, sem diferença de maiúsculas e de espaços), dizendo por qual dos dois casou.
+- **REQ-103** Quando o item casou com um produto aprovado, o sistema deve marcar OK se o cClassTrib emitido for igual ao aprovado e CCLASSTRIB_DIVERGENTE se for diferente, mostrando os dois códigos.
+- **REQ-104** Se o item saiu sem cClassTrib, o sistema deve marcar CCLASSTRIB_AUSENTE; se o cClassTrib emitido não existir na tabela oficial completa (dados/receita/cclasstrib.csv), deve marcar CODIGO_INEXISTENTE. Essas duas situações valem antes das outras, porque são erro da nota qualquer que seja o produto.
+- **REQ-105** Se o item não casar com nenhum produto do enquadramento aprovado, ou casar com uma linha sem cClassTrib aprovado, o sistema deve marcar PRODUTO_SEM_ENQUADRAMENTO (quando não for ausente nem inexistente) e pôr o produto na lista de produtos novos para analisar, uma vez só, mesmo que apareça em várias notas, com código, descrição, NCM e os números das notas.
+- **REQ-106** O sistema deve resumir a conferência por competência (ano e mês da emissão), com o número de notas e de itens, a contagem de cada situação (inclusive as que ficaram em zero) e, para cada situação que teve item fora do OK, o que fazer em linguagem para quem não é contador.
+- **REQ-107** Se um XML do mês estiver com defeito ou não for NF-e, o sistema deve listá-lo como não lido, com o motivo, e conferir os outros.
+- **REQ-108** Quando o sistema recebe o enquadramento aprovado na planilha que o próprio Copiloto exporta (ponto e vírgula, com BOM), deve ler código, descrição, NCM, enquadramento e cClassTrib de cada produto.
+
+### Histórico da conferência no banco e na página do cliente
+
+- **REQ-109** Quando o contador envia os XMLs de NF-e e NFC-e emitidos por um cliente, o sistema deve gravar cada nota, cada item e a situação do item, e devolver o resumo de cada competência recebida, como no REQ-106. Se um arquivo passar de 5 MB, o sistema deve recusar o envio inteiro, dizendo o nome do arquivo, sem gravar nada. Se a soma dos arquivos de um envio passar de 100 MB, o sistema deve recusar o envio inteiro, dizendo o limite, sem gravar nada e sem guardar mais do que o limite enquanto recebe o envio; o limite vale para o envio do contador e do CLIENTE (REQ-115). Se um arquivo não for NF-e ou NFC-e lida, ou se a nota não tiver chave de acesso, o sistema deve listá-lo como não lido, com o motivo, e gravar os outros (REQ-107).
+- **REQ-110** Se chegar uma nota com chave de acesso já gravada no mesmo cliente, o sistema deve substituir a nota anterior e os itens dela, de modo que o resumo conte cada nota e cada item uma vez só. A mesma chave em clientes diferentes são notas diferentes: o reenvio num cliente não muda o outro.
+- **REQ-111** O sistema deve conferir cada produto contra a decisão mais recente dele entre as análises do cliente com planilha liberada (sem item na fila e com os aprovados pela regra conferidos, REQ-18, REQ-39). Se o produto só tiver decisão em análise ainda não liberada, essa decisão não conta.
+- **REQ-112** Se o cliente não tiver nenhuma análise com planilha liberada, o sistema deve recusar o envio das notas, sem gravar nenhuma, e dizer que é preciso terminar e liberar a análise do cadastro antes.
+- **REQ-113** Quando o contador abre a conferência de um cliente, o sistema deve listar as competências gravadas, a mais recente primeiro, com o resumo de cada uma; quando escolhe uma competência, deve mostrar os itens fora do OK, os produtos novos e os arquivos não lidos dos envios dela. Se uma decisão de enquadramento mudar depois do envio, o sistema deve manter a situação gravada até as notas serem enviadas de novo.
+- **REQ-114** Quando o contador abre um cliente, a tela deve mostrar a seção "Conferência mensal", com o envio dos XMLs e o histórico por competência, cada situação em palavras e o texto "o que fazer" do REQ-106, nunca o código interno da situação (REQ-57).
+- **REQ-119** Onde uma competência tiver produtos novos, o sistema deve oferecer a planilha deles, com código, descrição e NCM, num formato que a "Nova análise" aceita sem ajuste. Se a competência pedida não tiver notas, o sistema deve responder que não a encontrou.
+- **REQ-115** Enquanto o usuário for CLIENTE, o sistema deve deixar enviar os XMLs do mês e ver a conferência só da própria empresa, com as mesmas regras e limites do envio do contador (REQ-109 a REQ-113), e mostrar no portal a competência mais recente com as contagens, cada item fora do OK (nota, produto, situação em palavras e o que fazer), os produtos novos com o aviso de que o escritório vai analisá-los, os arquivos não lidos e as outras competências numa lista que abre o detalhe; se a competência não tiver item fora do OK, o portal deve dizer que todas as notas do mês saíram com o código aprovado. Se o CLIENTE pedir a conferência ou enviar notas de outra empresa, o sistema deve responder 404, como se ela não existisse, sem gravar nada; se pedir a planilha dos produtos novos, o sistema deve recusar com 403 (quem analisa os produtos novos é o escritório, REQ-90). Se a empresa não tiver análise liberada, o sistema deve recusar o envio do CLIENTE sem gravar nada e dizer que o escritório precisa liberar a análise do cadastro antes. O envio pelo CLIENTE nunca muda produtos, análises nem decisões de enquadramento (INV-2).
+- **REQ-116** Se a empresa do CLIENTE ainda não tiver notas gravadas, o portal deve explicar como enviar os XMLs do mês, sem mostrar contagens nem a frase de que está tudo certo.
+
 ## Requisito → teste
 
 | Requisito | Testes (pytest) |
@@ -171,6 +231,19 @@ Formato EARS, como na Aula 07 de Construção de Assistentes (EARS → BDD → T
 | REQ-70 a REQ-75 | `test_integracoes.py::test_REQ70_*` a `test_REQ75_*` |
 | REQ-76 | `test_omie_demo.py::test_REQ76_*` |
 | REQ-77 | `test_cclasstrib.py::test_REQ77_*` |
+| REQ-78 a REQ-82 | `test_jev.py::test_REQ78_*` a `test_REQ82_*`, `test_lote.py::test_REQ79_*`, `test_lote.py::test_REQ82_*` |
+| REQ-83 | `test_jev.py::test_REQ83_*` |
+| REQ-84 | `test_banco.py::test_REQ84_*` |
+| REQ-85 a REQ-87, REQ-91 a REQ-94 | `test_acesso.py::test_REQ85_*` a `test_REQ94_*` |
+| REQ-86 a REQ-93, REQ-95 | `test_api_acesso.py::test_REQ86_*` a `test_REQ95_*` |
+| REQ-96, REQ-97 | `test_api_acesso.py::test_REQ96_*`, `test_REQ97_*` (a tela foi conferida no navegador) |
+| REQ-98, REQ-99 | `test_mcp.py::test_REQ98_*`, `test_REQ99_*` |
+| REQ-100, REQ-101 | `test_nfe.py::test_REQ100_*`, `test_nfe.py::test_REQ101_*` |
+| REQ-102 a REQ-108 | `test_conferencia_mensal.py::test_REQ102_*` a `test_REQ108_*`; os erros plantados no exemplo do mês em `test_conferencia_mensal.py::test_REQ103_REQ104_REQ105_exemplo_*` |
+| REQ-109 a REQ-113, REQ-119 | `test_conferencia_historico.py::test_REQ109_*` a `test_REQ113_*`, `test_api_conferencia.py::test_REQ109_*` a `test_REQ119_*`; escopo de acesso em `test_api_conferencia.py::test_INV1_*` |
+| REQ-114 | `test_api_conferencia.py::test_REQ114_*` (a seção existe na página; a tela é conferida no navegador) |
+| REQ-109 (limite de 100 MB por envio) | `test_api_conferencia.py::test_REQ109_envio_acima_de_100_mb_*` (contador e CLIENTE, recusa durante o recebimento) |
+| REQ-115, REQ-116 | `test_api_conferencia.py::test_REQ115_*`, `test_REQ116_*`; escopo e enquadramento intocado em `test_api_conferencia.py::test_INV1_*`, `test_INV2_*` (o portal é conferido no navegador) |
 | REQ-18 | `test_lote.py::test_REQ18_*` (contagem de pendentes; o botão desabilitado foi conferido na tela) |
 
 ## Teste de mutação

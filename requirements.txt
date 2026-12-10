@@ -3,3 +3,4 @@ openpyxl>=3.1
 cryptography>=44
 pytest>=8
 streamlit>=1.40
+httpx>=0.28   # só para os testes das rotas (starlette.testclient)

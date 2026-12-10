@@ -1,5 +1,5 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="2300" height="990" viewBox="0 0 2300 990" font-family="IBM Plex Sans, Arial, sans-serif">
-<rect width="2300" height="990" fill="#ffffff"/>
+<svg xmlns="http://www.w3.org/2000/svg" width="2720" height="990" viewBox="0 0 2720 990" font-family="IBM Plex Sans, Arial, sans-serif">
+<rect width="2720" height="990" fill="#ffffff"/>
 <text x="40" y="46" font-size="26" font-weight="700" fill="#15212c">MER do banco de dados · Copiloto da Reforma Tributária (Grupo 4)</text>
 <text x="40" y="72" font-size="14" fill="#4a5563">Modelo conceitual. Entidades em retângulos, relacionamentos em losangos, atributos em círculos (preenchido = identificador), cardinalidade (mín, máx).</text>
 <polyline points="728,250 522,250" fill="none" stroke="#4a5563" stroke-width="1.6"/>
@@ -18,34 +18,38 @@
 <text x="708" y="535" font-size="13" font-weight="600" text-anchor="middle" fill="#15212c">(1,1)</text>
 <text x="542" y="535" font-size="13" font-weight="600" text-anchor="middle" fill="#15212c">(1,N)</text>
 <polygon points="625.0,515.0 687.0,540 625.0,565.0 563.0,540" fill="#fff4dc" stroke="#b07d1a" stroke-width="1.6"/><text x="625.0" y="544.5" font-size="12" font-weight="700" text-anchor="middle" fill="#15212c">CLASSIFICA</text>
-<polyline points="932,250 1138,250" fill="none" stroke="#4a5563" stroke-width="1.6" stroke-dasharray="7 5"/>
+<polyline points="932,250 1143,250" fill="none" stroke="#4a5563" stroke-width="1.6"/>
 <text x="952" y="245" font-size="13" font-weight="600" text-anchor="middle" fill="#15212c">(1,1)</text>
-<text x="1118" y="245" font-size="13" font-weight="600" text-anchor="middle" fill="#15212c">(0,N)</text>
-<polygon points="1035.0,225.0 1097.0,250 1035.0,275.0 973.0,250" fill="#f1f3f5" stroke="#8a96a3" stroke-width="1.6" stroke-dasharray="7 5"/><text x="1035.0" y="254.5" font-size="12" font-weight="700" text-anchor="middle" fill="#15212c">MOVIMENTA</text>
-<polyline points="1240,275 1240,515" fill="none" stroke="#4a5563" stroke-width="1.6" stroke-dasharray="7 5"/>
-<text x="1266" y="309" font-size="13" font-weight="600" text-anchor="middle" fill="#15212c">(1,1)</text>
-<text x="1266" y="489" font-size="13" font-weight="600" text-anchor="middle" fill="#15212c">(1,N)</text>
-<polygon points="1240,370.0 1302.0,395.0 1240,420.0 1178.0,395.0" fill="#f1f3f5" stroke="#8a96a3" stroke-width="1.6" stroke-dasharray="7 5"/><text x="1240" y="399.5" font-size="12" font-weight="700" text-anchor="middle" fill="#15212c">CONTÉM</text>
-<polyline points="932,540 1138,540" fill="none" stroke="#4a5563" stroke-width="1.6" stroke-dasharray="7 5"/>
+<text x="1123" y="245" font-size="13" font-weight="600" text-anchor="middle" fill="#15212c">(0,N)</text>
+<polygon points="1037.5,225.0 1099.5,250 1037.5,275.0 975.5,250" fill="#fff4dc" stroke="#b07d1a" stroke-width="1.6"/><text x="1037.5" y="254.5" font-size="12" font-weight="700" text-anchor="middle" fill="#15212c">ENVIA NOTAS</text>
+<polyline points="1347,250 1558,250" fill="none" stroke="#4a5563" stroke-width="1.6"/>
+<text x="1367" y="245" font-size="13" font-weight="600" text-anchor="middle" fill="#15212c">(1,1)</text>
+<text x="1538" y="245" font-size="13" font-weight="600" text-anchor="middle" fill="#15212c">(0,N)</text>
+<polygon points="1452.5,225.0 1514.5,250 1452.5,275.0 1390.5,250" fill="#fff4dc" stroke="#b07d1a" stroke-width="1.6"/><text x="1452.5" y="254.5" font-size="12" font-weight="700" text-anchor="middle" fill="#15212c">TRAZ</text>
+<polyline points="1660,275 1660,515" fill="none" stroke="#4a5563" stroke-width="1.6"/>
+<text x="1686" y="309" font-size="13" font-weight="600" text-anchor="middle" fill="#15212c">(1,1)</text>
+<text x="1686" y="489" font-size="13" font-weight="600" text-anchor="middle" fill="#15212c">(1,N)</text>
+<polygon points="1660,370.0 1722.0,395.0 1660,420.0 1598.0,395.0" fill="#fff4dc" stroke="#b07d1a" stroke-width="1.6"/><text x="1660" y="399.5" font-size="12" font-weight="700" text-anchor="middle" fill="#15212c">CONTÉM</text>
+<polyline points="932,540 1558,540" fill="none" stroke="#4a5563" stroke-width="1.6"/>
 <text x="952" y="535" font-size="13" font-weight="600" text-anchor="middle" fill="#15212c">(0,1)</text>
-<text x="1118" y="535" font-size="13" font-weight="600" text-anchor="middle" fill="#15212c">(0,N)</text>
-<polygon points="1035.0,515.0 1097.0,540 1035.0,565.0 973.0,540" fill="#f1f3f5" stroke="#8a96a3" stroke-width="1.6" stroke-dasharray="7 5"/><text x="1035.0" y="544.5" font-size="12" font-weight="700" text-anchor="middle" fill="#15212c">APARECE EM</text>
-<polyline points="870,225 870,120 1650,120 1650,225" fill="none" stroke="#4a5563" stroke-width="1.6" stroke-dasharray="7 5"/>
+<text x="1538" y="535" font-size="13" font-weight="600" text-anchor="middle" fill="#15212c">(0,N)</text>
+<polygon points="1245.0,515.0 1307.0,540 1245.0,565.0 1183.0,540" fill="#fff4dc" stroke="#b07d1a" stroke-width="1.6"/><text x="1245.0" y="544.5" font-size="12" font-weight="700" text-anchor="middle" fill="#15212c">APARECE EM</text>
+<polyline points="870,225 870,120 2070,120 2070,225" fill="none" stroke="#4a5563" stroke-width="1.6" stroke-dasharray="7 5"/>
 <text x="896" y="199" font-size="13" font-weight="600" text-anchor="middle" fill="#15212c">(1,1)</text>
-<text x="1676" y="199" font-size="13" font-weight="600" text-anchor="middle" fill="#15212c">(0,N)</text>
-<polygon points="1240,95.0 1302.0,120 1240,145.0 1178.0,120" fill="#f1f3f5" stroke="#8a96a3" stroke-width="1.6" stroke-dasharray="7 5"/><text x="1240" y="124.5" font-size="12" font-weight="700" text-anchor="middle" fill="#15212c">SIMULA</text>
-<polyline points="1938,250 1752,250" fill="none" stroke="#4a5563" stroke-width="1.6" stroke-dasharray="7 5"/>
-<text x="1918" y="245" font-size="13" font-weight="600" text-anchor="middle" fill="#15212c">(1,1)</text>
-<text x="1772" y="245" font-size="13" font-weight="600" text-anchor="middle" fill="#15212c">(0,N)</text>
-<polygon points="1845.0,225.0 1907.0,250 1845.0,275.0 1783.0,250" fill="#f1f3f5" stroke="#8a96a3" stroke-width="1.6" stroke-dasharray="7 5"/><text x="1845.0" y="254.5" font-size="12" font-weight="700" text-anchor="middle" fill="#15212c">USA</text>
-<polyline points="1650,275 1650,785" fill="none" stroke="#4a5563" stroke-width="1.6" stroke-dasharray="7 5"/>
-<text x="1676" y="309" font-size="13" font-weight="600" text-anchor="middle" fill="#15212c">(1,1)</text>
-<text x="1676" y="759" font-size="13" font-weight="600" text-anchor="middle" fill="#15212c">(1,N)</text>
-<polygon points="1650,515.0 1712.0,540 1650,565.0 1588.0,540" fill="#f1f3f5" stroke="#8a96a3" stroke-width="1.6" stroke-dasharray="7 5"/><text x="1650" y="544.5" font-size="12" font-weight="700" text-anchor="middle" fill="#15212c">PRODUZ</text>
-<polyline points="830,565 830,810 1548,810" fill="none" stroke="#4a5563" stroke-width="1.6" stroke-dasharray="7 5"/>
+<text x="2096" y="199" font-size="13" font-weight="600" text-anchor="middle" fill="#15212c">(0,N)</text>
+<polygon points="1660,95.0 1722.0,120 1660,145.0 1598.0,120" fill="#f1f3f5" stroke="#8a96a3" stroke-width="1.6" stroke-dasharray="7 5"/><text x="1660" y="124.5" font-size="12" font-weight="700" text-anchor="middle" fill="#15212c">SIMULA</text>
+<polyline points="2358,250 2172,250" fill="none" stroke="#4a5563" stroke-width="1.6" stroke-dasharray="7 5"/>
+<text x="2338" y="245" font-size="13" font-weight="600" text-anchor="middle" fill="#15212c">(1,1)</text>
+<text x="2192" y="245" font-size="13" font-weight="600" text-anchor="middle" fill="#15212c">(0,N)</text>
+<polygon points="2265.0,225.0 2327.0,250 2265.0,275.0 2203.0,250" fill="#f1f3f5" stroke="#8a96a3" stroke-width="1.6" stroke-dasharray="7 5"/><text x="2265.0" y="254.5" font-size="12" font-weight="700" text-anchor="middle" fill="#15212c">USA</text>
+<polyline points="2070,275 2070,785" fill="none" stroke="#4a5563" stroke-width="1.6" stroke-dasharray="7 5"/>
+<text x="2096" y="309" font-size="13" font-weight="600" text-anchor="middle" fill="#15212c">(1,1)</text>
+<text x="2096" y="759" font-size="13" font-weight="600" text-anchor="middle" fill="#15212c">(1,N)</text>
+<polygon points="2070,515.0 2132.0,540 2070,565.0 2008.0,540" fill="#f1f3f5" stroke="#8a96a3" stroke-width="1.6" stroke-dasharray="7 5"/><text x="2070" y="544.5" font-size="12" font-weight="700" text-anchor="middle" fill="#15212c">PRODUZ</text>
+<polyline points="830,565 830,810 1968,810" fill="none" stroke="#4a5563" stroke-width="1.6" stroke-dasharray="7 5"/>
 <text x="856" y="599" font-size="13" font-weight="600" text-anchor="middle" fill="#15212c">(1,1)</text>
-<text x="1528" y="805" font-size="13" font-weight="600" text-anchor="middle" fill="#15212c">(0,N)</text>
-<polygon points="1240,785.0 1302.0,810 1240,835.0 1178.0,810" fill="#f1f3f5" stroke="#8a96a3" stroke-width="1.6" stroke-dasharray="7 5"/><text x="1240" y="814.5" font-size="12" font-weight="700" text-anchor="middle" fill="#15212c">TEM</text>
+<text x="1948" y="805" font-size="13" font-weight="600" text-anchor="middle" fill="#15212c">(0,N)</text>
+<polygon points="1660,785.0 1722.0,810 1660,835.0 1598.0,810" fill="#f1f3f5" stroke="#8a96a3" stroke-width="1.6" stroke-dasharray="7 5"/><text x="1660" y="814.5" font-size="12" font-weight="700" text-anchor="middle" fill="#15212c">TEM</text>
 <line x1="318" y1="250" x2="268" y2="202" stroke="#4a5563" stroke-width="1"/><circle cx="268" cy="202" r="5" fill="#15212c" stroke="#15212c" stroke-width="1.2"/>
 <text x="259" y="206" font-size="12" text-anchor="end" fill="#15212c" font-weight="700">id_cadastro</text>
 <line x1="318" y1="250" x2="268" y2="222" stroke="#4a5563" stroke-width="1"/><circle cx="268" cy="222" r="5" fill="#ffffff" stroke="#15212c" stroke-width="1.2"/>
@@ -68,31 +72,44 @@
 <line x1="775" y1="225" x2="730" y2="152" stroke="#4a5563" stroke-width="1"/><circle cx="730" cy="152" r="5" fill="#ffffff" stroke="#15212c" stroke-width="1.2"/>
 <text x="721" y="156" font-size="12" text-anchor="end" fill="#15212c">UF</text>
 <rect x="728.0" y="225.0" width="204" height="50" fill="#dceaf7" stroke="#3d6fa8" stroke-width="1.8"/><text x="830" y="255" font-size="13.5" font-weight="700" text-anchor="middle" fill="#15212c">EMPRESA</text>
-<line x1="1342" y1="250" x2="1392" y2="222" stroke="#4a5563" stroke-width="1"/><circle cx="1392" cy="222" r="5" fill="#15212c" stroke="#15212c" stroke-width="1.2"/>
-<text x="1401" y="226" font-size="12" text-anchor="start" fill="#15212c" font-weight="700">id_nota</text>
-<line x1="1342" y1="250" x2="1392" y2="240" stroke="#4a5563" stroke-width="1"/><circle cx="1392" cy="240" r="5" fill="#ffffff" stroke="#15212c" stroke-width="1.2"/>
-<text x="1401" y="244" font-size="12" text-anchor="start" fill="#15212c">chave de acesso</text>
-<line x1="1342" y1="250" x2="1392" y2="260" stroke="#4a5563" stroke-width="1"/><circle cx="1392" cy="260" r="5" fill="#ffffff" stroke="#15212c" stroke-width="1.2"/>
-<text x="1401" y="264" font-size="12" text-anchor="start" fill="#15212c">direção (entrada/saída)</text>
-<line x1="1342" y1="250" x2="1392" y2="278" stroke="#4a5563" stroke-width="1"/><circle cx="1392" cy="278" r="5" fill="#ffffff" stroke="#15212c" stroke-width="1.2"/>
-<text x="1401" y="282" font-size="12" text-anchor="start" fill="#15212c">data de emissão</text>
-<rect x="1138.0" y="225.0" width="204" height="50" fill="#f1f3f5" stroke="#8a96a3" stroke-width="1.8" stroke-dasharray="7 5"/><text x="1240" y="255" font-size="13.5" font-weight="700" text-anchor="middle" fill="#15212c">NOTA FISCAL</text>
-<line x1="1705" y1="225" x2="1750" y2="209" stroke="#4a5563" stroke-width="1"/><circle cx="1750" cy="209" r="5" fill="#15212c" stroke="#15212c" stroke-width="1.2"/>
-<text x="1759" y="213" font-size="12" text-anchor="start" fill="#15212c" font-weight="700">id_simulacao</text>
-<line x1="1705" y1="225" x2="1750" y2="190" stroke="#4a5563" stroke-width="1"/><circle cx="1750" cy="190" r="5" fill="#ffffff" stroke="#15212c" stroke-width="1.2"/>
-<text x="1759" y="194" font-size="12" text-anchor="start" fill="#15212c">data</text>
-<rect x="1548.0" y="225.0" width="204" height="50" fill="#f1f3f5" stroke="#8a96a3" stroke-width="1.8" stroke-dasharray="7 5"/><text x="1650" y="255" font-size="13.5" font-weight="700" text-anchor="middle" fill="#15212c">SIMULAÇÃO</text>
-<line x1="2060" y1="275" x2="2105" y2="291" stroke="#4a5563" stroke-width="1"/><circle cx="2105" cy="291" r="5" fill="#15212c" stroke="#15212c" stroke-width="1.2"/>
-<text x="2114" y="295" font-size="12" text-anchor="start" fill="#15212c" font-weight="700">id_cenario</text>
-<line x1="2060" y1="275" x2="2105" y2="310" stroke="#4a5563" stroke-width="1"/><circle cx="2105" cy="310" r="5" fill="#ffffff" stroke="#15212c" stroke-width="1.2"/>
-<text x="2114" y="314" font-size="12" text-anchor="start" fill="#15212c">ano</text>
-<line x1="2060" y1="275" x2="2105" y2="329" stroke="#4a5563" stroke-width="1"/><circle cx="2105" cy="329" r="5" fill="#ffffff" stroke="#15212c" stroke-width="1.2"/>
-<text x="2114" y="333" font-size="12" text-anchor="start" fill="#15212c">alíquota da CBS</text>
-<line x1="2060" y1="275" x2="2105" y2="348" stroke="#4a5563" stroke-width="1"/><circle cx="2105" cy="348" r="5" fill="#ffffff" stroke="#15212c" stroke-width="1.2"/>
-<text x="2114" y="352" font-size="12" text-anchor="start" fill="#15212c">alíquota do IBS</text>
-<line x1="2060" y1="275" x2="2105" y2="367" stroke="#4a5563" stroke-width="1"/><circle cx="2105" cy="367" r="5" fill="#ffffff" stroke="#15212c" stroke-width="1.2"/>
-<text x="2114" y="371" font-size="12" text-anchor="start" fill="#15212c">fonte</text>
-<rect x="1938.0" y="225.0" width="204" height="50" fill="#dceaf7" stroke="#3d6fa8" stroke-width="1.8"/><text x="2040" y="255" font-size="13.5" font-weight="700" text-anchor="middle" fill="#15212c">CENÁRIO DE ALÍQUOTA</text>
+<line x1="1265" y1="275" x2="1310" y2="291" stroke="#4a5563" stroke-width="1"/><circle cx="1310" cy="291" r="5" fill="#15212c" stroke="#15212c" stroke-width="1.2"/>
+<text x="1319" y="295" font-size="12" text-anchor="start" fill="#15212c" font-weight="700">id_envio</text>
+<line x1="1265" y1="275" x2="1310" y2="310" stroke="#4a5563" stroke-width="1"/><circle cx="1310" cy="310" r="5" fill="#ffffff" stroke="#15212c" stroke-width="1.2"/>
+<text x="1319" y="314" font-size="12" text-anchor="start" fill="#15212c">data do envio</text>
+<line x1="1265" y1="275" x2="1310" y2="329" stroke="#4a5563" stroke-width="1"/><circle cx="1310" cy="329" r="5" fill="#ffffff" stroke="#15212c" stroke-width="1.2"/>
+<text x="1319" y="333" font-size="12" text-anchor="start" fill="#15212c">quantos arquivos</text>
+<line x1="1265" y1="275" x2="1310" y2="348" stroke="#4a5563" stroke-width="1"/><circle cx="1310" cy="348" r="5" fill="#ffffff" stroke="#15212c" stroke-width="1.2"/>
+<text x="1319" y="352" font-size="12" text-anchor="start" fill="#15212c">arquivos não lidos (motivo)</text>
+<rect x="1143.0" y="225.0" width="204" height="50" fill="#dceaf7" stroke="#3d6fa8" stroke-width="1.8"/><text x="1245" y="255" font-size="13.5" font-weight="700" text-anchor="middle" fill="#15212c">ENVIO DE NOTAS</text>
+<line x1="1762" y1="250" x2="1812" y2="202" stroke="#4a5563" stroke-width="1"/><circle cx="1812" cy="202" r="5" fill="#15212c" stroke="#15212c" stroke-width="1.2"/>
+<text x="1821" y="206" font-size="12" text-anchor="start" fill="#15212c" font-weight="700">id_nota</text>
+<line x1="1762" y1="250" x2="1812" y2="222" stroke="#4a5563" stroke-width="1"/><circle cx="1812" cy="222" r="5" fill="#ffffff" stroke="#15212c" stroke-width="1.2"/>
+<text x="1821" y="226" font-size="12" text-anchor="start" fill="#15212c">chave de acesso</text>
+<line x1="1762" y1="250" x2="1812" y2="240" stroke="#4a5563" stroke-width="1"/><circle cx="1812" cy="240" r="5" fill="#ffffff" stroke="#15212c" stroke-width="1.2"/>
+<text x="1821" y="244" font-size="12" text-anchor="start" fill="#15212c">modelo (NF-e/NFC-e)</text>
+<line x1="1762" y1="250" x2="1812" y2="260" stroke="#4a5563" stroke-width="1"/><circle cx="1812" cy="260" r="5" fill="#ffffff" stroke="#15212c" stroke-width="1.2"/>
+<text x="1821" y="264" font-size="12" text-anchor="start" fill="#15212c">número</text>
+<line x1="1762" y1="250" x2="1812" y2="278" stroke="#4a5563" stroke-width="1"/><circle cx="1812" cy="278" r="5" fill="#ffffff" stroke="#15212c" stroke-width="1.2"/>
+<text x="1821" y="282" font-size="12" text-anchor="start" fill="#15212c">competência (mês)</text>
+<line x1="1762" y1="250" x2="1812" y2="298" stroke="#4a5563" stroke-width="1"/><circle cx="1812" cy="298" r="5" fill="#ffffff" stroke="#15212c" stroke-width="1.2"/>
+<text x="1821" y="302" font-size="12" text-anchor="start" fill="#15212c">data de emissão</text>
+<rect x="1558.0" y="225.0" width="204" height="50" fill="#dceaf7" stroke="#3d6fa8" stroke-width="1.8"/><text x="1660" y="255" font-size="13.5" font-weight="700" text-anchor="middle" fill="#15212c">NOTA FISCAL</text>
+<line x1="2125" y1="225" x2="2170" y2="209" stroke="#4a5563" stroke-width="1"/><circle cx="2170" cy="209" r="5" fill="#15212c" stroke="#15212c" stroke-width="1.2"/>
+<text x="2179" y="213" font-size="12" text-anchor="start" fill="#15212c" font-weight="700">id_simulacao</text>
+<line x1="2125" y1="225" x2="2170" y2="190" stroke="#4a5563" stroke-width="1"/><circle cx="2170" cy="190" r="5" fill="#ffffff" stroke="#15212c" stroke-width="1.2"/>
+<text x="2179" y="194" font-size="12" text-anchor="start" fill="#15212c">data</text>
+<rect x="1968.0" y="225.0" width="204" height="50" fill="#f1f3f5" stroke="#8a96a3" stroke-width="1.8" stroke-dasharray="7 5"/><text x="2070" y="255" font-size="13.5" font-weight="700" text-anchor="middle" fill="#15212c">SIMULAÇÃO</text>
+<line x1="2480" y1="275" x2="2525" y2="291" stroke="#4a5563" stroke-width="1"/><circle cx="2525" cy="291" r="5" fill="#15212c" stroke="#15212c" stroke-width="1.2"/>
+<text x="2534" y="295" font-size="12" text-anchor="start" fill="#15212c" font-weight="700">id_cenario</text>
+<line x1="2480" y1="275" x2="2525" y2="310" stroke="#4a5563" stroke-width="1"/><circle cx="2525" cy="310" r="5" fill="#ffffff" stroke="#15212c" stroke-width="1.2"/>
+<text x="2534" y="314" font-size="12" text-anchor="start" fill="#15212c">ano</text>
+<line x1="2480" y1="275" x2="2525" y2="329" stroke="#4a5563" stroke-width="1"/><circle cx="2525" cy="329" r="5" fill="#ffffff" stroke="#15212c" stroke-width="1.2"/>
+<text x="2534" y="333" font-size="12" text-anchor="start" fill="#15212c">alíquota da CBS</text>
+<line x1="2480" y1="275" x2="2525" y2="348" stroke="#4a5563" stroke-width="1"/><circle cx="2525" cy="348" r="5" fill="#ffffff" stroke="#15212c" stroke-width="1.2"/>
+<text x="2534" y="352" font-size="12" text-anchor="start" fill="#15212c">alíquota do IBS</text>
+<line x1="2480" y1="275" x2="2525" y2="367" stroke="#4a5563" stroke-width="1"/><circle cx="2525" cy="367" r="5" fill="#ffffff" stroke="#15212c" stroke-width="1.2"/>
+<text x="2534" y="371" font-size="12" text-anchor="start" fill="#15212c">fonte</text>
+<rect x="2358.0" y="225.0" width="204" height="50" fill="#dceaf7" stroke="#3d6fa8" stroke-width="1.8"/><text x="2460" y="255" font-size="13.5" font-weight="700" text-anchor="middle" fill="#15212c">CENÁRIO DE ALÍQUOTA</text>
 <line x1="318" y1="540" x2="268" y2="474" stroke="#4a5563" stroke-width="1"/><circle cx="268" cy="474" r="5" fill="#15212c" stroke="#15212c" stroke-width="1.2"/>
 <text x="259" y="478" font-size="12" text-anchor="end" fill="#15212c" font-weight="700">id_enquadramento</text>
 <line x1="318" y1="540" x2="268" y2="492" stroke="#4a5563" stroke-width="1"/><circle cx="268" cy="492" r="5" fill="#ffffff" stroke="#15212c" stroke-width="1.2"/>
@@ -123,35 +140,35 @@
 <line x1="775" y1="565" x2="730" y2="676" stroke="#4a5563" stroke-width="1"/><circle cx="730" cy="676" r="5" fill="#ffffff" stroke="#15212c" stroke-width="1.2"/>
 <text x="721" y="680" font-size="12" text-anchor="end" fill="#15212c">unidade</text>
 <rect x="728.0" y="515.0" width="204" height="50" fill="#dceaf7" stroke="#3d6fa8" stroke-width="1.8"/><text x="830" y="545" font-size="13.5" font-weight="700" text-anchor="middle" fill="#15212c">PRODUTO</text>
-<line x1="1342" y1="540" x2="1392" y2="492" stroke="#4a5563" stroke-width="1"/><circle cx="1392" cy="492" r="5" fill="#15212c" stroke="#15212c" stroke-width="1.2"/>
-<text x="1401" y="496" font-size="12" text-anchor="start" fill="#15212c" font-weight="700">id_item</text>
-<line x1="1342" y1="540" x2="1392" y2="512" stroke="#4a5563" stroke-width="1"/><circle cx="1392" cy="512" r="5" fill="#ffffff" stroke="#15212c" stroke-width="1.2"/>
-<text x="1401" y="516" font-size="12" text-anchor="start" fill="#15212c">CFOP</text>
-<line x1="1342" y1="540" x2="1392" y2="530" stroke="#4a5563" stroke-width="1"/><circle cx="1392" cy="530" r="5" fill="#ffffff" stroke="#15212c" stroke-width="1.2"/>
-<text x="1401" y="534" font-size="12" text-anchor="start" fill="#15212c">quantidade</text>
-<line x1="1342" y1="540" x2="1392" y2="550" stroke="#4a5563" stroke-width="1"/><circle cx="1392" cy="550" r="5" fill="#ffffff" stroke="#15212c" stroke-width="1.2"/>
-<text x="1401" y="554" font-size="12" text-anchor="start" fill="#15212c">valor</text>
-<line x1="1342" y1="540" x2="1392" y2="568" stroke="#4a5563" stroke-width="1"/><circle cx="1392" cy="568" r="5" fill="#ffffff" stroke="#15212c" stroke-width="1.2"/>
-<text x="1401" y="572" font-size="12" text-anchor="start" fill="#15212c">ICMS, PIS, Cofins, IPI</text>
-<line x1="1342" y1="540" x2="1392" y2="588" stroke="#4a5563" stroke-width="1"/><circle cx="1392" cy="588" r="5" fill="#ffffff" stroke="#15212c" stroke-width="1.2"/>
-<text x="1401" y="592" font-size="12" text-anchor="start" fill="#15212c">cClassTrib emitido</text>
-<rect x="1138.0" y="515.0" width="204" height="50" fill="#f1f3f5" stroke="#8a96a3" stroke-width="1.8" stroke-dasharray="7 5"/><text x="1240" y="545" font-size="13.5" font-weight="700" text-anchor="middle" fill="#15212c">ITEM DA NOTA</text>
-<line x1="1752" y1="810" x2="1802" y2="753" stroke="#4a5563" stroke-width="1"/><circle cx="1802" cy="753" r="5" fill="#15212c" stroke="#15212c" stroke-width="1.2"/>
-<text x="1811" y="757" font-size="12" text-anchor="start" fill="#15212c" font-weight="700">id_resultado</text>
-<line x1="1752" y1="810" x2="1802" y2="772" stroke="#4a5563" stroke-width="1"/><circle cx="1802" cy="772" r="5" fill="#ffffff" stroke="#15212c" stroke-width="1.2"/>
-<text x="1811" y="776" font-size="12" text-anchor="start" fill="#15212c">preço médio</text>
-<line x1="1752" y1="810" x2="1802" y2="791" stroke="#4a5563" stroke-width="1"/><circle cx="1802" cy="791" r="5" fill="#ffffff" stroke="#15212c" stroke-width="1.2"/>
-<text x="1811" y="795" font-size="12" text-anchor="start" fill="#15212c">custo médio</text>
-<line x1="1752" y1="810" x2="1802" y2="810" stroke="#4a5563" stroke-width="1"/><circle cx="1802" cy="810" r="5" fill="#ffffff" stroke="#15212c" stroke-width="1.2"/>
-<text x="1811" y="814" font-size="12" text-anchor="start" fill="#15212c">carga atual</text>
-<line x1="1752" y1="810" x2="1802" y2="829" stroke="#4a5563" stroke-width="1"/><circle cx="1802" cy="829" r="5" fill="#ffffff" stroke="#15212c" stroke-width="1.2"/>
-<text x="1811" y="833" font-size="12" text-anchor="start" fill="#15212c">carga nova</text>
-<line x1="1752" y1="810" x2="1802" y2="848" stroke="#4a5563" stroke-width="1"/><circle cx="1802" cy="848" r="5" fill="#ffffff" stroke="#15212c" stroke-width="1.2"/>
-<text x="1811" y="852" font-size="12" text-anchor="start" fill="#15212c">margem atual e nova</text>
-<line x1="1752" y1="810" x2="1802" y2="867" stroke="#4a5563" stroke-width="1"/><circle cx="1802" cy="867" r="5" fill="#ffffff" stroke="#15212c" stroke-width="1.2"/>
-<text x="1811" y="871" font-size="12" text-anchor="start" fill="#15212c">preço sugerido</text>
-<rect x="1548.0" y="785.0" width="204" height="50" fill="#f1f3f5" stroke="#8a96a3" stroke-width="1.8" stroke-dasharray="7 5"/><text x="1650" y="815" font-size="13.5" font-weight="700" text-anchor="middle" fill="#15212c">RESULTADO POR PRODUTO</text>
-<text x="40" y="908" font-size="13" fill="#4a5563">Azul e laranja: em uso desde 30/11/2026. Cinza tracejado: previsto no roadmap (conferência mensal das notas e relatório de margem).</text>
+<line x1="1762" y1="540" x2="1812" y2="492" stroke="#4a5563" stroke-width="1"/><circle cx="1812" cy="492" r="5" fill="#15212c" stroke="#15212c" stroke-width="1.2"/>
+<text x="1821" y="496" font-size="12" text-anchor="start" fill="#15212c" font-weight="700">id_item</text>
+<line x1="1762" y1="540" x2="1812" y2="512" stroke="#4a5563" stroke-width="1"/><circle cx="1812" cy="512" r="5" fill="#ffffff" stroke="#15212c" stroke-width="1.2"/>
+<text x="1821" y="516" font-size="12" text-anchor="start" fill="#15212c">CFOP</text>
+<line x1="1762" y1="540" x2="1812" y2="530" stroke="#4a5563" stroke-width="1"/><circle cx="1812" cy="530" r="5" fill="#ffffff" stroke="#15212c" stroke-width="1.2"/>
+<text x="1821" y="534" font-size="12" text-anchor="start" fill="#15212c">quantidade e valor</text>
+<line x1="1762" y1="540" x2="1812" y2="550" stroke="#4a5563" stroke-width="1"/><circle cx="1812" cy="550" r="5" fill="#ffffff" stroke="#15212c" stroke-width="1.2"/>
+<text x="1821" y="554" font-size="12" text-anchor="start" fill="#15212c">cClassTrib emitido</text>
+<line x1="1762" y1="540" x2="1812" y2="568" stroke="#4a5563" stroke-width="1"/><circle cx="1812" cy="568" r="5" fill="#ffffff" stroke="#15212c" stroke-width="1.2"/>
+<text x="1821" y="572" font-size="12" text-anchor="start" fill="#15212c">cClassTrib aprovado</text>
+<line x1="1762" y1="540" x2="1812" y2="588" stroke="#4a5563" stroke-width="1"/><circle cx="1812" cy="588" r="5" fill="#ffffff" stroke="#15212c" stroke-width="1.2"/>
+<text x="1821" y="592" font-size="12" text-anchor="start" fill="#15212c">situação na conferência</text>
+<rect x="1558.0" y="515.0" width="204" height="50" fill="#dceaf7" stroke="#3d6fa8" stroke-width="1.8"/><text x="1660" y="545" font-size="13.5" font-weight="700" text-anchor="middle" fill="#15212c">ITEM DA NOTA</text>
+<line x1="2172" y1="810" x2="2222" y2="753" stroke="#4a5563" stroke-width="1"/><circle cx="2222" cy="753" r="5" fill="#15212c" stroke="#15212c" stroke-width="1.2"/>
+<text x="2231" y="757" font-size="12" text-anchor="start" fill="#15212c" font-weight="700">id_resultado</text>
+<line x1="2172" y1="810" x2="2222" y2="772" stroke="#4a5563" stroke-width="1"/><circle cx="2222" cy="772" r="5" fill="#ffffff" stroke="#15212c" stroke-width="1.2"/>
+<text x="2231" y="776" font-size="12" text-anchor="start" fill="#15212c">preço médio</text>
+<line x1="2172" y1="810" x2="2222" y2="791" stroke="#4a5563" stroke-width="1"/><circle cx="2222" cy="791" r="5" fill="#ffffff" stroke="#15212c" stroke-width="1.2"/>
+<text x="2231" y="795" font-size="12" text-anchor="start" fill="#15212c">custo médio</text>
+<line x1="2172" y1="810" x2="2222" y2="810" stroke="#4a5563" stroke-width="1"/><circle cx="2222" cy="810" r="5" fill="#ffffff" stroke="#15212c" stroke-width="1.2"/>
+<text x="2231" y="814" font-size="12" text-anchor="start" fill="#15212c">carga atual</text>
+<line x1="2172" y1="810" x2="2222" y2="829" stroke="#4a5563" stroke-width="1"/><circle cx="2222" cy="829" r="5" fill="#ffffff" stroke="#15212c" stroke-width="1.2"/>
+<text x="2231" y="833" font-size="12" text-anchor="start" fill="#15212c">carga nova</text>
+<line x1="2172" y1="810" x2="2222" y2="848" stroke="#4a5563" stroke-width="1"/><circle cx="2222" cy="848" r="5" fill="#ffffff" stroke="#15212c" stroke-width="1.2"/>
+<text x="2231" y="852" font-size="12" text-anchor="start" fill="#15212c">margem atual e nova</text>
+<line x1="2172" y1="810" x2="2222" y2="867" stroke="#4a5563" stroke-width="1"/><circle cx="2222" cy="867" r="5" fill="#ffffff" stroke="#15212c" stroke-width="1.2"/>
+<text x="2231" y="871" font-size="12" text-anchor="start" fill="#15212c">preço sugerido</text>
+<rect x="1968.0" y="785.0" width="204" height="50" fill="#f1f3f5" stroke="#8a96a3" stroke-width="1.8" stroke-dasharray="7 5"/><text x="2070" y="815" font-size="13.5" font-weight="700" text-anchor="middle" fill="#15212c">RESULTADO POR PRODUTO</text>
+<text x="40" y="908" font-size="13" fill="#4a5563">Azul e laranja: em uso (as notas do mês desde 10/12/2026). Cinza tracejado: previsto no roadmap (relatório de margem).</text>
 <text x="40" y="928" font-size="13" fill="#4a5563">Lê-se, por exemplo: uma EMPRESA envia (0,N) CADASTROS; cada CADASTRO é enviado por (1,1) EMPRESA.</text>
 <text x="40" y="948" font-size="13" fill="#4a5563">Privacidade: não há CNPJ, CPF, nome nem endereço. A empresa é identificada por um apelido.</text>
 <text x="40" y="968" font-size="13" fill="#4a5563">Modelo lógico (tabelas e colunas): docs/modelo-de-dados.svg, gerado de copiloto/schema.sql.</text>

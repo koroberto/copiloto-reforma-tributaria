@@ -7,6 +7,7 @@ RUN pip install --no-cache-dir -r web/requirements.txt && useradd -r -u 10001 co
 COPY copiloto copiloto
 COPY dados dados
 COPY exemplos exemplos
+COPY scripts scripts
 COPY web web
 USER copiloto
 EXPOSE 8000

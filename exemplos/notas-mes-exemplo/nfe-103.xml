@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- NF-e FICTÍCIA de exemplo: não é documento fiscal válido. Erro plantado: item 1 (ovos) sem o grupo IBSCBS. -->
+<nfeProc xmlns="http://www.portalfiscal.inf.br/nfe" versao="4.00">
+  <NFe>
+    <infNFe Id="NFe35261100000000000100550010000001031000001031" versao="4.00">
+      <ide><mod>55</mod><serie>1</serie><nNF>103</nNF><dhEmi>2026-11-12T10:00:00-03:00</dhEmi><tpNF>1</tpNF></ide>
+      <emit><CNPJ>00000000000100</CNPJ><xNome>Distribuidora fictícia (exemplo)</xNome><enderEmit><UF>SP</UF></enderEmit></emit>
+      <dest><CNPJ>00000000000200</CNPJ><xNome>Mercado fictício (exemplo)</xNome><enderDest><UF>SP</UF></enderDest></dest>
+      <det nItem="1">
+        <prod><cProd>1015</cProd><cEAN>SEM GTIN</cEAN><xProd>OVOS BRANCOS GRANDES DZ</xProd><NCM>04072100</NCM><CFOP>5102</CFOP><uCom>UN</uCom><qCom>30.0000</qCom><vUnCom>11.90</vUnCom><vProd>357.00</vProd></prod>
+        <imposto><ICMS><ICMS00><vICMS>64.26</vICMS></ICMS00></ICMS></imposto>
+      </det>
+      <det nItem="2">
+        <prod><cProd>1027</cProd><cEAN>SEM GTIN</cEAN><xProd>REFRIGERANTE COLA 2L</xProd><NCM>22021000</NCM><CFOP>5102</CFOP><uCom>UN</uCom><qCom>24.0000</qCom><vUnCom>8.99</vUnCom><vProd>215.76</vProd></prod>
+        <imposto><ICMS><ICMS00><vICMS>38.84</vICMS></ICMS00></ICMS><IBSCBS><CST>000</CST><cClassTrib>000001</cClassTrib><gIBSCBS><vBC>215.76</vBC><gIBSUF><pIBSUF>0.10</pIBSUF><vIBSUF>0.22</vIBSUF></gIBSUF><gIBSMun><pIBSMun>0.00</pIBSMun><vIBSMun>0.00</vIBSMun></gIBSMun><vIBS>0.22</vIBS><gCBS><pCBS>0.90</pCBS><vCBS>1.94</vCBS></gCBS></gIBSCBS></IBSCBS></imposto>
+      </det>
+    </infNFe>
+  </NFe>
+</nfeProc>

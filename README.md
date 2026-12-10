@@ -85,7 +85,7 @@ uv pip install -r web/requirements.txt
 uv run uvicorn web.api:app --port 8000   # http://localhost:8000
 ```
 
-Sem `GEMINI_API_KEY`, fica em modo demonstração (só o cadastro de exemplo tem resposta da IA). Os modelos ficam em `GEMINI_MODELS` (padrão: `gemini-flash-lite-latest,gemini-3.5-flash`, o segundo entra quando o primeiro falha). Para publicar com Docker: `docker compose -f web/compose.yml up -d --build`, com a chave num `.env` na raiz (fora do git).
+Com `TYPESAFE_API_KEY`, a IA principal é o **Jev** (TypeSafe, versão fixa `jev-1.14.0`, trocável por `JEV_MODEL`): ele escolhe a categoria de cada produto com uma confiança calibrada, e a aprovação pela regra só acontece com confiança de 0,95 ou mais e a tabela oficial de acordo. Se o Jev falhar num produto, o Gemini responde esse produto (reserva). A comparação com o Gemini fica em `docs/avaliacao-jev.md` (`scripts/comparar_jev_gemini.py`). Sem nenhuma das chaves, fica em modo demonstração (só o cadastro de exemplo tem resposta da IA). Os modelos ficam em `GEMINI_MODELS` (padrão: `gemini-flash-lite-latest,gemini-3.5-flash`, o segundo entra quando o primeiro falha). Para publicar com Docker: `docker compose -f web/compose.yml up -d --build`, com a chave num `.env` na raiz (fora do git).
 
 **Uso por quem não é contador (09/12/2026):** a revisão mostra um produto por vez, em linguagem simples, com três saídas: aceitar a sugestão, escolher outra opção (cada uma com exemplos) ou "Não sei, deixar para o contador", que gera uma lista para mandar ao contador. Os aprovados pela regra são conferidos em grupos. A página inicial lista os clientes com busca, filtros e páginas de 20, e mostra no topo o que está em aberto. Requisitos REQ-56 a REQ-64.
 
@@ -114,3 +114,15 @@ tests/                  testes com uma NF-e sintética
 dados/                  XMLs e cadastros de exemplo (nunca dados reais de cliente sem anonimizar)
 docs/                   proposta, plano, regras da transição
 ```
+
+## Acesso, portal do cliente e conector MCP (10/12/2026)
+
+- **Login e papéis:** cada escritório tem os seus usuários (administrador, contador e cliente). O primeiro administrador é criado no servidor com `docker exec -it copiloto python scripts/criar_usuario.py --escritorio "Nome" --email ... --nome ... --papel ADMIN` (senha provisória, trocada no primeiro acesso). Depois, o administrador libera os outros acessos na tela **Acessos**, e o contador libera o acesso do cliente na página do cliente.
+- **Portal do cliente** (`/portal`): o empresário vê só a própria empresa, só para leitura: situação do cadastro, economia estimada e planilha quando a análise estiver pronta.
+- **Conector MCP** (`/mcp`, Streamable HTTP): em **Minha conta**, gere um token pessoal (aparece uma vez). Ele vale com o seu papel e o seu escritório. No Claude Code:
+
+  ```bash
+  claude mcp add --transport http copiloto https://caioroberto.com.br/copiloto/mcp --header "Authorization: Bearer cop_..."
+  ```
+
+  Ferramentas: `meu_acesso`, `listar_clientes`, `resumo_cliente`, `fila_de_revisao`, `opcoes_de_codigo`, `decidir_produto` (só o escritório, pelas mesmas regras da tela) e `relatorio`. O conector do claude.ai na web pede OAuth, que fica para a próxima versão.

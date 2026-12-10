@@ -8,18 +8,16 @@ from __future__ import annotations
 
 import html
 import re
+import sys
 from pathlib import Path
 
 RAIZ = Path(__file__).resolve().parent.parent
 SCHEMA = RAIZ / "copiloto" / "schema.sql"
 LARG, CAB, LINHA = 250, 28, 17
 
-# posição de cada tabela (x, y) e o caminho de cada ligação (pai → filha), com pontos de dobra
-POS = {
-    "cadastro": (40, 80), "empresa": (360, 80), "nota_fiscal": (680, 80), "simulacao": (1000, 80),
-    "enquadramento": (40, 320), "produto": (360, 320), "item_nota": (680, 320), "cenario_aliquota": (1000, 240),
-    "resultado_produto": (1000, 460),
-}
+# posição de cada tabela e as ligações que contornam outras: o mesmo layout do DER (scripts/der_banco.py)
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from der_banco import H, POS, W, especiais_do_layout  # noqa: E402
 
 
 def ler_schema(texto: str):
@@ -60,13 +58,7 @@ def caminho(pai, filha, caixas):
     """Pontos da ligação, saindo do lado do pai voltado para a filha e chegando no lado oposto da filha."""
     px, py, pw, ph = caixas[pai]
     fx, fy, fw, fh = caixas[filha]
-    especiais = {  # rotas que contornam outras tabelas
-        ("empresa", "simulacao"): [(px + pw * 0.75, py), (px + pw * 0.75, 50), (fx + fw / 2, 50), (fx + fw / 2, fy)],
-        ("simulacao", "resultado_produto"): [(px + pw, py + 40), (px + pw + 30, py + 40),
-                                             (px + pw + 30, fy + 40), (fx + fw, fy + 40)],
-        ("produto", "resultado_produto"): [(px + pw / 2, py + ph), (px + pw / 2, 760), (fx + fw / 2, 760),
-                                           (fx + fw / 2, fy + fh)],
-    }
+    especiais = especiais_do_layout(pai, filha, caixas)
     if (pai, filha) in especiais:
         return especiais[(pai, filha)]
     if abs(py - fy) < 5 or (fx >= px + pw or px >= fx + fw):        # lado a lado: linha horizontal
@@ -78,12 +70,12 @@ def caminho(pai, filha, caixas):
 
 def svg(tabelas, previstas, ligacoes):
     caixas = {n: caixa(n, c) for n, c in tabelas.items()}
-    alt = 840
-    s = [f'<svg xmlns="http://www.w3.org/2000/svg" width="1300" height="{alt}" viewBox="0 0 1300 {alt}" '
+    alt = H
+    s = [f'<svg xmlns="http://www.w3.org/2000/svg" width="{W}" height="{alt}" viewBox="0 0 {W} {alt}" '
          'font-family="IBM Plex Sans, Arial, sans-serif">',
          '<defs><marker id="seta" viewBox="0 0 10 10" refX="10" refY="5" markerWidth="8" markerHeight="8" '
          'orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#555"/></marker></defs>',
-         f'<rect width="1300" height="{alt}" fill="#ffffff"/>',
+         f'<rect width="{W}" height="{alt}" fill="#ffffff"/>',
          '<text x="40" y="34" font-size="22" font-weight="700" fill="#15212c">Modelo de dados v2 (Grupo 4) · '
          'banco SQLite do Copiloto</text>']
     for pai, filha in ligacoes:
@@ -111,7 +103,7 @@ def svg(tabelas, previstas, ligacoes):
             peso = ' font-weight="600"' if c.endswith(("(PK)", "(FK)")) else ""
             s.append(f'<text x="{x + 10}" y="{y + CAB + 15 + i * LINHA}" font-size="12" fill="#15212c"{peso}>'
                      f'{html.escape(c)}</text>')
-    nota = ["Azul: tabelas em uso desde 30/11/2026. Cinza tracejado: previstas no roadmap.",
+    nota = ["Azul: tabelas em uso. Cinza tracejado: previstas no roadmap (relatório de margem).",
             "Sem CNPJ, CPF, nome ou endereço: a empresa é um apelido; da nota fica só o que o cálculo usa.",
             "Fonte: copiloto/schema.sql (o diagrama é gerado dele por scripts/diagrama_banco.py)."]
     for i, t in enumerate(nota):
@@ -139,8 +131,8 @@ def drawio(tabelas, previstas, ligacoes):
         estilo = "edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;" + ("dashed=1;" if filha in previstas else "")
         cel.append(f'<mxCell id="e{i}" value="1:N" style="{estilo}" edge="1" parent="1" source="{pai}" target="{filha}">'
                    '<mxGeometry relative="1" as="geometry"/></mxCell>')
-    return ('<mxfile host="app.diagrams.net"><diagram name="Modelo de dados v2" id="v2"><mxGraphModel dx="1300" '
-            'dy="840" grid="1" gridSize="10" page="1" pageWidth="1300" pageHeight="840"><root>'
+    return ('<mxfile host="app.diagrams.net"><diagram name="Modelo de dados v2" id="v2"><mxGraphModel '
+            f'dx="{W}" dy="{H}" grid="1" gridSize="10" page="1" pageWidth="{W}" pageHeight="{H}"><root>'
             + "".join(cel) + "</root></mxGraphModel></diagram></mxfile>")
 
 

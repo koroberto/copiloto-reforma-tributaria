@@ -13,9 +13,9 @@ import html
 from pathlib import Path
 
 RAIZ = Path(__file__).resolve().parent.parent
-C1, C2, C3, C4, C5 = 420, 830, 1240, 1650, 2040
+C1, C2, CE, C3, C4, C5 = 420, 830, 1245, 1660, 2070, 2460
 R1, R2, R3 = 250, 540, 810
-W, H = 2300, 990
+W, H = 2720, 990
 EW, EH = 204, 50                      # entidade
 DW, DH = 124, 50                      # losango
 
@@ -26,8 +26,10 @@ ENTIDADES = {
                   "conferência dos aprovados pela regra"],
                  "left"),
     "empresa": ("EMPRESA", C2, R1, False, ["id_empresa", "apelido (sem CNPJ)", "regime tributário", "UF"], "up-left"),
-    "nota": ("NOTA FISCAL", C3, R1, True, ["id_nota", "chave de acesso", "direção (entrada/saída)",
-                                          "data de emissão"], "right"),
+    "envio": ("ENVIO DE NOTAS", CE, R1, False, ["id_envio", "data do envio", "quantos arquivos",
+                                                "arquivos não lidos (motivo)"], "down"),
+    "nota": ("NOTA FISCAL", C3, R1, False, ["id_nota", "chave de acesso", "modelo (NF-e/NFC-e)",
+                                           "número", "competência (mês)", "data de emissão"], "right"),
     "simulacao": ("SIMULAÇÃO", C4, R1, True, ["id_simulacao", "data"], "up-right"),
     "cenario": ("CENÁRIO DE ALÍQUOTA", C5, R1, False, ["id_cenario", "ano", "alíquota da CBS", "alíquota do IBS",
                                                        "fonte"], "down"),
@@ -36,8 +38,8 @@ ENTIDADES = {
                        "situação (automático/fila)", "decisão final", "cClassTrib", "decidido por"], "left"),
     "produto": ("PRODUTO", C2, R2, False, ["id_produto", "código", "descrição", "NCM", "GTIN", "unidade"],
                 "down-left"),
-    "item": ("ITEM DA NOTA", C3, R2, True, ["id_item", "CFOP", "quantidade", "valor", "ICMS, PIS, Cofins, IPI",
-                                            "cClassTrib emitido"], "right"),
+    "item": ("ITEM DA NOTA", C3, R2, False, ["id_item", "CFOP", "quantidade e valor", "cClassTrib emitido",
+                                             "cClassTrib aprovado", "situação na conferência"], "right"),
     "resultado": ("RESULTADO POR PRODUTO", C4, R3, True,
                   ["id_resultado", "preço médio", "custo médio", "carga atual", "carga nova",
                    "margem atual e nova", "preço sugerido"], "right"),
@@ -53,9 +55,10 @@ RELACOES = [
     ("POSSUI", "empresa", "(1,1)", "produto", "(0,N)", [B("empresa"), T("produto")], (C2, (R1 + R2) / 2), False),
     ("CLASSIFICA", "produto", "(1,1)", "enquadramento", "(1,N)", [L("produto"), R("enquadramento")],
      ((C1 + C2) / 2, R2), False),
-    ("MOVIMENTA", "empresa", "(1,1)", "nota", "(0,N)", [R("empresa"), L("nota")], ((C2 + C3) / 2, R1), True),
-    ("CONTÉM", "nota", "(1,1)", "item", "(1,N)", [B("nota"), T("item")], (C3, (R1 + R2) / 2), True),
-    ("APARECE EM", "produto", "(0,1)", "item", "(0,N)", [R("produto"), L("item")], ((C2 + C3) / 2, R2), True),
+    ("ENVIA NOTAS", "empresa", "(1,1)", "envio", "(0,N)", [R("empresa"), L("envio")], ((C2 + CE) / 2, R1), False),
+    ("TRAZ", "envio", "(1,1)", "nota", "(0,N)", [R("envio"), L("nota")], ((CE + C3) / 2, R1), False),
+    ("CONTÉM", "nota", "(1,1)", "item", "(1,N)", [B("nota"), T("item")], (C3, (R1 + R2) / 2), False),
+    ("APARECE EM", "produto", "(0,1)", "item", "(0,N)", [R("produto"), L("item")], ((C2 + C3) / 2, R2), False),
     ("SIMULA", "empresa", "(1,1)", "simulacao", "(0,N)", [(C2 + 40, R1 - EH / 2), (C2 + 40, 120), (C4, 120),
                                                           T("simulacao")], (C3, 120), True),
     ("USA", "cenario", "(1,1)", "simulacao", "(0,N)", [L("cenario"), R("simulacao")], ((C4 + C5) / 2, R1), True),
@@ -139,8 +142,8 @@ def svg():
                  f'fill="{COR["prev"] if prev else COR["ent"]}" stroke="{COR["prev_borda"] if prev else COR["ent_borda"]}" '
                  f'stroke-width="1.8"{traco}/><text x="{x}" y="{y + 5}" font-size="13.5" font-weight="700" '
                  f'text-anchor="middle" fill="{COR["tinta"]}">{html.escape(rot)}</text>')
-    leg = ["Azul e laranja: em uso desde 30/11/2026. Cinza tracejado: previsto no roadmap (conferência mensal das notas "
-           "e relatório de margem).",
+    leg = ["Azul e laranja: em uso (as notas do mês desde 10/12/2026). Cinza tracejado: previsto no roadmap (relatório "
+           "de margem).",
            "Lê-se, por exemplo: uma EMPRESA envia (0,N) CADASTROS; cada CADASTRO é enviado por (1,1) EMPRESA.",
            "Privacidade: não há CNPJ, CPF, nome nem endereço. A empresa é identificada por um apelido.",
            "Modelo lógico (tabelas e colunas): docs/modelo-de-dados.svg, gerado de copiloto/schema.sql."]

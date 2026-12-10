@@ -2,28 +2,32 @@
 
 O app.py (Streamlit) continua sendo a versão de laboratório, com os três modos de IA à mostra.
 Aqui o contador vê só o percurso: enviar o cadastro → revisar o que a tabela e a IA não confirmaram
-→ baixar a planilha. A IA é o Gemini quando há GEMINI_API_KEY; o cadastro de exemplo usa a resposta
-real do Gemini gravada (modo Simulada), para a demonstração não depender da internet.
+→ baixar a planilha. A IA é o Jev quando há TYPESAFE_API_KEY (com o Gemini de reserva), senão o Gemini quando há
+GEMINI_API_KEY; o cadastro de exemplo usa a resposta real do Gemini gravada (modo Simulada), para a
+demonstração não depender da internet.
 
 Rodar:  .venv/bin/uvicorn web.api:app --port 8000   (a página fica em http://localhost:8000/)
 """
 
 from __future__ import annotations
 
+import contextlib
 import logging
 import os
 import time
 import uuid
+from urllib.parse import urlsplit
 from pathlib import Path
 
 from starlette.applications import Starlette
 from starlette.concurrency import run_in_threadpool
+from starlette.exceptions import HTTPException
 from starlette.requests import Request
 from starlette.responses import FileResponse, HTMLResponse, JSONResponse, Response
 from starlette.routing import Mount, Route
 from starlette.staticfiles import StaticFiles
 
-from copiloto import banco, credito, erp, integracoes, omie, relatorio
+from copiloto import acesso, banco, conferencia_historico, credito, erp, integracoes, omie, relatorio
 from copiloto import lote as lt
 from copiloto.tabela_oficial import opcoes_cclasstrib
 from web import relatorio_html
@@ -38,6 +42,9 @@ LOTES: dict[str, dict] = {}                                    # cache em memór
 BANCO = Path(os.environ.get("COPILOTO_DB", PASTA.parent / "dados" / "copiloto.db"))
 log = logging.getLogger("copiloto")
 _con = None
+COOKIE = "copiloto_sessao"
+COOKIE_PATH = os.environ.get("COPILOTO_COOKIE_PATH", "/")   # no servidor: /copiloto/ (o Caddy tira o prefixo)
+LIMITADOR = acesso.Limitador()                               # REQ-87
 
 
 def con_banco():
@@ -84,8 +91,17 @@ def chamar_com_reserva(prompt: str) -> str:
     raise ultimo or IAIndisponivel("Nenhum modelo configurado.")
 
 
-def tem_ia() -> bool:
-    return bool(os.environ.get("GEMINI_API_KEY") or os.environ.get("GOOGLE_API_KEY"))
+def modo_ia() -> str:
+    """REQ-83: com a chave do Jev, ele é a IA principal (o Gemini fica de reserva); sem chave nenhuma, demonstração."""
+    if os.environ.get("TYPESAFE_API_KEY"):
+        return "jev"
+    if os.environ.get("GEMINI_API_KEY") or os.environ.get("GOOGLE_API_KEY"):
+        return "gemini"
+    return "simulada"
+
+
+MODO_LOTE = {"jev": "JEV", "gemini": "INTEGRADA", "simulada": "SIMULADA"}      # modo de lt.classificar_lote
+IA_DA_ANALISE = {"JEV": "jev", "INTEGRADA": "gemini", "SIMULADA": "gravada"}  # o que fica gravado na análise
 
 
 # ---------------------------------------------------------------- conversão para JSON
@@ -130,21 +146,84 @@ def erro(msg: str, status: int = 400) -> JSONResponse:
 
 
 def guardar(itens, nome: str, ia: str, avisos: list[str], falhas: list[str], empresa: str = "",
-            origem: str = "PLANILHA") -> str:
+            origem: str = "PLANILHA", escritorio_id: int | None = None) -> str:
     if len(LOTES) >= MAX_LOTES:   # descarta o mais antigo
         LOTES.pop(min(LOTES, key=lambda k: LOTES[k]["criado"]))
     lid = uuid.uuid4().hex
+    empresa_id = no_banco(lambda con: banco.obter_empresa(con, empresa, escritorio_id=escritorio_id))
     LOTES[lid] = {"itens": itens, "nome": nome, "ia": ia, "avisos": avisos, "falhas": falhas, "conferidos": False,
-                  "criado": time.time(), "empresa": empresa}
-    no_banco(lambda con: banco.salvar_cadastro(con, banco.obter_empresa(con, empresa), lid, origem, nome, ia,
-                                               avisos + [f"Arquivo ignorado: {f}" for f in falhas], itens))
+                  "criado": time.time(), "empresa": empresa, "escritorio_id": escritorio_id, "empresa_id": empresa_id}
+    if empresa_id is not None:
+        no_banco(lambda con: banco.salvar_cadastro(con, empresa_id, lid, origem, nome, ia,
+                                                   avisos + [f"Arquivo ignorado: {f}" for f in falhas], itens))
     return lid
+
+
+# ---------------------------------------------------------------- acesso: login, papéis e escritório (REQ-85 a 93)
+
+def usuario_da_requisicao(request: Request) -> acesso.Usuario | None:
+    """Token pessoal no cabeçalho (conector MCP) ou cookie de sessão do navegador."""
+    auth = request.headers.get("authorization", "")
+    if auth[:7].lower() == "bearer ":
+        request.state.via = "token"
+        return acesso.usuario_do_token(con_banco(), auth[7:].strip())
+    request.state.via = "sessao"
+    return acesso.usuario_da_sessao(con_banco(), request.cookies.get(COOKIE))
+
+
+def origem_estranha(request: Request) -> bool:
+    """REQ-86: escrita com cookie vinda de outro site (até de um subdomínio irmão) é recusada. O navegador manda o
+    Origin em todo POST de outro site; sem Origin (ex.: curl, testes) não há cookie de navegador envolvido."""
+    origem = request.headers.get("origin")
+    return bool(origem) and urlsplit(origem).netloc != request.headers.get("host", "")
+
+
+def exige(fn, cliente: bool = False, na_troca: bool = False):
+    """Rota só para quem entrou (REQ-88). cliente=True: o empresário também pode (REQ-90). na_troca=True: vale com a
+    senha provisória ainda não trocada (REQ-91)."""
+    async def envolto(request: Request):
+        try:
+            u = usuario_da_requisicao(request)
+        except Exception:  # noqa: BLE001 - sem banco, ninguém entra
+            log.exception("Falha ao conferir o acesso")
+            return erro("O acesso está indisponível agora. Tente de novo em instantes.", 503)
+        if u is None:
+            return erro("Entre com seu e-mail e senha.", 401)
+        if request.method not in ("GET", "HEAD") and request.state.via == "sessao" and origem_estranha(request):
+            return erro("Pedido recusado: ele veio de outro site.", 403)
+        if u.trocar_senha and not na_troca:
+            return erro("Troque a senha provisória para continuar.", 403)
+        if u.cliente and not cliente:
+            return erro("Seu acesso é de consulta. Fale com o seu contador para fazer esta ação.", 403)
+        request.state.u = u
+        return await fn(request)
+    envolto.__name__ = fn.__name__
+    return envolto
+
+
+def eu(request: Request) -> acesso.Usuario:
+    return request.state.u
+
+
+def meu_lote(request: Request) -> dict | None:
+    """A análise da rota, se for do escritório de quem pede (e da empresa, se for cliente). Senão, None = 404."""
+    lote = obter_lote(request.path_params["lid"])
+    u = eu(request)
+    if lote is None or lote.get("escritorio_id") != u.escritorio_id:
+        return None
+    if u.cliente and lote.get("empresa_id") != u.empresa_id:
+        return None
+    return lote
+
+
+def minha_empresa(request: Request, empresa_id: int) -> bool:
+    return no_banco(banco.escritorio_da_empresa, empresa_id) == eu(request).escritorio_id
 
 
 # ---------------------------------------------------------------- rotas
 
 async def info(_: Request) -> JSONResponse:
-    return JSONResponse({"ia": "gemini" if tem_ia() else "simulada", "max_itens": MAX_ITENS,
+    return JSONResponse({"ia": modo_ia(), "max_itens": MAX_ITENS,
                          "rotulos": ROTULOS, "decisoes": list(lt.DECISOES)})
 
 
@@ -163,6 +242,14 @@ def _id_integracao(request: Request) -> int:
     return int(request.path_params["iid"])
 
 
+def minha_integracao(request: Request) -> bool:
+    """A integração é do escritório de quem pede (REQ-89)."""
+    return no_banco(banco.obter_integracao, _id_integracao(request), eu(request).escritorio_id) is not None
+
+
+NAO_EXISTE_INTEGRACAO = "Esta integração não existe mais."
+
+
 async def _corpo(request: Request) -> dict:
     try:
         corpo = await request.json()
@@ -171,11 +258,11 @@ async def _corpo(request: Request) -> dict:
     return corpo if isinstance(corpo, dict) else {}
 
 
-async def listar_integracoes(_: Request) -> JSONResponse:
+async def listar_integracoes(request: Request) -> JSONResponse:
     try:
-        con = con_banco()
-        return JSONResponse({"sistemas": integracoes.SISTEMAS, "integracoes": banco.listar_integracoes(con),
-                             "clientes": banco.listar_empresas(con)})
+        con, eid = con_banco(), eu(request).escritorio_id
+        return JSONResponse({"sistemas": integracoes.SISTEMAS, "integracoes": banco.listar_integracoes(con, eid),
+                             "clientes": banco.listar_empresas(con, eid)})
     except Exception:  # noqa: BLE001
         log.exception("Falha ao listar integrações")
         return erro("As integrações estão indisponíveis agora. Dá para enviar o cadastro por arquivo.", 503)
@@ -191,13 +278,16 @@ async def nova_integracao(request: Request) -> JSONResponse:
         # só a chamada ao ERP vai para outra thread; o banco fica na thread do servidor
         testar = integracoes.funcoes(dados["demonstracao"])[0]
         produtos = await run_in_threadpool(integracoes.testar_chaves, dados["app_key"], dados["app_secret"], testar)
-        return JSONResponse(integracoes.gravar_cadastro(con_banco(), chave, dados, produtos))
+        return JSONResponse(integracoes.gravar_cadastro(con_banco(), chave, dados, produtos,
+                                                        escritorio_id=eu(request).escritorio_id))
     except integracoes.IntegracaoErro as e:
         return erro(str(e))
 
 
 async def testar_integracao(request: Request) -> JSONResponse:
     iid = _id_integracao(request)
+    if not minha_integracao(request):
+        return erro(NAO_EXISTE_INTEGRACAO, 404)
     try:
         integ, app_key, app_secret = integracoes.chaves_guardadas(con_banco(), chave_cifra(), iid)
         produtos = await run_in_threadpool(integracoes.testar_chaves, app_key, app_secret,
@@ -209,6 +299,8 @@ async def testar_integracao(request: Request) -> JSONResponse:
 
 async def trocar_chaves_integracao(request: Request) -> JSONResponse:
     c, iid = await _corpo(request), _id_integracao(request)
+    if not minha_integracao(request):
+        return erro(NAO_EXISTE_INTEGRACAO, 404)
     try:
         app_key, app_secret = integracoes.preparar_troca(con_banco(), iid, str(c.get("app_key") or ""),
                                                          str(c.get("app_secret") or ""))
@@ -220,7 +312,7 @@ async def trocar_chaves_integracao(request: Request) -> JSONResponse:
 
 
 async def remover_integracao(request: Request) -> JSONResponse:
-    if not banco.remover_integracao(con_banco(), _id_integracao(request)):
+    if not minha_integracao(request) or not banco.remover_integracao(con_banco(), _id_integracao(request)):
         return erro("Esta integração não existe mais.", 404)
     return JSONResponse({"ok": True})
 
@@ -233,14 +325,16 @@ async def associar_integracao(request: Request) -> JSONResponse:
         iid = None if c.get("integracao_id") in (None, "") else int(c.get("integracao_id"))
     except (TypeError, ValueError):
         return erro("Escolha o cliente e a integração.")
-    con = con_banco()
-    if con.execute("SELECT 1 FROM empresa WHERE id = ?", (empresa_id,)).fetchone() is None:
+    con, eid = con_banco(), eu(request).escritorio_id
+    if banco.escritorio_da_empresa(con, empresa_id) != eid:
         return erro("Este cliente não foi encontrado.", 404)
+    if iid is not None and banco.obter_integracao(con, iid, eid) is None:
+        return erro(NAO_EXISTE_INTEGRACAO, 404)
     try:
         banco.associar_integracao(con, empresa_id, iid)
     except KeyError:
-        return erro("Esta integração não existe mais.", 404)
-    return JSONResponse({"integracoes": banco.listar_integracoes(con)})
+        return erro(NAO_EXISTE_INTEGRACAO, 404)
+    return JSONResponse({"integracoes": banco.listar_integracoes(con, eid)})
 
 
 def _dec(v) -> str:
@@ -303,15 +397,20 @@ async def historico(request: Request) -> JSONResponse:
         empresa = int(request.query_params["empresa"]) if request.query_params.get("empresa") else None
     except ValueError:
         return erro("Cliente inválido.")
-    clientes = no_banco(banco.listar_clientes)
-    analises = no_banco(banco.listar_analises, empresa)
+    u = eu(request)
+    if u.cliente:                    # REQ-90: o empresário só vê a própria empresa
+        empresa = u.empresa_id
+    clientes = no_banco(banco.listar_clientes, u.escritorio_id)
+    analises = no_banco(lambda con: banco.listar_analises(con, empresa, escritorio_id=u.escritorio_id))
     if clientes is None or analises is None:
         return JSONResponse({"clientes": [], "analises": [], "erro_banco":
                              "O histórico está indisponível agora. Dá para fazer uma nova análise normalmente."})
     if empresa is not None and not any(c["id"] == empresa for c in clientes):
-        sem = no_banco(banco.cliente_sem_analise, empresa)     # cliente criado na integração, ainda sem análise
+        sem = no_banco(banco.cliente_sem_analise, empresa, u.escritorio_id)   # criado na integração, sem análise
         if sem:
             clientes = clientes + [sem]
+    if u.cliente:
+        clientes = [c for c in clientes if c["id"] == u.empresa_id]
     return JSONResponse({"clientes": clientes, "analises": analises})
 
 
@@ -324,8 +423,10 @@ async def clientes(request: Request) -> JSONResponse:
         pagina = 1
     filtro = q.get("filtro") if q.get("filtro") in banco.FILTROS else "todos"
     ordem = q.get("ordem") if q.get("ordem") in banco.ORDENS else "recentes"
-    painel = no_banco(banco.painel_clientes, (q.get("busca") or "")[:80], filtro, ordem, pagina)
-    continuar = no_banco(banco.para_continuar)
+    eid = eu(request).escritorio_id
+    painel = no_banco(lambda con: banco.painel_clientes(con, (q.get("busca") or "")[:80], filtro, ordem, pagina,
+                                                        escritorio_id=eid))
+    continuar = no_banco(lambda con: banco.para_continuar(con, escritorio_id=eid))
     if painel is None or continuar is None:
         return JSONResponse({"erro_banco": "A lista de clientes está indisponível agora. Dá para fazer uma nova "
                                            "análise normalmente.", "clientes": [], "total": 0, "pagina": 1,
@@ -356,7 +457,8 @@ async def criar_lote(request: Request) -> JSONResponse:
         if not empresa:
             return erro("Informe o cliente para buscar os produtos pela integração dele.")
         try:
-            integ, app_key, app_secret = integracoes.credenciais_do_cliente(con_banco(), chave_cifra(), empresa)
+            integ, app_key, app_secret = integracoes.credenciais_do_cliente(con_banco(), chave_cifra(), empresa,
+                                                                            eu(request).escritorio_id)
             origem = "OMIE"
             nome = (f"Omie de demonstração, dados fictícios ({integ['nome']})" if integ["demonstracao"]
                     else f"Cadastro de produtos do Omie ({integ['nome']})")
@@ -371,7 +473,7 @@ async def criar_lote(request: Request) -> JSONResponse:
         if not linhas:
             return erro("O Omie não devolveu nenhum produto ativo para analisar." +
                         (" " + " ".join(leitura) if leitura else ""))
-        modo = "INTEGRADA" if tem_ia() else "SIMULADA"
+        modo = MODO_LOTE[modo_ia()]
     else:
         arquivos = [a for a in form.getlist("arquivos") if hasattr(a, "read")]
         if not arquivos:
@@ -410,23 +512,24 @@ async def criar_lote(request: Request) -> JSONResponse:
         if len(linhas) > MAX_ITENS:
             return erro(f"O arquivo tem {len(linhas)} produtos. Nesta versão o limite é {MAX_ITENS} por envio: "
                         "divida o cadastro em partes.")
-        modo = "INTEGRADA" if tem_ia() else "SIMULADA"
+        modo = MODO_LOTE[modo_ia()]
     itens = lt.preparar(linhas)
-    avisos = leitura + lt.classificar_lote(itens, modo, chamar=chamar_com_reserva)
-    lid = guardar(itens, nome, "gemini" if modo == "INTEGRADA" else "gravada", avisos, falhas, empresa, origem)
+    # a IA demora: roda numa thread para não travar o servidor (os itens são só deste pedido)
+    avisos = leitura + await run_in_threadpool(lt.classificar_lote, itens, modo, chamar=chamar_com_reserva)
+    lid = guardar(itens, nome, IA_DA_ANALISE[modo], avisos, falhas, empresa, origem, eu(request).escritorio_id)
     return JSONResponse(lote_json(lid))
 
 
 async def ver_lote(request: Request) -> JSONResponse:
     lid = request.path_params["lid"]
-    if obter_lote(lid) is None:
+    if meu_lote(request) is None:
         return erro("Este cadastro não foi encontrado. Envie de novo.", 404)
     return JSONResponse(lote_json(lid))
 
 
 async def decidir_item(request: Request) -> JSONResponse:
     lid, n = request.path_params["lid"], request.path_params["n"]
-    if obter_lote(lid) is None:
+    if meu_lote(request) is None:
         return erro("Este cadastro não foi encontrado. Envie de novo.", 404)
     por_id = {i.id: i for i in LOTES[lid]["itens"]}
     if n not in por_id:
@@ -454,7 +557,7 @@ async def decidir_item(request: Request) -> JSONResponse:
 async def opcoes_item(request: Request) -> JSONResponse:
     """Códigos oficiais de cada opção para este produto, na ordem de sugestão (REQ-77)."""
     lid, n = request.path_params["lid"], request.path_params["n"]
-    if obter_lote(lid) is None:
+    if meu_lote(request) is None:
         return erro("Este cadastro não foi encontrado. Envie de novo.", 404)
     item = next((i for i in LOTES[lid]["itens"] if i.id == n), None)
     if item is None:
@@ -466,7 +569,7 @@ async def opcoes_item(request: Request) -> JSONResponse:
 async def conferir_automaticos(request: Request) -> JSONResponse:
     """O contador confirma (ou desfaz) que conferiu os aprovados pela regra (REQ-40)."""
     lid = request.path_params["lid"]
-    if obter_lote(lid) is None:
+    if meu_lote(request) is None:
         return erro("Este cadastro não foi encontrado. Envie de novo.", 404)
     conferido = bool((await request.json()).get("conferido"))
     LOTES[lid]["conferidos"] = conferido
@@ -476,7 +579,7 @@ async def conferir_automaticos(request: Request) -> JSONResponse:
 
 async def baixar(request: Request) -> Response:
     lid = request.path_params["lid"]
-    if obter_lote(lid) is None:
+    if meu_lote(request) is None:
         return erro("Este cadastro não foi encontrado. Envie de novo.", 404)
     itens = LOTES[lid]["itens"]
     pronto, bloqueio = lt.pronto_para_exportar(itens, LOTES[lid].get("conferidos", False))
@@ -489,7 +592,7 @@ async def baixar(request: Request) -> Response:
 async def baixar_duvidas(request: Request) -> Response:
     """Lista dos produtos deixados para o contador (REQ-59)."""
     lid = request.path_params["lid"]
-    if obter_lote(lid) is None:
+    if meu_lote(request) is None:
         return erro("Este cadastro não foi encontrado. Envie de novo.", 404)
     return Response(lt.exportar_duvidas_csv(LOTES[lid]["itens"]), media_type="text/csv; charset=utf-8",
                     headers={"Content-Disposition": 'attachment; filename="duvidas-para-o-contador.csv"'})
@@ -520,7 +623,7 @@ def _receitas_grupo(request: Request) -> dict:
 async def ver_relatorio(request: Request) -> Response:
     """Relatório para o empresário (REQ-66 a REQ-68): JSON para a tela e HTML para imprimir."""
     lid = request.path_params["lid"]
-    if obter_lote(lid) is None:
+    if meu_lote(request) is None:
         return erro("Este cadastro não foi encontrado. Envie de novo.", 404)
     lote = LOTES[lid]
     try:
@@ -528,7 +631,7 @@ async def ver_relatorio(request: Request) -> Response:
     except relatorio.NaoPronto as e:
         return erro(f"O relatório sai quando a análise estiver pronta. {e}", 409)
     if request.url.path.endswith(".html"):
-        cliente = request.query_params.get("cliente") or lote.get("empresa") or lote["nome"]
+        cliente = lote.get("empresa") or lote["nome"]          # REQ-95: nunca o nome vindo da URL
         return HTMLResponse(relatorio_html.pagina(r, cliente[:80]))
     return JSONResponse(_jsonavel(r))
 
@@ -536,7 +639,7 @@ async def ver_relatorio(request: Request) -> Response:
 async def enviar_erp(request: Request) -> JSONResponse:
     """Envio direto ao ERP do cliente, simulado (REQ-68, REQ-69)."""
     lid = request.path_params["lid"]
-    if obter_lote(lid) is None:
+    if meu_lote(request) is None:
         return erro("Este cadastro não foi encontrado. Envie de novo.", 404)
     try:
         destino = str((await request.json()).get("erp", ""))
@@ -563,9 +666,9 @@ async def consultar(request: Request) -> JSONResponse:
     itens = lt.preparar([{"codigo": "", "descricao": descricao, "ncm": ncm}])
     if itens[0].erros:
         return JSONResponse({"item": item_json(itens[0]), "ia": None})
-    modo = "INTEGRADA" if tem_ia() else "SIMULADA"
-    avisos = lt.classificar_lote(itens, modo, chamar=chamar_com_reserva)
-    return JSONResponse({"item": item_json(itens[0]), "ia": "gemini" if modo == "INTEGRADA" else "gravada",
+    modo = MODO_LOTE[modo_ia()]
+    avisos = await run_in_threadpool(lt.classificar_lote, itens, modo, chamar=chamar_com_reserva)
+    return JSONResponse({"item": item_json(itens[0]), "ia": IA_DA_ANALISE[modo],
                          "avisos": avisos})
 
 
@@ -574,33 +677,299 @@ async def modelo(_: Request) -> Response:
                     headers={"Content-Disposition": 'attachment; filename="modelo-cadastro.csv"'})
 
 
+# ---------------------------------------------------------------- conferência mensal (REQ-109 a REQ-116, REQ-119)
+
+CLIENTE_NAO_ACHADO = "Este cliente não foi encontrado."
+MAX_NOTAS = 2000                                               # XMLs por envio
+MAX_ENVIO = 100 * 1024 * 1024                                  # soma dos arquivos de um envio (REQ-109)
+MARGEM_ENVIO = 1024 * 1024                                     # cabeçalhos do multipart (2.000 partes ≈ 0,5 MB)
+
+
+class EnvioGrande(Exception):
+    """O pedido passou do limite enquanto chegava (REQ-109)."""
+
+
+def _receive_limitado(receive, limite: int):
+    """Conta os bytes do pedido enquanto ele chega e para de receber assim que passar do limite, para nunca
+    guardar mais do que isso (REQ-109). Vale também sem Content-Length (envio em partes)."""
+    recebido = 0
+
+    async def receber():
+        nonlocal recebido
+        mensagem = await receive()
+        if mensagem["type"] == "http.request":
+            recebido += len(mensagem.get("body", b""))
+            if recebido > limite:
+                raise EnvioGrande
+        return mensagem
+    return receber
+
+
+def _envio_grande() -> JSONResponse:
+    return erro(f"O envio passa de {MAX_ENVIO // (1024 * 1024)} MB no total. Nada foi gravado: envie as notas do mês "
+                "em partes menores.", 413)
+
+
+def _empresa_da_rota(request: Request) -> int | None:
+    """O cliente da rota, se for do escritório de quem pede e, para o CLIENTE, se for a empresa dele (INV-1,
+    REQ-115). Senão, None = 404."""
+    empresa_id = int(request.path_params["eid"])
+    u = eu(request)
+    if u.cliente and empresa_id != u.empresa_id:
+        return None
+    return empresa_id if minha_empresa(request, empresa_id) else None
+
+
+def _sem_analise(request: Request, e: Exception) -> JSONResponse:
+    """409 do REQ-112, com o texto de quem pede: o contador decide a fila; o CLIENTE espera o escritório."""
+    return erro(conferencia_historico.SEM_ANALISE_CLIENTE if eu(request).cliente else str(e), 409)
+
+
+async def enviar_notas(request: Request) -> JSONResponse:
+    """O contador, ou o CLIENTE no portal, envia os XMLs emitidos no mês; tudo fica gravado como no dia do envio
+    (REQ-109 a REQ-112, REQ-115)."""
+    empresa_id = _empresa_da_rota(request)
+    if empresa_id is None:
+        return erro(CLIENTE_NAO_ACHADO, 404)
+    try:                                    # REQ-112: recusa antes de ler os arquivos
+        conferencia_historico.enquadramento_aprovado(con_banco(), empresa_id)
+    except conferencia_historico.SemAnaliseLiberada as e:
+        return _sem_analise(request, e)
+    limite = f"Envie até {MAX_NOTAS:,} notas por vez.".replace(",", ".")
+    teto = MAX_ENVIO + MARGEM_ENVIO         # REQ-109: o pedido inteiro, contado enquanto chega
+    try:
+        if int(request.headers.get("content-length") or 0) > teto:
+            return _envio_grande()          # nem começa a receber
+    except ValueError:
+        pass
+    pedido = Request(request.scope, _receive_limitado(request.receive, teto))
+    try:    # o padrão do Starlette para em 1.000 arquivos, com a mensagem dele em inglês
+        form = await pedido.form(max_files=MAX_NOTAS + 1, max_fields=MAX_NOTAS + 1)
+    except EnvioGrande:
+        return _envio_grande()
+    except HTTPException as e:
+        return erro(limite if "Too many" in str(e.detail) else "Não deu para ler o envio. Escolha os XMLs de novo.")
+    arquivos, total = [], 0
+    for a in form.getlist("arquivos"):
+        if hasattr(a, "read"):
+            dados = await a.read()          # o pedido já chegou dentro do teto: a soma fica abaixo dele
+            total += len(dados)
+            if total > MAX_ENVIO:           # a soma dos arquivos, sem contar os cabeçalhos
+                return _envio_grande()
+            if len(dados) > MAX_BYTES:      # recusa o envio inteiro, antes de gravar qualquer coisa
+                return erro(f"O arquivo {a.filename} passa de 5 MB. Nada foi gravado: tire-o e envie de novo.")
+            arquivos.append((a.filename or "nota.xml", dados))
+    if not arquivos:
+        return erro("Escolha os XMLs das notas emitidas no mês (NF-e e NFC-e).")
+    if len(arquivos) > MAX_NOTAS:
+        return erro(limite)
+    notas, nao_lidos = await run_in_threadpool(conferencia_historico.ler_envio, arquivos)   # o banco fica aqui
+    try:
+        r = conferencia_historico.gravar_notas(con_banco(), empresa_id, len(arquivos), notas, nao_lidos)
+    except conferencia_historico.SemAnaliseLiberada as e:
+        return _sem_analise(request, e)
+    return JSONResponse(r)
+
+
+async def ver_conferencias(request: Request) -> JSONResponse:
+    """Competências gravadas do cliente (a mais recente primeiro) ou, com ?competencia=AAAA-MM, o detalhe (REQ-113)."""
+    empresa_id = _empresa_da_rota(request)
+    if empresa_id is None:
+        return erro(CLIENTE_NAO_ACHADO, 404)
+    competencia = (request.query_params.get("competencia") or "").strip()[:20]
+    if not competencia:
+        return JSONResponse({"competencias": conferencia_historico.listar_competencias(con_banco(), empresa_id)})
+    detalhe = conferencia_historico.detalhe_competencia(con_banco(), empresa_id, competencia)
+    if detalhe is None:
+        return erro(f"Não há notas gravadas da competência {competencia} para este cliente.", 404)
+    return JSONResponse(detalhe)
+
+
+async def baixar_produtos_novos(request: Request) -> Response:
+    """Planilha dos produtos novos da competência, pronta para a "Nova análise" (REQ-119)."""
+    empresa_id = _empresa_da_rota(request)
+    if empresa_id is None:
+        return erro(CLIENTE_NAO_ACHADO, 404)
+    competencia = (request.query_params.get("competencia") or "").strip()[:20]
+    planilha = conferencia_historico.produtos_novos_csv(con_banco(), empresa_id, competencia) if competencia else None
+    if planilha is None:
+        return erro(f"Não há notas gravadas da competência {competencia or '(não informada)'} para este cliente.", 404)
+    nome = "produtos-novos-" + "".join(c for c in competencia if c.isalnum() or c == "-") + ".csv"
+    return Response(planilha, media_type="text/csv; charset=utf-8",
+                    headers={"Content-Disposition": f'attachment; filename="{nome}"'})
+
+
+# ---------------------------------------------------------------- rotas de acesso (REQ-86 a REQ-93)
+
+async def login(request: Request) -> JSONResponse:
+    if origem_estranha(request):
+        return erro("Pedido recusado: ele veio de outro site.", 403)
+    c = await _corpo(request)
+    email, senha = str(c.get("email") or "")[:200], str(c.get("senha") or "")[:200]
+    ip = request.client.host if request.client else ""
+    chaves = ("email:" + email.strip().lower(), "ip:" + ip)
+    if LIMITADOR.bloqueado(*chaves):
+        return erro("Muitas tentativas erradas. Espere 15 minutos e tente de novo.", 429)
+    con = con_banco()
+    u = acesso.autenticar(con, email, senha)
+    if u is None:
+        LIMITADOR.falhou(*chaves)
+        return erro("E-mail ou senha incorretos.", 401)
+    resposta = JSONResponse({"usuario": u.json()})
+    resposta.set_cookie(COOKIE, acesso.criar_sessao(con, u.id), max_age=acesso.SESSAO_HORAS * 3600, path=COOKIE_PATH,
+                        secure=True, httponly=True, samesite="strict")
+    return resposta
+
+
+async def logout(request: Request) -> JSONResponse:
+    acesso.encerrar_sessao(con_banco(), request.cookies.get(COOKIE))
+    resposta = JSONResponse({"ok": True})
+    resposta.delete_cookie(COOKIE, path=COOKIE_PATH, secure=True, httponly=True, samesite="strict")
+    return resposta
+
+
+async def me(request: Request) -> JSONResponse:
+    return JSONResponse(eu(request).json())
+
+
+def _so_no_navegador(request: Request) -> JSONResponse | None:
+    """Trocar senha e criar token só com a sessão do navegador, nunca com um token (REQ-93)."""
+    if getattr(request.state, "via", "") != "sessao":
+        return erro("Faça isto pela tela do Copiloto.", 403)
+    return None
+
+
+async def trocar_minha_senha(request: Request) -> JSONResponse:
+    if (recusa := _so_no_navegador(request)):
+        return recusa
+    c = await _corpo(request)
+    try:
+        acesso.trocar_senha(con_banco(), eu(request).id, str(c.get("atual") or ""), str(c.get("nova") or ""),
+                            manter_sessao=request.cookies.get(COOKIE))
+    except acesso.AcessoErro as e:
+        return erro(str(e))
+    return JSONResponse(acesso.usuario_por_id(con_banco(), eu(request).id).json())
+
+
+async def listar_usuarios(request: Request) -> JSONResponse:
+    u = eu(request)
+    return JSONResponse({"usuarios": acesso.listar_usuarios(con_banco(), u.escritorio_id,
+                                                            so_clientes=u.papel != "ADMIN")})
+
+
+async def novo_usuario(request: Request) -> JSONResponse:
+    """REQ-91: o ADMIN cadastra qualquer papel; o contador libera o acesso do cliente. A senha provisória volta uma vez."""
+    u, c = eu(request), await _corpo(request)
+    papel = str(c.get("papel") or "CLIENTE").upper()
+    if not acesso.pode_cadastrar(u.papel, papel):
+        return erro("Você só pode liberar o acesso de clientes.", 403)
+    empresa_id = None
+    if papel == "CLIENTE":
+        try:
+            empresa_id = int(c.get("empresa_id"))
+        except (TypeError, ValueError):
+            return erro("Escolha a empresa do cliente.")
+        if not minha_empresa(request, empresa_id):
+            return erro("Este cliente não foi encontrado.", 404)
+    try:
+        uid, provisoria = acesso.criar_usuario(con_banco(), u.escritorio_id, str(c.get("email") or ""),
+                                               str(c.get("nome") or ""), papel, empresa_id=empresa_id)
+    except acesso.AcessoErro as e:
+        return erro(str(e))
+    novo = next(x for x in acesso.listar_usuarios(con_banco(), u.escritorio_id) if x["id"] == uid)
+    return JSONResponse({"usuario": novo, "senha_provisoria": provisoria})
+
+
+async def desativar_usuario(request: Request) -> JSONResponse:
+    u, alvo = eu(request), int(request.path_params["uid"])
+    papel = acesso.papel_do_usuario(con_banco(), u.escritorio_id, alvo)
+    if papel is None:
+        return erro("Usuário não encontrado.", 404)
+    if alvo == u.id:
+        return erro("Você não pode desativar o seu próprio acesso.")
+    if u.papel != "ADMIN" and papel != "CLIENTE":
+        return erro("Você só pode desativar o acesso de clientes.", 403)
+    acesso.desativar_usuario(con_banco(), u.escritorio_id, alvo)
+    return await listar_usuarios(request)
+
+
+async def listar_tokens(request: Request) -> JSONResponse:
+    return JSONResponse({"tokens": acesso.listar_tokens(con_banco(), eu(request).id)})
+
+
+async def novo_token(request: Request) -> JSONResponse:
+    if (recusa := _so_no_navegador(request)):
+        return recusa
+    c = await _corpo(request)
+    tid, token = acesso.criar_token_api(con_banco(), eu(request).id, str(c.get("nome") or ""))
+    return JSONResponse({"id": tid, "token": token, "aviso": "Copie agora: este token não aparece de novo."})
+
+
+async def revogar_token(request: Request) -> JSONResponse:
+    if not acesso.revogar_token(con_banco(), eu(request).id, int(request.path_params["tid"])):
+        return erro("Token não encontrado.", 404)
+    return JSONResponse({"tokens": acesso.listar_tokens(con_banco(), eu(request).id)})
+
+
 async def pagina(_: Request) -> FileResponse:
     return FileResponse(PASTA / "static" / "index.html", headers={"Cache-Control": "no-cache"})
 
 
-app = Starlette(routes=[
+async def portal(_: Request) -> FileResponse:
+    """Portal do cliente (REQ-96): a página é aberta; os dados vêm da API, que exige o login."""
+    return FileResponse(PASTA / "static" / "portal.html", headers={"Cache-Control": "no-cache"})
+
+
+from web.mcp import conector, servidor as servidor_mcp  # noqa: E402 (o conector usa funções deste módulo)
+
+
+@contextlib.asynccontextmanager
+async def ciclo_de_vida(_app):
+    """O conector MCP (REQ-98) precisa do gerenciador de sessões rodando enquanto o servidor estiver no ar."""
+    conector.montar()
+    async with servidor_mcp.session_manager.run():
+        yield
+
+
+# exige(...): só com login (REQ-88); cliente=True: o empresário também pode, só nas rotas de leitura (REQ-90)
+app = Starlette(lifespan=ciclo_de_vida, routes=[
     Route("/", pagina),
-    Route("/api/info", info),
-    Route("/api/historico", historico),
-    Route("/api/clientes", clientes),
-    Route("/api/integracoes", listar_integracoes),
-    Route("/api/integracoes", nova_integracao, methods=["POST"]),
-    Route("/api/integracoes/{iid:int}/testar", testar_integracao, methods=["POST"]),
-    Route("/api/integracoes/{iid:int}/chaves", trocar_chaves_integracao, methods=["POST"]),
-    Route("/api/integracoes/{iid:int}", remover_integracao, methods=["DELETE"]),
-    Route("/api/clientes/integracao", associar_integracao, methods=["POST"]),
-    Route("/api/credito", calcular_credito, methods=["POST"]),
-    Route("/api/modelo.csv", modelo),
-    Route("/api/consulta", consultar, methods=["POST"]),
-    Route("/api/lotes", criar_lote, methods=["POST"]),
-    Route("/api/lotes/{lid}", ver_lote),
-    Route("/api/lotes/{lid}/itens/{n:int}", decidir_item, methods=["POST"]),
-    Route("/api/lotes/{lid}/itens/{n:int}/opcoes", opcoes_item),
-    Route("/api/lotes/{lid}/conferencia", conferir_automaticos, methods=["POST"]),
-    Route("/api/lotes/{lid}/planilha.csv", baixar),
-    Route("/api/lotes/{lid}/duvidas.csv", baixar_duvidas),
-    Route("/api/lotes/{lid}/relatorio", ver_relatorio),
-    Route("/api/lotes/{lid}/relatorio.html", ver_relatorio),
-    Route("/api/lotes/{lid}/erp", enviar_erp, methods=["POST"]),
+    Route("/portal", portal),
+    Route("/mcp", conector, methods=["GET", "POST", "DELETE"]),
+    Route("/api/login", login, methods=["POST"]),
+    Route("/api/logout", logout, methods=["POST"]),
+    Route("/api/me", exige(me, cliente=True, na_troca=True)),
+    Route("/api/senha", exige(trocar_minha_senha, cliente=True, na_troca=True), methods=["POST"]),
+    Route("/api/usuarios", exige(listar_usuarios)),
+    Route("/api/usuarios", exige(novo_usuario), methods=["POST"]),
+    Route("/api/usuarios/{uid:int}/desativar", exige(desativar_usuario), methods=["POST"]),
+    Route("/api/tokens", exige(listar_tokens, cliente=True)),
+    Route("/api/tokens", exige(novo_token, cliente=True), methods=["POST"]),
+    Route("/api/tokens/{tid:int}", exige(revogar_token, cliente=True), methods=["DELETE"]),
+    Route("/api/info", exige(info, cliente=True)),
+    Route("/api/historico", exige(historico, cliente=True)),
+    Route("/api/clientes", exige(clientes)),
+    Route("/api/integracoes", exige(listar_integracoes)),
+    Route("/api/integracoes", exige(nova_integracao), methods=["POST"]),
+    Route("/api/integracoes/{iid:int}/testar", exige(testar_integracao), methods=["POST"]),
+    Route("/api/integracoes/{iid:int}/chaves", exige(trocar_chaves_integracao), methods=["POST"]),
+    Route("/api/integracoes/{iid:int}", exige(remover_integracao), methods=["DELETE"]),
+    Route("/api/clientes/integracao", exige(associar_integracao), methods=["POST"]),
+    Route("/api/clientes/{eid:int}/notas", exige(enviar_notas, cliente=True), methods=["POST"]),
+    Route("/api/clientes/{eid:int}/conferencias", exige(ver_conferencias, cliente=True)),
+    Route("/api/clientes/{eid:int}/conferencias/produtos-novos.csv", exige(baixar_produtos_novos)),   # só o contador
+    Route("/api/credito", exige(calcular_credito), methods=["POST"]),
+    Route("/api/modelo.csv", exige(modelo)),
+    Route("/api/consulta", exige(consultar), methods=["POST"]),
+    Route("/api/lotes", exige(criar_lote), methods=["POST"]),
+    Route("/api/lotes/{lid}", exige(ver_lote, cliente=True)),
+    Route("/api/lotes/{lid}/itens/{n:int}", exige(decidir_item), methods=["POST"]),
+    Route("/api/lotes/{lid}/itens/{n:int}/opcoes", exige(opcoes_item)),
+    Route("/api/lotes/{lid}/conferencia", exige(conferir_automaticos), methods=["POST"]),
+    Route("/api/lotes/{lid}/planilha.csv", exige(baixar, cliente=True)),
+    Route("/api/lotes/{lid}/duvidas.csv", exige(baixar_duvidas, cliente=True)),
+    Route("/api/lotes/{lid}/relatorio", exige(ver_relatorio, cliente=True)),
+    Route("/api/lotes/{lid}/relatorio.html", exige(ver_relatorio, cliente=True)),
+    Route("/api/lotes/{lid}/erp", exige(enviar_erp), methods=["POST"]),
     Mount("/static", StaticFiles(directory=PASTA / "static"), name="static"),
 ])

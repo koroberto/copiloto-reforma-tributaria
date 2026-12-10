@@ -95,6 +95,12 @@ button, input, select, textarea { font: inherit; color: inherit; }
 
 label.f { display: grid; gap: 5px; font-weight: 500; font-size: 0.92rem; }
 label.f small { font-weight: 400; color: var(--muted); }
+input[type=email], input[type=password] { width: 100%; border: 1px solid var(--line); background: var(--bg); border-radius: 8px; padding: 9px 11px; }
+input[type=email]:focus, input[type=password]:focus { border-color: var(--accent); outline: none; box-shadow: 0 0 0 3px var(--accent-soft); }
+.quem { font-size: 0.86rem; color: var(--muted); display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.quem b { color: var(--ink); font-weight: 600; }
+.login-box { max-width: 420px; margin: 8vh auto 0; }
+.segredo { font-family: var(--f-mono); background: var(--accent-soft); padding: 8px 10px; border-radius: 6px; overflow-wrap: anywhere; user-select: all; }
 input[type=text], select, textarea { width: 100%; border: 1px solid var(--line); background: var(--bg); border-radius: 8px; padding: 9px 11px; }
 input[type=text]:focus, select:focus, textarea:focus { border-color: var(--accent); outline: none; box-shadow: 0 0 0 3px var(--accent-soft); }
 .field-err { color: var(--danger); font-size: 0.86rem; }
@@ -307,11 +313,14 @@ details.tec .kv { margin-top: 8px; }
       <span><b>Copiloto da Reforma Tributária</b><small>Enquadramento de produtos no IBS e na CBS</small></span>
     </a>
     <span class="ia-chip" id="ia-chip"><i></i>Carregando…</span>
+    <span class="quem" id="quem" hidden><b id="quem-nome"></b><span id="quem-papel"></span>
+      <a href="#conta">Minha conta</a><button class="btn link" type="button" id="sair">Sair</button></span>
   </header>
   <nav class="menu" aria-label="Seções">
     <a href="#analises" data-menu="v-home">Clientes</a>
     <a href="#integracoes" data-menu="v-integ">Integrações</a>
     <a href="#credito" data-menu="v-credito">Recuperação de crédito</a>
+    <a href="#acessos" data-menu="v-acessos">Acessos</a>
   </nav>
 
   <ol class="steps" id="steps">
@@ -319,6 +328,65 @@ details.tec .kv { margin-top: 8px; }
     <li data-s="2"><b>Decidir o que ficou em dúvida</b>E conferir o que a tabela confirmou</li>
     <li data-s="3"><b>Baixar a planilha</b>Com o cClassTrib de cada produto</li>
   </ol>
+
+  <!-- ===================== entrar (REQ-86, REQ-87) ===================== -->
+  <main id="v-login" class="stack" hidden>
+    <section class="panel stack login-box" aria-labelledby="t-login">
+      <h1 id="t-login">Entrar</h1>
+      <p class="note">Use o e-mail e a senha que o seu escritório cadastrou.</p>
+      <form id="f-login" class="stack" autocomplete="on">
+        <label class="f" for="l-email">E-mail<input type="email" id="l-email" autocomplete="username" required></label>
+        <label class="f" for="l-senha">Senha<input type="password" id="l-senha" autocomplete="current-password" required></label>
+        <div id="l-msg" class="msg err" hidden></div>
+        <button class="btn primary big" type="submit" id="l-entrar">Entrar</button>
+      </form>
+    </section>
+  </main>
+
+  <!-- ===================== minha conta: senha e tokens (REQ-92, REQ-93) ===================== -->
+  <main id="v-conta" class="stack" hidden>
+    <div class="home-head"><div><h1>Minha conta</h1><p class="lead" id="c-quem"></p></div></div>
+    <div id="c-aviso"></div>
+    <section class="panel stack" aria-labelledby="t-senha">
+      <h2 id="t-senha">Trocar a senha</h2>
+      <form id="f-senha" class="stack">
+        <div class="row2 row2-igual">
+          <label class="f" for="s-atual">Senha atual<input type="password" id="s-atual" autocomplete="current-password" required></label>
+          <label class="f" for="s-nova">Senha nova <small>pelo menos 10 caracteres</small><input type="password" id="s-nova" autocomplete="new-password" minlength="10" required></label>
+        </div>
+        <div id="s-msg" hidden></div>
+        <div class="actions"><button class="btn primary" type="submit">Trocar a senha</button></div>
+      </form>
+    </section>
+    <section class="panel stack" id="c-tokens" aria-labelledby="t-tokens">
+      <h2 id="t-tokens">Acesso por IA (conector MCP)</h2>
+      <p class="note">Gere um token para ligar o Copiloto ao Claude ou a outro assistente de IA. O token vale com o seu acesso (o mesmo papel e o mesmo escritório) e aparece uma vez só. Revogue quando não usar mais.</p>
+      <div class="row2"><label class="f" for="t-nome">Nome do token <small>para reconhecer na lista</small><input type="text" id="t-nome" maxlength="80" placeholder="Ex.: Claude Desktop do escritório"></label>
+        <div class="actions" style="align-self:end"><button class="btn" type="button" id="t-gerar">Gerar token</button></div></div>
+      <div id="t-novo" hidden></div>
+      <ul class="integ-lista" id="t-lista"></ul>
+    </section>
+  </main>
+
+  <!-- ===================== acessos do escritório (REQ-91) ===================== -->
+  <main id="v-acessos" class="stack" hidden>
+    <div class="home-head"><div><h1>Acessos</h1><p class="lead" id="a-lead"></p></div></div>
+    <section class="panel stack" aria-labelledby="t-a-novo">
+      <h2 id="t-a-novo">Liberar um acesso</h2>
+      <div class="row2 row2-igual">
+        <label class="f" for="a-nome">Nome<input type="text" id="a-nome" maxlength="120" autocomplete="off"></label>
+        <label class="f" for="a-email">E-mail<input type="email" id="a-email" maxlength="200" autocomplete="off"></label>
+      </div>
+      <div class="row2 row2-igual">
+        <label class="f" for="a-papel">Papel<select id="a-papel"><option value="CLIENTE">Cliente (empresário): só vê a própria empresa</option><option value="CONTADOR">Contador do escritório</option><option value="ADMIN">Administrador do escritório</option></select></label>
+        <label class="f" for="a-empresa" id="a-empresa-campo">Empresa do cliente<select id="a-empresa"></select></label>
+      </div>
+      <div id="a-msg" hidden></div>
+      <div class="actions"><button class="btn primary" type="button" id="a-salvar">Liberar o acesso</button></div>
+      <p class="note">O Copiloto gera uma senha provisória, que aparece uma vez só. Passe para a pessoa por um canal seguro: ela troca a senha no primeiro acesso.</p>
+    </section>
+    <table><thead><tr><th>Nome</th><th>E-mail</th><th>Papel</th><th>Empresa</th><th>Situação</th><th></th></tr></thead><tbody id="a-lista"></tbody></table>
+  </main>
 
   <!-- ===================== homepage: clientes (REQ-61 a REQ-64) ===================== -->
   <main id="v-home" class="stack" hidden>
@@ -330,6 +398,7 @@ details.tec .kv { margin-top: 8px; }
       </div>
       <div class="actions">
         <a class="btn primary" href="#nova" id="h-nova">Nova análise</a>
+        <a class="btn" href="#acessos" id="h-liberar" hidden>Liberar acesso ao cliente</a>
       </div>
     </div>
     <div id="h-erro"></div>
@@ -394,6 +463,24 @@ details.tec .kv { margin-top: 8px; }
         <thead><tr><th>Data</th><th>Arquivo</th><th class="num">Produtos</th><th>Situação</th><th></th></tr></thead>
         <tbody id="h-analises"></tbody>
       </table></div>
+
+      <!-- conferência mensal das notas emitidas (REQ-109 a REQ-114, REQ-119) -->
+      <section class="panel stack" id="h-conf" aria-labelledby="t-h-conf">
+        <h2 id="t-h-conf">Conferência mensal</h2>
+        <p class="note">Todo mês, envie os XMLs das NF-e e NFC-e que o cliente emitiu. O Copiloto confere se cada produto saiu com o código da Reforma (cClassTrib) aprovado na análise e guarda o resultado de cada mês, como ficou no dia do envio.</p>
+        <div class="drop secundario" id="h-conf-drop">
+          <p><b>XMLs das notas emitidas no mês</b> (pode selecionar vários; até 5 MB cada e até 100 MB por envio).</p>
+          <input type="file" id="h-conf-arquivos" accept=".xml,text/xml" multiple hidden>
+          <button class="btn primary" id="h-conf-escolher" type="button">Enviar os XMLs do mês</button>
+        </div>
+        <div id="h-conf-msg" hidden></div>
+        <p class="note" id="h-conf-vazio" hidden>Nenhum mês conferido ainda.</p>
+        <div class="tbl-wrap tbl-card" id="h-conf-tab" hidden><table>
+          <thead><tr><th>Mês</th><th class="num">Notas</th><th class="num">Itens</th><th>Resultado</th><th>Enviado em</th><th></th></tr></thead>
+          <tbody id="h-conf-lista"></tbody>
+        </table></div>
+        <div class="stack" id="h-conf-detalhe" hidden></div>
+      </section>
     </section>
 
     <footer>
@@ -745,6 +832,7 @@ async function api(path, opts) {
   catch (e) { throw new Error("Sem conexão com o servidor. Confira a internet e tente de novo."); }
   let d = null;
   try { d = await r.json(); } catch (e) {}
+  if (r.status === 401 && path !== "api/login") { telaLogin(); }
   if (!r.ok) throw new Error((d && d.erro) || `O servidor respondeu com erro (${r.status}). Tente de novo.`);
   return d;
 }
@@ -757,31 +845,177 @@ function passo(n) {
 }
 
 /* ------------------------------------------------ início */
+let EU = null;
+const PAPEL = { ADMIN: "administrador", CONTADOR: "contador", CLIENTE: "cliente" };
+
+function telaLogin() {
+  EU = null;
+  $("quem").hidden = true;
+  document.querySelector(".menu").hidden = true;
+  ["v-home", "v-inicio", "v-revisao", "v-credito", "v-integ", "v-conta", "v-acessos"].forEach((v) => ($(v).hidden = true));
+  $("steps").hidden = true; $("dock").hidden = true;
+  $("v-login").hidden = false;
+  $("ia-chip").lastChild.textContent = "Entre para usar";
+  setTimeout(() => $("l-email").focus(), 0);
+}
+
+$("f-login").addEventListener("submit", async (ev) => {
+  ev.preventDefault();
+  const btn = $("l-entrar"); btn.disabled = true; $("l-msg").hidden = true;
+  try {
+    await api("api/login", { method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ email: $("l-email").value, senha: $("l-senha").value }) });
+    $("l-senha").value = "";
+    $("v-login").hidden = true;
+    await iniciar();
+  } catch (e) { $("l-msg").textContent = e.message; $("l-msg").hidden = false; }
+  finally { btn.disabled = false; }
+});
+
+$("sair").addEventListener("click", async () => {
+  try { await api("api/logout", { method: "POST" }); } catch (e) {}
+  LOTE = null; location.hash = ""; telaLogin();
+});
+
 async function iniciar() {
+  try { EU = await api("api/me"); } catch (e) { if (!EU) { telaLogin(); return; } }
+  if (EU.papel === "CLIENTE" && !EU.trocar_senha && location.hash !== "#conta") { location.replace("portal"); return; }
+  document.querySelector(".menu").hidden = EU.papel === "CLIENTE";
+  $("quem").hidden = false;
+  $("quem-nome").textContent = EU.nome;
+  $("quem-papel").textContent = `${PAPEL[EU.papel] || ""} · ${EU.escritorio}`;
+  document.querySelector('.menu a[href="#acessos"]').hidden = EU.papel === "CLIENTE";
+  if (EU.trocar_senha) { location.hash = "#conta"; await telaConta(); return; }
+  if (EU.papel === "CLIENTE") { await rota(); return; }
   try {
     const info = await api("api/info");
     const chip = $("ia-chip");
     integracoes(info.ia);
-    if (info.ia === "gemini") { chip.classList.add("on"); chip.lastChild.textContent = "IA ligada (Gemini)"; }
-    else { chip.lastChild.textContent = "Modo demonstração"; chip.title = "Sem chave do Gemini: só o exemplo tem resposta da IA."; }
+    if (info.ia === "jev") { chip.classList.add("on"); chip.lastChild.textContent = "IA ligada (Jev)"; chip.title = "Jev, da TypeSafe, com o Gemini de reserva."; }
+    else if (info.ia === "gemini") { chip.classList.add("on"); chip.lastChild.textContent = "IA ligada (Gemini)"; }
+    else { chip.lastChild.textContent = "Modo demonstração"; chip.title = "Sem chave de IA: só o exemplo tem resposta da IA."; }
   } catch (e) { $("ia-chip").lastChild.textContent = "Servidor fora do ar"; }
   carregarInteg();
   rota();
 }
 
+/* ------------------------------------------------ minha conta: senha e tokens (REQ-92, REQ-93) */
+async function telaConta() {
+  mostrar("v-conta");
+  $("c-quem").textContent = `${EU.nome} (${EU.email}) · ${PAPEL[EU.papel]} · ${EU.escritorio}${EU.empresa ? " · " + EU.empresa : ""}`;
+  $("c-aviso").innerHTML = EU.trocar_senha ? `<div class="msg warn">Esta é uma senha provisória. Troque agora para continuar.</div>` : "";
+  $("c-tokens").hidden = EU.trocar_senha;
+  if (!EU.trocar_senha) await listarTokens();
+}
+
+$("f-senha").addEventListener("submit", async (ev) => {
+  ev.preventDefault();
+  const m = $("s-msg");
+  try {
+    EU = await api("api/senha", { method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ atual: $("s-atual").value, nova: $("s-nova").value }) });
+    $("s-atual").value = $("s-nova").value = "";
+    m.className = "msg ok"; m.textContent = "Senha trocada. As outras sessões abertas com a senha antiga foram encerradas."; m.hidden = false;
+    if (EU.papel === "CLIENTE") { location.replace("portal"); return; }
+    $("c-aviso").innerHTML = ""; await iniciar();
+  } catch (e) { m.className = "msg err"; m.textContent = e.message; m.hidden = false; }
+});
+
+async function listarTokens() {
+  const d = await api("api/tokens");
+  $("t-lista").innerHTML = d.tokens.length ? d.tokens.map((x) => `<li class="panel"><b>${esc(x.nome)}</b>
+      <span class="note">começa com <span class="mono">${esc(x.prefixo)}…</span> · criado em ${esc(x.criado_em)} · ${x.ultimo_uso ? "último uso em " + esc(x.ultimo_uso) : "ainda não usado"}</span>
+      <button class="btn small" type="button" data-revogar="${x.id}">Revogar</button></li>`).join("")
+    : `<li class="note">Nenhum token ativo.</li>`;
+}
+
+$("t-gerar").addEventListener("click", async () => {
+  try {
+    const d = await api("api/tokens", { method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ nome: $("t-nome").value }) });
+    $("t-nome").value = "";
+    $("t-novo").innerHTML = `<div class="msg ok stack"><b>Copie agora: este token não aparece de novo.</b>
+      <div class="segredo">${esc(d.token)}</div>
+      <span>Endereço do conector: <span class="mono">${esc(new URL("mcp", location.href).href)}</span>, com o cabeçalho <span class="mono">Authorization: Bearer</span> seguido do token.</span></div>`;
+    $("t-novo").hidden = false;
+    await listarTokens();
+  } catch (e) { $("t-novo").innerHTML = `<div class="msg err">${esc(e.message)}</div>`; $("t-novo").hidden = false; }
+});
+
+$("t-lista").addEventListener("click", async (ev) => {
+  const id = ev.target.dataset && ev.target.dataset.revogar;
+  if (!id || !confirm("Revogar este token? O assistente que usa ele perde o acesso na hora.")) return;
+  await api("api/tokens/" + id, { method: "DELETE" });
+  $("t-novo").hidden = true;
+  await listarTokens();
+});
+
+/* ------------------------------------------------ acessos do escritório (REQ-91) */
+async function telaAcessos() {
+  if (EU.papel === "CLIENTE") { location.hash = "#analises"; return; }
+  mostrar("v-acessos");
+  $("a-lead").textContent = EU.papel === "ADMIN"
+    ? "Contadores, administradores e clientes do escritório. O cliente só vê a própria empresa: situação do cadastro, conferência do mês e relatório."
+    : "Libere o acesso dos seus clientes. O cliente só vê a própria empresa: situação do cadastro, conferência do mês e relatório.";
+  $("a-papel").querySelectorAll("option").forEach((o) => (o.hidden = EU.papel !== "ADMIN" && o.value !== "CLIENTE"));
+  const integ = await api("api/integracoes");
+  const pre = load("acesso-empresa");
+  $("a-empresa").innerHTML = integ.clientes.map((c) => `<option value="${c.id}" ${String(c.id) === pre ? "selected" : ""}>${esc(c.apelido)}</option>`).join("");
+  store("acesso-empresa", null);
+  $("a-empresa-campo").hidden = $("a-papel").value !== "CLIENTE";
+  await listarAcessos();
+}
+$("a-papel").addEventListener("change", () => ($("a-empresa-campo").hidden = $("a-papel").value !== "CLIENTE"));
+
+async function listarAcessos() {
+  const d = await api("api/usuarios");
+  $("a-lista").innerHTML = d.usuarios.map((u) => `<tr>
+      <td>${esc(u.nome)}</td><td>${esc(u.email)}</td><td>${esc(PAPEL[u.papel])}</td><td>${esc(u.empresa || "")}</td>
+      <td>${!u.ativo ? "desativado" : u.primeiro_acesso_pendente ? "aguardando o primeiro acesso" : "ativo"}</td>
+      <td>${u.ativo && u.email !== EU.email ? `<button class="btn small" type="button" data-desativar="${u.id}">Desativar</button>` : ""}</td></tr>`).join("");
+}
+
+$("a-salvar").addEventListener("click", async () => {
+  const m = $("a-msg");
+  try {
+    const papel = $("a-papel").value;
+    const d = await api("api/usuarios", { method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ nome: $("a-nome").value, email: $("a-email").value, papel,
+        empresa_id: papel === "CLIENTE" ? +$("a-empresa").value : null }) });
+    $("a-nome").value = $("a-email").value = "";
+    m.className = "msg ok stack";
+    m.innerHTML = `<b>Acesso liberado para ${esc(d.usuario.nome)}.</b><span>Senha provisória (aparece uma vez só):</span>
+      <div class="segredo">${esc(d.senha_provisoria)}</div><span>Endereço: <span class="mono">${esc(new URL(".", location.href).href)}</span></span>`;
+    m.hidden = false;
+    await listarAcessos();
+  } catch (e) { m.className = "msg err"; m.textContent = e.message; m.hidden = false; }
+});
+
+$("a-lista").addEventListener("click", async (ev) => {
+  const id = ev.target.dataset && ev.target.dataset.desativar;
+  if (!id || !confirm("Desativar este acesso? A pessoa sai na hora e os tokens dela param de valer.")) return;
+  try { await api(`api/usuarios/${id}/desativar`, { method: "POST" }); await listarAcessos(); }
+  catch (e) { alert(e.message); }
+});
+
 /* ------------------------------------------------ navegação: #analises, #cliente-ID, #nova, #integracoes, #analise-CHAVE */
 function mostrar(vista) {
-  ["v-home", "v-inicio", "v-revisao", "v-credito", "v-integ"].forEach((v) => ($(v).hidden = v !== vista));
-  $("steps").hidden = vista === "v-home" || vista === "v-credito" || vista === "v-integ";
-  const secao = vista === "v-integ" || vista === "v-credito" ? vista : "v-home";
+  ["v-home", "v-inicio", "v-revisao", "v-credito", "v-integ", "v-conta", "v-acessos", "v-login"].forEach((v) => ($(v).hidden = v !== vista));
+  $("steps").hidden = !["v-inicio", "v-revisao"].includes(vista);
+  const secao = ["v-integ", "v-credito", "v-acessos"].includes(vista) ? vista : "v-home";
   document.querySelectorAll(".menu a").forEach((a) => a.toggleAttribute("aria-current", a.dataset.menu === secao));
   document.querySelectorAll(".menu a[aria-current]").forEach((a) => a.setAttribute("aria-current", "page"));
   $("dock").hidden = vista !== "v-revisao";
 }
 
 async function rota() {
+  if (!EU) return;
   const h = decodeURIComponent(location.hash.slice(1));
-  if (h === "nova") { mostrar("v-inicio"); passo(1); msgInteg(""); await carregarInteg(); atualizarViaInteg(); }
+  if (EU.trocar_senha && h !== "conta") { location.hash = "#conta"; return; }
+  if (EU.papel === "CLIENTE" && h !== "conta") { location.replace("portal"); return; }
+  if (h === "conta") { await telaConta(); }
+  else if (h === "acessos") { await telaAcessos(); }
+  else if (h === "nova") { mostrar("v-inicio"); passo(1); msgInteg(""); await carregarInteg(); atualizarViaInteg(); }
   else if (h === "credito") { mostrar("v-credito"); }
   else if (h === "integracoes") { await telaIntegracoes(); }
   else if (h.startsWith("analise-")) {
@@ -804,6 +1038,8 @@ const SITUACAO = {
   FALTA_CONFERIR: () => `<span class="pill rev">Falta conferir</span>`,
   PRONTA: () => `<span class="pill zero">Pronta</span>`,
 };
+const IA_NOME = { jev: "IA: Jev", gemini: "IA: Gemini", gravada: "IA: resposta gravada" };
+const QUEM_RESPONDEU = { JEV: "Jev", INTEGRADA: "Gemini", SIMULADA: "Gemini (resposta gravada)", MANUAL: "IA (resposta colada)" };
 const ORIGEM = { EXEMPLO: "Exemplo", SPED: "SPED", PLANILHA: "Planilha", XML: "XMLs das notas", OMIE: "Omie" };
 const REGIME = { LUCRO_PRESUMIDO: "Lucro Presumido", LUCRO_REAL: "Lucro Real", SIMPLES: "Simples Nacional" };
 const LISTA = { busca: "", filtro: "todos", ordem: "recentes", pagina: 1 };
@@ -814,6 +1050,7 @@ async function carregarHome(empresaId) {
   $("h-lista").hidden = !!empresaId;
   $("h-um").hidden = !empresaId;
   $("h-voltar").hidden = !empresaId;
+  $("h-liberar").hidden = !empresaId;
   if (empresaId) return carregarCliente(empresaId);
   $("h-titulo").textContent = "Clientes";
   $("h-nova").textContent = "Nova análise";
@@ -885,16 +1122,121 @@ async function carregarCliente(empresaId) {
   $("h-analises-tab").hidden = !d.analises.length;
   $("h-nova").textContent = "Nova análise deste cliente";
   $("h-nova").dataset.cliente = cli.apelido;
+  $("h-liberar").onclick = () => store("acesso-empresa", String(cli.id));
+  if (!CLIENTE_ABERTO || CLIENTE_ABERTO.id !== cli.id) { CONF_ABERTA = null; msgConf(""); }
   CLIENTE_ABERTO = cli;
   await carregarInteg();
   integracaoDoClienteNaTela();
+  carregarConferencias(cli.id);
   $("h-analises").innerHTML = d.analises.map((a) => `<tr>
       <td class="data">${esc(a.data)}</td>
-      <td>${esc(a.arquivo || "")}<br><span class="note">${esc(ORIGEM[a.origem] || a.origem)}${a.ia === "gemini" ? " · IA: Gemini" : " · IA: resposta gravada"}</span></td>
+      <td>${esc(a.arquivo || "")}<br><span class="note">${esc(ORIGEM[a.origem] || a.origem)} · ${esc(IA_NOME[a.ia] || "IA: " + a.ia)}</span></td>
       <td class="num">${a.produtos}</td>
       <td>${(SITUACAO[a.situacao] || (() => ""))(a)}</td>
       <td><a class="btn small ${a.situacao === "PRONTA" ? "" : "primary"}" href="#analise-${encodeURIComponent(a.chave)}">${a.situacao === "PRONTA" ? "Abrir" : "Continuar"}</a></td></tr>`).join("");
 }
+
+/* ------------------------------------------------ conferência mensal (REQ-109 a REQ-114, REQ-119) */
+const MESES = ["janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho", "agosto", "setembro", "outubro", "novembro", "dezembro"];
+const mesExtenso = (c) => /^\d{4}-\d{2}$/.test(c) ? `${MESES[+c.slice(5) - 1]} de ${c.slice(0, 4)}` : "notas sem data";
+const MODELO = { "55": "NF-e", "65": "NFC-e" };
+let CONF_ABERTA = null;
+const outroCliente = (empresaId) => !CLIENTE_ABERTO || CLIENTE_ABERTO.id !== empresaId;   // trocou durante a consulta
+
+function msgConf(texto, tipo) {
+  const el = $("h-conf-msg");
+  el.hidden = !texto; el.className = "msg " + (tipo || "err"); el.textContent = texto || "";
+}
+
+async function carregarConferencias(empresaId, abrir) {
+  $("h-conf-detalhe").hidden = true;
+  let d;
+  try { d = await api(`api/clientes/${empresaId}/conferencias`); }
+  catch (e) { if (outroCliente(empresaId)) return; msgConf(e.message, "warn"); $("h-conf-vazio").hidden = true; $("h-conf-tab").hidden = true; return; }
+  if (outroCliente(empresaId)) return;
+  const lista = d.competencias;
+  $("h-conf-vazio").hidden = lista.length > 0;
+  $("h-conf-tab").hidden = !lista.length;
+  $("h-conf-lista").innerHTML = lista.map((b) => {
+    const fora = b.itens - b.contagens.OK;
+    return `<tr>
+      <td><b>${esc(mesExtenso(b.competencia))}</b></td>
+      <td class="num">${b.notas}</td>
+      <td class="num">${b.itens}</td>
+      <td>${b.tudo_certo ? `<span class="pill zero">Tudo certo</span>` : `<span class="pill rev">${plural(fora, "item a corrigir", "itens a corrigir")}</span>`}</td>
+      <td class="data">${esc(b.enviado_em)}</td>
+      <td><button class="btn small" type="button" data-conf-comp="${esc(b.competencia)}">Ver o mês</button></td></tr>`;
+  }).join("");
+  const alvo = abrir || (CONF_ABERTA && lista.some((b) => b.competencia === CONF_ABERTA) ? CONF_ABERTA : null);
+  if (alvo) await verCompetencia(empresaId, alvo);
+}
+
+async function verCompetencia(empresaId, competencia) {
+  let d;
+  try { d = await api(`api/clientes/${empresaId}/conferencias?competencia=${encodeURIComponent(competencia)}`); }
+  catch (e) { if (!outroCliente(empresaId)) msgConf(e.message); return; }
+  if (outroCliente(empresaId)) return;
+  CONF_ABERTA = competencia;
+  const r = d.resumo, el = $("h-conf-detalhe");
+  const planilha = `api/clientes/${empresaId}/conferencias/produtos-novos.csv?competencia=${encodeURIComponent(competencia)}`;
+  el.innerHTML = `
+    <div class="sec-head"><h3>${esc(mesExtenso(competencia))}</h3>
+      <span class="note">${plural(r.notas, "nota", "notas")} · ${plural(r.itens, "item", "itens")} · ${plural(r.contagens.OK, "com o código certo", "com o código certo")}</span></div>
+    ${r.tudo_certo ? `<div class="msg ok">Todos os itens saíram com o código aprovado. Nada a fazer neste mês.</div>` : `
+    <ul class="lista-duv">${r.pendencias.map((p) => `<li><b>${esc(p.situacao_em_palavras)}</b> (${plural(p.quantidade, "item", "itens")}). ${esc(p.o_que_fazer)}</li>`).join("")}</ul>`}
+    ${d.itens.length ? `<div class="tbl-wrap"><table>
+      <thead><tr><th>Nota</th><th>Produto</th><th>Saiu com</th><th>Aprovado</th><th>O que aconteceu</th></tr></thead>
+      <tbody>${d.itens.map((i) => `<tr>
+        <td class="data">${esc(MODELO[i.modelo] || "Nota")} ${esc(i.nota)}<br><span class="note">item ${i.item}</span></td>
+        <td>${esc(i.descricao)}<br><span class="note">código ${esc(i.codigo)}</span></td>
+        <td>${i.cclasstrib_emitido ? esc(i.cclasstrib_emitido) : `<span class="note">sem código</span>`}</td>
+        <td>${i.cclasstrib_aprovado ? esc(i.cclasstrib_aprovado) : `<span class="note">ainda não analisado</span>`}</td>
+        <td><b>${esc(i.situacao_em_palavras)}</b><br><span class="note">${esc(i.o_que_fazer)}</span></td></tr>`).join("")}</tbody>
+    </table></div>` : ""}
+    ${d.produtos_novos.length ? `<div class="stack">
+      <h3>Produtos novos</h3>
+      <p class="note">Vendidos no mês, mas ainda sem código aprovado. Baixe a planilha e envie em "Nova análise deste cliente" para decidir o código de cada um.</p>
+      <ul class="lista-duv">${d.produtos_novos.map((p) => `<li><b>${esc(p.descricao)}</b> <span class="note">código ${esc(p.codigo)} · NCM ${esc(p.ncm)} · ${p.notas.length === 1 ? "nota" : "notas"} ${esc(p.notas.join(", "))}</span></li>`).join("")}</ul>
+      <div class="actions"><a class="btn" href="${planilha}" download>Baixar a planilha dos produtos novos</a></div></div>` : ""}
+    ${d.nao_lidos.length ? `<div class="stack">
+      <h3>Arquivos não lidos</h3>
+      <ul class="lista-duv">${d.nao_lidos.map((n) => `<li><b>${esc(n.arquivo)}</b>: ${esc(n.motivo)}</li>`).join("")}</ul></div>` : ""}`;
+  el.hidden = false;
+}
+
+async function enviarNotas(files) {
+  if (!files || !files.length || !CLIENTE_ABERTO) return;
+  const empresaId = CLIENTE_ABERTO.id, botao = $("h-conf-escolher"), original = botao.innerHTML;
+  const fd = new FormData();
+  for (const f of files) fd.append("arquivos", f);
+  msgConf("");
+  botao.disabled = true; botao.innerHTML = `<span class="spin" aria-hidden="true"></span>Conferindo as notas…`;
+  try {
+    const r = await api(`api/clientes/${empresaId}/notas`, { method: "POST", body: fd });
+    if (outroCliente(empresaId)) return;
+    if (r.resumo.length) {
+      const ignorados = r.nao_lidos.length ? ` ${plural(r.nao_lidos.length, "arquivo não foi lido", "arquivos não foram lidos")}: veja o motivo no mês.` : "";
+      msgConf(`Notas conferidas e guardadas: ${r.resumo.map((b) => mesExtenso(b.competencia)).join(", ")}.${ignorados}`, "ok");
+    } else {
+      msgConf(`Nenhuma nota foi lida. ${r.nao_lidos.map((n) => `${n.arquivo}: ${n.motivo}`).join(" · ")}`, "warn");
+    }
+    await carregarConferencias(empresaId, r.resumo.length ? r.resumo[0].competencia : null);
+  } catch (e) { if (!outroCliente(empresaId)) msgConf(e.message); }
+  finally { botao.disabled = false; botao.innerHTML = original; $("h-conf-arquivos").value = ""; }
+}
+
+$("h-conf-escolher").onclick = () => $("h-conf-arquivos").click();
+$("h-conf-arquivos").onchange = (e) => enviarNotas(e.target.files);
+(() => {
+  const drop = $("h-conf-drop");
+  ["dragenter", "dragover"].forEach((ev) => drop.addEventListener(ev, (e) => { e.preventDefault(); drop.classList.add("over"); }));
+  ["dragleave", "drop"].forEach((ev) => drop.addEventListener(ev, (e) => { e.preventDefault(); drop.classList.remove("over"); }));
+  drop.addEventListener("drop", (e) => enviarNotas(e.dataTransfer.files));
+})();
+document.addEventListener("click", (e) => {
+  const b = e.target.closest("[data-conf-comp]");
+  if (b && CLIENTE_ABERTO) verCompetencia(CLIENTE_ABERTO.id, b.dataset.confComp).then(() => $("h-conf-detalhe").scrollIntoView({ block: "nearest" }));
+});
 
 let buscaTimer = null;
 $("h-busca").addEventListener("input", (e) => {
@@ -1296,7 +1638,7 @@ function resultadoUm(it, ia) {
       <dt>Por quê</dt><dd>${esc(s.justificativa)}</dd>
       ${c && c.mensagem !== it.motivo ? `<dt>Tabela oficial</dt><dd>${esc(c.mensagem)}</dd>` : ""}
     </dl>
-    <p class="note">Situação: aguardando conferência do contador. ${ia === "gravada" ? "Resposta do Gemini gravada para a demonstração." : "Resposta do Gemini agora."}</p>
+    <p class="note">Situação: aguardando conferência do contador. ${ia === "gravada" ? "Resposta do Gemini gravada para a demonstração." : `Resposta do ${esc(QUEM_RESPONDEU[s.origem] || "Gemini")} agora.`}</p>
   </div>`;
 }
 
@@ -1330,7 +1672,7 @@ function render() {
   const abertos = r.pendentes - duvidas.length;
   passo(L.pronto ? 3 : 2);
 
-  $("r-nome").textContent = `${L.nome} · ${r.itens} produtos · ${L.ia === "gemini" ? "IA: Gemini" : "IA: resposta do Gemini gravada (demonstração)"}`;
+  $("r-nome").textContent = `${L.nome} · ${r.itens} produtos · ${L.ia === "gravada" ? "IA: resposta do Gemini gravada (demonstração)" : (IA_NOME[L.ia] || "IA: " + L.ia)}`;
   $("r-titulo").textContent = abertos
     ? `${abertos} ${abertos === 1 ? "produto precisa" : "produtos precisam"} da sua decisão`
     : duvidas.length ? `${duvidas.length} ${duvidas.length === 1 ? "produto ficou" : "produtos ficaram"} para o contador`
@@ -1426,7 +1768,7 @@ function cartaoFoco(it, pos, total) {
     ? `<div class="sug"><span>A IA sugere: <b class="grande">${esc(ROT[it.sugestao_ia] || it.sugestao_ia)}</b>
          ${it.conferencia?.situacao === "DIVERGE" ? "" : `<span class="note">(${esc(SEGURANCA[s?.confianca] || "")}${s?.confianca === "alta" ? ", o que não garante que esteja certa" : ""})</span>`}</span>
          <span class="note">${esc(EXPLICA[it.sugestao_ia] || "")}</span>
-         ${s?.justificativa ? `<q>${esc(s.justificativa)}</q>` : ""}</div>`
+         ${s?.justificativa ? `<q>${esc(s.justificativa)}</q>` : ""}${s?.origem === "INTEGRADA" && LOTE?.ia === "jev" ? `<span class="note">Sugestão do Gemini, a IA de reserva: o Jev não respondeu este produto.</span>` : ""}</div>`
     : s?.justificativa ? `<div class="sug"><span>A IA disse:</span><q>${esc(s.justificativa)}</q></div>` : "";
   const detalhes = `<details class="tec"><summary>Ver detalhes técnicos</summary><dl class="kv">
       <dt>Por que está aqui</dt><dd>${esc(it.motivo)}</dd>
@@ -1745,7 +2087,7 @@ $("duv-copiar").onclick = async () => {
 function integracoes(ia) {
   const linhas = [
     ["Cadastro do cliente (ERP)", "Planilha CSV ou Excel, SPED (registro 0200), XMLs das notas ou integração com o Omie", "Produtos com código, descrição e NCM", "A cada envio", "Contador", "Manual (arquivo) ou automático pela API do Omie, com as chaves guardadas (cifradas) na integração do cliente"],
-    ["IA (Gemini)", "Descrição e NCM de cada produto", "Enquadramento sugerido, confiança e justificativa", "Logo após o envio", "Sistema", ia === "gemini" ? "Automática. Nos exemplos, usa a resposta real do Gemini gravada" : "Simulada neste servidor: só os exemplos têm resposta (do Gemini, gravada)"],
+    [ia === "jev" ? "IA (Jev, com o Gemini de reserva)" : "IA (Gemini)", "Descrição e NCM de cada produto", "Enquadramento sugerido e confiança (no Jev, medida); justificativa", "Logo após o envio", "Sistema", ia === "jev" ? "Automática: o Jev responde cada produto; se ele falhar, o Gemini responde. Nos exemplos, usa a resposta real do Gemini gravada" : ia === "gemini" ? "Automática. Nos exemplos, usa a resposta real do Gemini gravada" : "Simulada neste servidor: só os exemplos têm resposta (do Gemini, gravada)"],
     ["Tabela oficial da Receita", "NCM do produto", "Tratamentos e cClassTrib possíveis", "Em cada produto", "Grupo 4 (atualiza o arquivo)", "Arquivo local extraído da calculadora oficial em 25/11/2026; atualização manual"],
     ["Banco de dados", "Envio, sugestões e decisões", "Histórico para reabrir e conferir depois", "A cada envio e decisão", "Sistema", "Automático (SQLite)"],
     ["ERP do cliente (volta)", "Planilha com o cClassTrib de cada produto", "Cadastro do ERP atualizado", "Depois da revisão", "Cliente ou contador", "Manual: importar a planilha no ERP"],

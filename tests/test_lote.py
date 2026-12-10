@@ -520,3 +520,86 @@ def test_REQ65_valores_em_formatos_comuns(texto, valor):
 def test_REQ65_coluna_vendas_sozinha_nao_e_receita():
     linhas = ler_planilha(b"codigo;descricao;ncm;vendas\n1;Arroz;10063021;1200\n", "c.csv")
     assert "receita" not in linhas[0]
+
+
+# ---------------------------------------------------------------- Jev como IA principal (REQ-79, REQ-82)
+
+def _jev_fixo(categoria, confianca):
+    from copiloto.enquadramento import Sugestao
+    return lambda entrada: Sugestao(categoria, confianca, f"Jev escolheu {categoria}.", "JEV")
+
+
+def test_REQ79_jev_com_confianca_alta_e_tabela_de_acordo_aprova_pela_regra():
+    itens = preparar([{"descricao": "Arroz branco tipo 1 5 kg", "ncm": "10063021"}])
+    assert classificar_lote(itens, "JEV", classificar_jev=_jev_fixo("ALIQUOTA_ZERO", "alta")) == []
+    assert itens[0].status == AUTOMATICO and itens[0].sugestao.origem == "JEV"
+
+
+def test_REQ79_jev_com_confianca_media_vai_para_a_fila():
+    itens = preparar([{"descricao": "Arroz branco tipo 1 5 kg", "ncm": "10063021"}])
+    classificar_lote(itens, "JEV", classificar_jev=_jev_fixo("ALIQUOTA_ZERO", "media"))
+    assert itens[0].status == REVISAR and "confiança media" in itens[0].motivo
+
+
+def test_REQ79_jev_com_alta_mas_contra_a_tabela_vai_para_a_fila():
+    itens = preparar([{"descricao": "Margarina 500 g", "ncm": "15171000"}])
+    classificar_lote(itens, "JEV", classificar_jev=_jev_fixo("PADRAO", "alta"))
+    assert itens[0].status == REVISAR
+
+
+def test_REQ82_falha_do_jev_vai_para_o_gemini_de_reserva():
+    itens = preparar([{"descricao": "Arroz branco tipo 1 5 kg", "ncm": "10063021"},
+                      {"descricao": "Shampoo anticaspa 400 ml", "ncm": "33051000"},
+                      {"descricao": "", "ncm": "123"}])
+    enviados = []
+
+    def jev_falso(entrada):
+        if "Shampoo" in entrada.descricao:
+            raise IAIndisponivel("O Jev respondeu 529 três vezes.")
+        return _jev_fixo("ALIQUOTA_ZERO", "alta")(entrada)
+
+    def gemini_falso(prompt):
+        enviados.append(prompt)
+        return "2 | PADRAO | alta | Shampoo não está no Anexo VIII."
+
+    avisos = classificar_lote(itens, "JEV", chamar=gemini_falso, classificar_jev=jev_falso)
+    assert len(enviados) == 1 and "Shampoo" in enviados[0] and "Arroz" not in enviados[0]
+    assert itens[0].sugestao.origem == "JEV" and itens[1].sugestao.origem == "INTEGRADA"
+    assert any("1 item" in a and "reserva" in a and "529" in a for a in avisos)
+    assert itens[2].status == REVISAR and itens[2].sugestao is None    # item inválido nem vai para a IA
+
+
+def test_REQ82_jev_e_gemini_fora_o_item_vai_para_a_fila():
+    itens = preparar([{"descricao": "Arroz branco tipo 1 5 kg", "ncm": "10063021"}])
+
+    def falha(_x):
+        raise IAIndisponivel("fora do ar")
+
+    avisos = classificar_lote(itens, "JEV", chamar=falha, classificar_jev=falha)
+    assert itens[0].sugestao is None and itens[0].status == REVISAR
+    assert any("reserva" in a for a in avisos) and any("IA indisponível" in a for a in avisos)
+
+
+def test_REQ82_lote_grande_no_jev_mantem_a_ordem_dos_itens():
+    linhas = [{"descricao": f"Arroz tipo {n}", "ncm": "10063021"} for n in range(1, 31)]
+    itens = preparar(linhas)
+
+    def jev_lento(entrada):
+        import time
+        time.sleep(0.001 * (31 - int(entrada.descricao.split()[-1])))
+        return _jev_fixo("ALIQUOTA_ZERO", "alta")(entrada)
+
+    classificar_lote(itens, "JEV", classificar_jev=jev_lento)
+    assert all(i.sugestao.justificativa.startswith("Jev") for i in itens)
+    assert [i.descricao for i in itens] == [l["descricao"] for l in linhas]
+
+
+def test_REQ82_erro_inesperado_do_jev_tambem_vai_para_a_reserva():
+    itens = preparar([{"descricao": "Shampoo anticaspa 400 ml", "ncm": "33051000"}])
+
+    def jev_quebrado(_entrada):
+        raise ConnectionResetError("conexão resetada")
+
+    avisos = classificar_lote(itens, "JEV", chamar=lambda _p: "1 | PADRAO | alta | Shampoo.",
+                              classificar_jev=jev_quebrado)
+    assert itens[0].sugestao.origem == "INTEGRADA" and any("reserva" in a for a in avisos)

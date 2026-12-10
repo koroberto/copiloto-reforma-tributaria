@@ -117,12 +117,13 @@ def preparar_cadastro(nome: str, sistema: str, app_key: str, app_secret: str, cl
             "demonstracao": demonstracao}
 
 
-def gravar_cadastro(con: sqlite3.Connection, chave: bytes, dados: dict, produtos: int) -> dict:
+def gravar_cadastro(con: sqlite3.Connection, chave: bytes, dados: dict, produtos: int,
+                    escritorio_id: int | None = None) -> dict:
     iid = banco.criar_integracao(con, dados["nome"], dados["sistema"],
                                  cifrar(chave, dados["app_key"], dados["app_secret"]), dados["app_key"][-4:], produtos,
-                                 dados.get("demonstracao", False))
+                                 dados.get("demonstracao", False), escritorio_id)
     if dados["cliente"]:
-        banco.associar_integracao(con, banco.obter_empresa(con, dados["cliente"]), iid)
+        banco.associar_integracao(con, banco.obter_empresa(con, dados["cliente"], escritorio_id=escritorio_id), iid)
     return banco.obter_integracao(con, iid)
 
 
@@ -179,9 +180,10 @@ def testar_guardada(con: sqlite3.Connection, chave: bytes, iid: int, testar=omie
     return gravar_teste(con, iid, testar_chaves(app_key, app_secret, testar, DE_NOVO))
 
 
-def credenciais_do_cliente(con: sqlite3.Connection, chave: bytes, apelido: str) -> tuple[dict, str, str]:
+def credenciais_do_cliente(con: sqlite3.Connection, chave: bytes, apelido: str,
+                          escritorio_id: int | None = None) -> tuple[dict, str, str]:
     """Integração do cliente e as chaves decifradas, para importar os produtos (REQ-73). Só usar na importação."""
-    integ = banco.integracao_do_cliente(con, apelido)
+    integ = banco.integracao_do_cliente(con, apelido, escritorio_id)
     if integ is None:
         raise IntegracaoErro("Este cliente não tem integração. Cadastre em Integrações ou envie um arquivo.")
     app_key, app_secret = decifrar(chave, banco.credencial_integracao(con, integ["id"]))

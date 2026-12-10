@@ -1,137 +1,248 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1300" height="840" viewBox="0 0 1300 840" font-family="IBM Plex Sans, Arial, sans-serif">
+<svg xmlns="http://www.w3.org/2000/svg" width="2380" height="1130" viewBox="0 0 2380 1130" font-family="IBM Plex Sans, Arial, sans-serif">
 <defs><marker id="seta" viewBox="0 0 10 10" refX="10" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#555"/></marker></defs>
-<rect width="1300" height="840" fill="#ffffff"/>
+<rect width="2380" height="1130" fill="#ffffff"/>
 <text x="40" y="34" font-size="22" font-weight="700" fill="#15212c">Modelo de dados v2 (Grupo 4) · banco SQLite do Copiloto</text>
-<polyline points="360,120 290,120" fill="none" stroke="#555" stroke-width="1.4" marker-end="url(#seta)"/>
-<rect x="310" y="111" width="30" height="16" fill="#ffffff"/><text x="325" y="124" font-size="11" text-anchor="middle" fill="#333">1:N</text>
-<polyline points="485,203 485,320" fill="none" stroke="#555" stroke-width="1.4" marker-end="url(#seta)"/>
-<rect x="470" y="252" width="30" height="16" fill="#ffffff"/><text x="485" y="266" font-size="11" text-anchor="middle" fill="#333">1:N</text>
-<polyline points="165,271 165,320" fill="none" stroke="#555" stroke-width="1.4" marker-end="url(#seta)"/>
-<rect x="150" y="286" width="30" height="16" fill="#ffffff"/><text x="165" y="300" font-size="11" text-anchor="middle" fill="#333">1:N</text>
-<polyline points="360,360 290,360" fill="none" stroke="#555" stroke-width="1.4" marker-end="url(#seta)"/>
-<rect x="310" y="351" width="30" height="16" fill="#ffffff"/><text x="325" y="364" font-size="11" text-anchor="middle" fill="#333">1:N</text>
-<polyline points="610,120 680,120" fill="none" stroke="#555" stroke-width="1.4" stroke-dasharray="6 4" marker-end="url(#seta)"/>
-<rect x="630" y="111" width="30" height="16" fill="#ffffff"/><text x="645" y="124" font-size="11" text-anchor="middle" fill="#333">1:N</text>
-<polyline points="805,237 805,320" fill="none" stroke="#555" stroke-width="1.4" stroke-dasharray="6 4" marker-end="url(#seta)"/>
-<rect x="790" y="270" width="30" height="16" fill="#ffffff"/><text x="805" y="282" font-size="11" text-anchor="middle" fill="#333">1:N</text>
-<polyline points="610,360 680,360" fill="none" stroke="#555" stroke-width="1.4" stroke-dasharray="6 4" marker-end="url(#seta)"/>
-<rect x="630" y="351" width="30" height="16" fill="#ffffff"/><text x="645" y="364" font-size="11" text-anchor="middle" fill="#333">1:N</text>
-<polyline points="548,80 548,50 1125,50 1125,80" fill="none" stroke="#555" stroke-width="1.4" stroke-dasharray="6 4" marker-end="url(#seta)"/>
-<rect x="821" y="41" width="30" height="16" fill="#ffffff"/><text x="836" y="54" font-size="11" text-anchor="middle" fill="#333">1:N</text>
-<polyline points="1125,240 1125,186" fill="none" stroke="#555" stroke-width="1.4" stroke-dasharray="6 4" marker-end="url(#seta)"/>
-<rect x="1110" y="204" width="30" height="16" fill="#ffffff"/><text x="1125" y="217" font-size="11" text-anchor="middle" fill="#333">1:N</text>
-<polyline points="1250,120 1280,120 1280,500 1250,500" fill="none" stroke="#555" stroke-width="1.4" stroke-dasharray="6 4" marker-end="url(#seta)"/>
-<rect x="1265" y="301" width="30" height="16" fill="#ffffff"/><text x="1280" y="314" font-size="11" text-anchor="middle" fill="#333">1:N</text>
-<polyline points="485,477 485,760 1125,760 1125,685" fill="none" stroke="#555" stroke-width="1.4" stroke-dasharray="6 4" marker-end="url(#seta)"/>
-<rect x="790" y="751" width="30" height="16" fill="#ffffff"/><text x="805" y="764" font-size="11" text-anchor="middle" fill="#333">1:N</text>
-<rect x="360" y="80" width="250" height="123" fill="#dceaf7" stroke="#3d6fa8" stroke-width="1.4"/>
-<text x="370" y="99" font-size="13" font-weight="700" fill="#15212c">EMPRESA</text><line x1="360" y1="108" x2="610" y2="108" stroke="#3d6fa8"/>
-<text x="370" y="123" font-size="12" fill="#15212c" font-weight="600">id (PK)</text>
-<text x="370" y="140" font-size="12" fill="#15212c">apelido</text>
-<text x="370" y="157" font-size="12" fill="#15212c">regime</text>
-<text x="370" y="174" font-size="12" fill="#15212c">uf</text>
-<text x="370" y="191" font-size="12" fill="#15212c">criada_em</text>
-<rect x="40" y="80" width="250" height="191" fill="#dceaf7" stroke="#3d6fa8" stroke-width="1.4"/>
-<text x="50" y="99" font-size="13" font-weight="700" fill="#15212c">CADASTRO</text><line x1="40" y1="108" x2="290" y2="108" stroke="#3d6fa8"/>
-<text x="50" y="123" font-size="12" fill="#15212c" font-weight="600">id (PK)</text>
-<text x="50" y="140" font-size="12" fill="#15212c" font-weight="600">empresa_id (FK)</text>
-<text x="50" y="157" font-size="12" fill="#15212c">chave</text>
-<text x="50" y="174" font-size="12" fill="#15212c">origem</text>
-<text x="50" y="191" font-size="12" fill="#15212c">nome_arquivo</text>
-<text x="50" y="208" font-size="12" fill="#15212c">ia</text>
-<text x="50" y="225" font-size="12" fill="#15212c">avisos</text>
-<text x="50" y="242" font-size="12" fill="#15212c">automaticos_conferidos_em</text>
-<text x="50" y="259" font-size="12" fill="#15212c">criado_em</text>
-<rect x="360" y="320" width="250" height="157" fill="#dceaf7" stroke="#3d6fa8" stroke-width="1.4"/>
-<text x="370" y="339" font-size="13" font-weight="700" fill="#15212c">PRODUTO</text><line x1="360" y1="348" x2="610" y2="348" stroke="#3d6fa8"/>
-<text x="370" y="363" font-size="12" fill="#15212c" font-weight="600">id (PK)</text>
-<text x="370" y="380" font-size="12" fill="#15212c" font-weight="600">empresa_id (FK)</text>
-<text x="370" y="397" font-size="12" fill="#15212c">codigo</text>
-<text x="370" y="414" font-size="12" fill="#15212c">descricao</text>
-<text x="370" y="431" font-size="12" fill="#15212c">ncm</text>
-<text x="370" y="448" font-size="12" fill="#15212c">gtin</text>
-<text x="370" y="465" font-size="12" fill="#15212c">unidade</text>
-<rect x="40" y="320" width="250" height="412" fill="#dceaf7" stroke="#3d6fa8" stroke-width="1.4"/>
-<text x="50" y="339" font-size="13" font-weight="700" fill="#15212c">ENQUADRAMENTO</text><line x1="40" y1="348" x2="290" y2="348" stroke="#3d6fa8"/>
-<text x="50" y="363" font-size="12" fill="#15212c" font-weight="600">id (PK)</text>
-<text x="50" y="380" font-size="12" fill="#15212c" font-weight="600">cadastro_id (FK)</text>
-<text x="50" y="397" font-size="12" fill="#15212c" font-weight="600">produto_id (FK)</text>
-<text x="50" y="414" font-size="12" fill="#15212c">ordem</text>
-<text x="50" y="431" font-size="12" fill="#15212c">codigo_informado</text>
-<text x="50" y="448" font-size="12" fill="#15212c">descricao_informada</text>
-<text x="50" y="465" font-size="12" fill="#15212c">ncm_informado</text>
-<text x="50" y="482" font-size="12" fill="#15212c">erros_entrada</text>
-<text x="50" y="499" font-size="12" fill="#15212c">sugestao_ia</text>
-<text x="50" y="516" font-size="12" fill="#15212c">confianca_ia</text>
-<text x="50" y="533" font-size="12" fill="#15212c">justificativa_ia</text>
-<text x="50" y="550" font-size="12" fill="#15212c">alertas_ia</text>
-<text x="50" y="567" font-size="12" fill="#15212c">origem_ia</text>
-<text x="50" y="584" font-size="12" fill="#15212c">tabela_situacao</text>
-<text x="50" y="601" font-size="12" fill="#15212c">tabela_mensagem</text>
-<text x="50" y="618" font-size="12" fill="#15212c">status</text>
-<text x="50" y="635" font-size="12" fill="#15212c">motivo</text>
-<text x="50" y="652" font-size="12" fill="#15212c">decisao</text>
-<text x="50" y="669" font-size="12" fill="#15212c">cclasstrib</text>
-<text x="50" y="686" font-size="12" fill="#15212c">decidido_por</text>
-<text x="50" y="703" font-size="12" fill="#15212c">observacao</text>
-<text x="50" y="720" font-size="12" fill="#15212c">decidido_em</text>
-<rect x="1000" y="240" width="250" height="157" fill="#dceaf7" stroke="#3d6fa8" stroke-width="1.4"/>
-<text x="1010" y="259" font-size="13" font-weight="700" fill="#15212c">CENARIO_ALIQUOTA</text><line x1="1000" y1="268" x2="1250" y2="268" stroke="#3d6fa8"/>
-<text x="1010" y="283" font-size="12" fill="#15212c" font-weight="600">id (PK)</text>
-<text x="1010" y="300" font-size="12" fill="#15212c">ano</text>
-<text x="1010" y="317" font-size="12" fill="#15212c">nome</text>
-<text x="1010" y="334" font-size="12" fill="#15212c">cbs</text>
-<text x="1010" y="351" font-size="12" fill="#15212c">ibs</text>
-<text x="1010" y="368" font-size="12" fill="#15212c">indicativo</text>
-<text x="1010" y="385" font-size="12" fill="#15212c">fonte</text>
-<rect x="680" y="80" width="250" height="157" fill="#f1f3f5" stroke="#8a96a3" stroke-width="1.4" stroke-dasharray="6 4"/>
-<text x="690" y="99" font-size="13" font-weight="700" fill="#15212c">NOTA_FISCAL (prevista)</text><line x1="680" y1="108" x2="930" y2="108" stroke="#8a96a3"/>
-<text x="690" y="123" font-size="12" fill="#15212c" font-weight="600">id (PK)</text>
-<text x="690" y="140" font-size="12" fill="#15212c" font-weight="600">empresa_id (FK)</text>
-<text x="690" y="157" font-size="12" fill="#15212c">chave</text>
-<text x="690" y="174" font-size="12" fill="#15212c">direcao</text>
-<text x="690" y="191" font-size="12" fill="#15212c">data_emissao</text>
-<text x="690" y="208" font-size="12" fill="#15212c">uf_origem</text>
-<text x="690" y="225" font-size="12" fill="#15212c">uf_destino</text>
-<rect x="680" y="320" width="250" height="327" fill="#f1f3f5" stroke="#8a96a3" stroke-width="1.4" stroke-dasharray="6 4"/>
-<text x="690" y="339" font-size="13" font-weight="700" fill="#15212c">ITEM_NOTA (prevista)</text><line x1="680" y1="348" x2="930" y2="348" stroke="#8a96a3"/>
-<text x="690" y="363" font-size="12" fill="#15212c" font-weight="600">id (PK)</text>
-<text x="690" y="380" font-size="12" fill="#15212c" font-weight="600">nota_id (FK)</text>
-<text x="690" y="397" font-size="12" fill="#15212c" font-weight="600">produto_id (FK)</text>
-<text x="690" y="414" font-size="12" fill="#15212c">numero</text>
-<text x="690" y="431" font-size="12" fill="#15212c">codigo</text>
-<text x="690" y="448" font-size="12" fill="#15212c">descricao</text>
-<text x="690" y="465" font-size="12" fill="#15212c">ncm</text>
-<text x="690" y="482" font-size="12" fill="#15212c">cfop</text>
-<text x="690" y="499" font-size="12" fill="#15212c">gtin</text>
-<text x="690" y="516" font-size="12" fill="#15212c">unidade</text>
-<text x="690" y="533" font-size="12" fill="#15212c">quantidade</text>
-<text x="690" y="550" font-size="12" fill="#15212c">valor</text>
-<text x="690" y="567" font-size="12" fill="#15212c">icms</text>
-<text x="690" y="584" font-size="12" fill="#15212c">ipi</text>
-<text x="690" y="601" font-size="12" fill="#15212c">pis</text>
-<text x="690" y="618" font-size="12" fill="#15212c">cofins</text>
-<text x="690" y="635" font-size="12" fill="#15212c">cclasstrib_emitido</text>
-<rect x="1000" y="80" width="250" height="106" fill="#f1f3f5" stroke="#8a96a3" stroke-width="1.4" stroke-dasharray="6 4"/>
-<text x="1010" y="99" font-size="13" font-weight="700" fill="#15212c">SIMULACAO (prevista)</text><line x1="1000" y1="108" x2="1250" y2="108" stroke="#8a96a3"/>
-<text x="1010" y="123" font-size="12" fill="#15212c" font-weight="600">id (PK)</text>
-<text x="1010" y="140" font-size="12" fill="#15212c" font-weight="600">empresa_id (FK)</text>
-<text x="1010" y="157" font-size="12" fill="#15212c" font-weight="600">cenario_id (FK)</text>
-<text x="1010" y="174" font-size="12" fill="#15212c">criada_em</text>
-<rect x="1000" y="460" width="250" height="225" fill="#f1f3f5" stroke="#8a96a3" stroke-width="1.4" stroke-dasharray="6 4"/>
-<text x="1010" y="479" font-size="13" font-weight="700" fill="#15212c">RESULTADO_PRODUTO (prevista)</text><line x1="1000" y1="488" x2="1250" y2="488" stroke="#8a96a3"/>
-<text x="1010" y="503" font-size="12" fill="#15212c" font-weight="600">id (PK)</text>
-<text x="1010" y="520" font-size="12" fill="#15212c" font-weight="600">simulacao_id (FK)</text>
-<text x="1010" y="537" font-size="12" fill="#15212c" font-weight="600">produto_id (FK)</text>
-<text x="1010" y="554" font-size="12" fill="#15212c">preco_medio</text>
-<text x="1010" y="571" font-size="12" fill="#15212c">custo_medio</text>
-<text x="1010" y="588" font-size="12" fill="#15212c">carga_atual_pct</text>
-<text x="1010" y="605" font-size="12" fill="#15212c">carga_nova_pct</text>
-<text x="1010" y="622" font-size="12" fill="#15212c">margem_atual_pct</text>
-<text x="1010" y="639" font-size="12" fill="#15212c">margem_nova_pct</text>
-<text x="1010" y="656" font-size="12" fill="#15212c">preco_sugerido</text>
-<text x="1010" y="673" font-size="12" fill="#15212c">motivo</text>
-<text x="40" y="786" font-size="12" fill="#444">Azul: tabelas em uso desde 30/11/2026. Cinza tracejado: previstas no roadmap.</text>
-<text x="40" y="802" font-size="12" fill="#444">Sem CNPJ, CPF, nome ou endereço: a empresa é um apelido; da nota fica só o que o cálculo usa.</text>
-<text x="40" y="818" font-size="12" fill="#444">Fonte: copiloto/schema.sql (o diagrama é gerado dele por scripts/diagrama_banco.py).</text>
+<polyline points="165,110 165,92 880,92 880,110" fill="none" stroke="#555" stroke-width="1.4" marker-end="url(#seta)"/>
+<rect x="508" y="83" width="30" height="16" fill="#ffffff"/><text x="522" y="96" font-size="11" text-anchor="middle" fill="#333">1:N</text>
+<polyline points="165,199 165,250" fill="none" stroke="#555" stroke-width="1.4" marker-end="url(#seta)"/>
+<rect x="150" y="216" width="30" height="16" fill="#ffffff"/><text x="165" y="228" font-size="11" text-anchor="middle" fill="#333">1:N</text>
+<polyline points="840,190 775,190 775,344 290,344" fill="none" stroke="#555" stroke-width="1.4" marker-end="url(#seta)"/>
+<rect x="760" y="258" width="30" height="16" fill="#ffffff"/><text x="775" y="271" font-size="11" text-anchor="middle" fill="#333">1:N</text>
+<polyline points="165,458 165,500" fill="none" stroke="#555" stroke-width="1.4" marker-end="url(#seta)"/>
+<rect x="150" y="470" width="30" height="16" fill="#ffffff"/><text x="165" y="483" font-size="11" text-anchor="middle" fill="#333">1:N</text>
+<polyline points="40,438 20,438 20,690 40,690" fill="none" stroke="#555" stroke-width="1.4" marker-end="url(#seta)"/>
+<rect x="5" y="555" width="30" height="16" fill="#ffffff"/><text x="20" y="568" font-size="11" text-anchor="middle" fill="#333">1:N</text>
+<polyline points="965,250 965,300" fill="none" stroke="#555" stroke-width="1.4" marker-end="url(#seta)"/>
+<rect x="950" y="266" width="30" height="16" fill="#ffffff"/><text x="965" y="279" font-size="11" text-anchor="middle" fill="#333">1:N</text>
+<polyline points="1090,220 1140,220 1140,340 1240,340" fill="none" stroke="#555" stroke-width="1.4" marker-end="url(#seta)"/>
+<rect x="1125" y="271" width="30" height="16" fill="#ffffff"/><text x="1140" y="284" font-size="11" text-anchor="middle" fill="#333">1:N</text>
+<polyline points="965,491 965,540" fill="none" stroke="#555" stroke-width="1.4" marker-end="url(#seta)"/>
+<rect x="950" y="506" width="30" height="16" fill="#ffffff"/><text x="965" y="520" font-size="11" text-anchor="middle" fill="#333">1:N</text>
+<polyline points="1240,420 1190,420 1190,600 1090,600" fill="none" stroke="#555" stroke-width="1.4" marker-end="url(#seta)"/>
+<rect x="1175" y="501" width="30" height="16" fill="#ffffff"/><text x="1190" y="514" font-size="11" text-anchor="middle" fill="#333">1:N</text>
+<polyline points="840,450 820,450 820,700 690,700" fill="none" stroke="#555" stroke-width="1.4" marker-end="url(#seta)"/>
+<rect x="805" y="566" width="30" height="16" fill="#ffffff"/><text x="820" y="579" font-size="11" text-anchor="middle" fill="#333">1:N</text>
+<polyline points="840,230 805,230 805,540 690,540" fill="none" stroke="#555" stroke-width="1.4" marker-end="url(#seta)"/>
+<rect x="790" y="376" width="30" height="16" fill="#ffffff"/><text x="805" y="389" font-size="11" text-anchor="middle" fill="#333">1:N</text>
+<polyline points="290,150 440,150" fill="none" stroke="#555" stroke-width="1.4" marker-end="url(#seta)"/>
+<rect x="350" y="141" width="30" height="16" fill="#ffffff"/><text x="365" y="154" font-size="11" text-anchor="middle" fill="#333">1:N</text>
+<polyline points="840,210 790,210 790,406 690,406" fill="none" stroke="#555" stroke-width="1.4" marker-end="url(#seta)"/>
+<rect x="775" y="299" width="30" height="16" fill="#ffffff"/><text x="790" y="312" font-size="11" text-anchor="middle" fill="#333">1:N</text>
+<polyline points="565,318 565,370" fill="none" stroke="#555" stroke-width="1.4" marker-end="url(#seta)"/>
+<rect x="550" y="335" width="30" height="16" fill="#ffffff"/><text x="565" y="348" font-size="11" text-anchor="middle" fill="#333">1:N</text>
+<polyline points="1090,150 1640,150" fill="none" stroke="#555" stroke-width="1.4" marker-end="url(#seta)"/>
+<rect x="1350" y="141" width="30" height="16" fill="#ffffff"/><text x="1365" y="154" font-size="11" text-anchor="middle" fill="#333">1:N</text>
+<polyline points="1090,200 1590,200 1590,330 1640,330" fill="none" stroke="#555" stroke-width="1.4" marker-end="url(#seta)"/>
+<rect x="1575" y="256" width="30" height="16" fill="#ffffff"/><text x="1590" y="269" font-size="11" text-anchor="middle" fill="#333">1:N</text>
+<polyline points="1765,233 1765,280" fill="none" stroke="#555" stroke-width="1.4" marker-end="url(#seta)"/>
+<rect x="1750" y="248" width="30" height="16" fill="#ffffff"/><text x="1765" y="260" font-size="11" text-anchor="middle" fill="#333">1:N</text>
+<polyline points="1765,505 1765,550" fill="none" stroke="#555" stroke-width="1.4" marker-end="url(#seta)"/>
+<rect x="1750" y="518" width="30" height="16" fill="#ffffff"/><text x="1765" y="532" font-size="11" text-anchor="middle" fill="#333">1:N</text>
+<polyline points="1490,400 1605,400 1605,610 1640,610" fill="none" stroke="#555" stroke-width="1.4" marker-end="url(#seta)"/>
+<rect x="1590" y="496" width="30" height="16" fill="#ffffff"/><text x="1605" y="509" font-size="11" text-anchor="middle" fill="#333">1:N</text>
+<polyline points="1050,110 1050,92 1990,92 1990,350 2040,350" fill="none" stroke="#555" stroke-width="1.4" stroke-dasharray="6 4" marker-end="url(#seta)"/>
+<rect x="1505" y="83" width="30" height="16" fill="#ffffff"/><text x="1520" y="96" font-size="11" text-anchor="middle" fill="#333">1:N</text>
+<polyline points="2165,267 2165,300" fill="none" stroke="#555" stroke-width="1.4" stroke-dasharray="6 4" marker-end="url(#seta)"/>
+<rect x="2150" y="274" width="30" height="16" fill="#ffffff"/><text x="2165" y="288" font-size="11" text-anchor="middle" fill="#333">1:N</text>
+<polyline points="2165,406 2165,460" fill="none" stroke="#555" stroke-width="1.4" stroke-dasharray="6 4" marker-end="url(#seta)"/>
+<rect x="2150" y="424" width="30" height="16" fill="#ffffff"/><text x="2165" y="437" font-size="11" text-anchor="middle" fill="#333">1:N</text>
+<polyline points="1365,457 1365,1040 2165,1040 2165,685" fill="none" stroke="#555" stroke-width="1.4" stroke-dasharray="6 4" marker-end="url(#seta)"/>
+<rect x="1750" y="1031" width="30" height="16" fill="#ffffff"/><text x="1765" y="1044" font-size="11" text-anchor="middle" fill="#333">1:N</text>
+<rect x="40" y="110" width="250" height="89" fill="#dceaf7" stroke="#3d6fa8" stroke-width="1.4"/>
+<text x="50" y="129" font-size="13" font-weight="700" fill="#15212c">ESCRITORIO</text><line x1="40" y1="138" x2="290" y2="138" stroke="#3d6fa8"/>
+<text x="50" y="153" font-size="12" fill="#15212c" font-weight="600">id (PK)</text>
+<text x="50" y="170" font-size="12" fill="#15212c">nome</text>
+<text x="50" y="187" font-size="12" fill="#15212c">criado_em</text>
+<rect x="840" y="110" width="250" height="140" fill="#dceaf7" stroke="#3d6fa8" stroke-width="1.4"/>
+<text x="850" y="129" font-size="13" font-weight="700" fill="#15212c">EMPRESA</text><line x1="840" y1="138" x2="1090" y2="138" stroke="#3d6fa8"/>
+<text x="850" y="153" font-size="12" fill="#15212c" font-weight="600">id (PK)</text>
+<text x="850" y="170" font-size="12" fill="#15212c" font-weight="600">escritorio_id (FK)</text>
+<text x="850" y="187" font-size="12" fill="#15212c">apelido</text>
+<text x="850" y="204" font-size="12" fill="#15212c">regime</text>
+<text x="850" y="221" font-size="12" fill="#15212c">uf</text>
+<text x="850" y="238" font-size="12" fill="#15212c">criada_em</text>
+<rect x="40" y="250" width="250" height="208" fill="#dceaf7" stroke="#3d6fa8" stroke-width="1.4"/>
+<text x="50" y="269" font-size="13" font-weight="700" fill="#15212c">USUARIO</text><line x1="40" y1="278" x2="290" y2="278" stroke="#3d6fa8"/>
+<text x="50" y="293" font-size="12" fill="#15212c" font-weight="600">id (PK)</text>
+<text x="50" y="310" font-size="12" fill="#15212c" font-weight="600">escritorio_id (FK)</text>
+<text x="50" y="327" font-size="12" fill="#15212c">email</text>
+<text x="50" y="344" font-size="12" fill="#15212c">nome</text>
+<text x="50" y="361" font-size="12" fill="#15212c">papel</text>
+<text x="50" y="378" font-size="12" fill="#15212c" font-weight="600">empresa_id (FK)</text>
+<text x="50" y="395" font-size="12" fill="#15212c">senha_hash</text>
+<text x="50" y="412" font-size="12" fill="#15212c">trocar_senha</text>
+<text x="50" y="429" font-size="12" fill="#15212c">ativo</text>
+<text x="50" y="446" font-size="12" fill="#15212c">criado_em</text>
+<rect x="40" y="500" width="250" height="106" fill="#dceaf7" stroke="#3d6fa8" stroke-width="1.4"/>
+<text x="50" y="519" font-size="13" font-weight="700" fill="#15212c">SESSAO</text><line x1="40" y1="528" x2="290" y2="528" stroke="#3d6fa8"/>
+<text x="50" y="543" font-size="12" fill="#15212c" font-weight="600">token_hash (PK)</text>
+<text x="50" y="560" font-size="12" fill="#15212c" font-weight="600">usuario_id (FK)</text>
+<text x="50" y="577" font-size="12" fill="#15212c">criada_em</text>
+<text x="50" y="594" font-size="12" fill="#15212c">expira_em</text>
+<rect x="40" y="650" width="250" height="174" fill="#dceaf7" stroke="#3d6fa8" stroke-width="1.4"/>
+<text x="50" y="669" font-size="13" font-weight="700" fill="#15212c">TOKEN_API</text><line x1="40" y1="678" x2="290" y2="678" stroke="#3d6fa8"/>
+<text x="50" y="693" font-size="12" fill="#15212c" font-weight="600">id (PK)</text>
+<text x="50" y="710" font-size="12" fill="#15212c" font-weight="600">usuario_id (FK)</text>
+<text x="50" y="727" font-size="12" fill="#15212c">nome</text>
+<text x="50" y="744" font-size="12" fill="#15212c">prefixo</text>
+<text x="50" y="761" font-size="12" fill="#15212c">token_hash</text>
+<text x="50" y="778" font-size="12" fill="#15212c">criado_em</text>
+<text x="50" y="795" font-size="12" fill="#15212c">ultimo_uso_em</text>
+<text x="50" y="812" font-size="12" fill="#15212c">revogado_em</text>
+<rect x="840" y="300" width="250" height="191" fill="#dceaf7" stroke="#3d6fa8" stroke-width="1.4"/>
+<text x="850" y="319" font-size="13" font-weight="700" fill="#15212c">CADASTRO</text><line x1="840" y1="328" x2="1090" y2="328" stroke="#3d6fa8"/>
+<text x="850" y="343" font-size="12" fill="#15212c" font-weight="600">id (PK)</text>
+<text x="850" y="360" font-size="12" fill="#15212c" font-weight="600">empresa_id (FK)</text>
+<text x="850" y="377" font-size="12" fill="#15212c">chave</text>
+<text x="850" y="394" font-size="12" fill="#15212c">origem</text>
+<text x="850" y="411" font-size="12" fill="#15212c">nome_arquivo</text>
+<text x="850" y="428" font-size="12" fill="#15212c">ia</text>
+<text x="850" y="445" font-size="12" fill="#15212c">avisos</text>
+<text x="850" y="462" font-size="12" fill="#15212c">automaticos_conferidos_em</text>
+<text x="850" y="479" font-size="12" fill="#15212c">criado_em</text>
+<rect x="1240" y="300" width="250" height="157" fill="#dceaf7" stroke="#3d6fa8" stroke-width="1.4"/>
+<text x="1250" y="319" font-size="13" font-weight="700" fill="#15212c">PRODUTO</text><line x1="1240" y1="328" x2="1490" y2="328" stroke="#3d6fa8"/>
+<text x="1250" y="343" font-size="12" fill="#15212c" font-weight="600">id (PK)</text>
+<text x="1250" y="360" font-size="12" fill="#15212c" font-weight="600">empresa_id (FK)</text>
+<text x="1250" y="377" font-size="12" fill="#15212c">codigo</text>
+<text x="1250" y="394" font-size="12" fill="#15212c">descricao</text>
+<text x="1250" y="411" font-size="12" fill="#15212c">ncm</text>
+<text x="1250" y="428" font-size="12" fill="#15212c">gtin</text>
+<text x="1250" y="445" font-size="12" fill="#15212c">unidade</text>
+<rect x="840" y="540" width="250" height="463" fill="#dceaf7" stroke="#3d6fa8" stroke-width="1.4"/>
+<text x="850" y="559" font-size="13" font-weight="700" fill="#15212c">ENQUADRAMENTO</text><line x1="840" y1="568" x2="1090" y2="568" stroke="#3d6fa8"/>
+<text x="850" y="583" font-size="12" fill="#15212c" font-weight="600">id (PK)</text>
+<text x="850" y="600" font-size="12" fill="#15212c" font-weight="600">cadastro_id (FK)</text>
+<text x="850" y="617" font-size="12" fill="#15212c" font-weight="600">produto_id (FK)</text>
+<text x="850" y="634" font-size="12" fill="#15212c">ordem</text>
+<text x="850" y="651" font-size="12" fill="#15212c">codigo_informado</text>
+<text x="850" y="668" font-size="12" fill="#15212c">descricao_informada</text>
+<text x="850" y="685" font-size="12" fill="#15212c">ncm_informado</text>
+<text x="850" y="702" font-size="12" fill="#15212c">erros_entrada</text>
+<text x="850" y="719" font-size="12" fill="#15212c">sugestao_ia</text>
+<text x="850" y="736" font-size="12" fill="#15212c">confianca_ia</text>
+<text x="850" y="753" font-size="12" fill="#15212c">justificativa_ia</text>
+<text x="850" y="770" font-size="12" fill="#15212c">alertas_ia</text>
+<text x="850" y="787" font-size="12" fill="#15212c">origem_ia</text>
+<text x="850" y="804" font-size="12" fill="#15212c">tabela_situacao</text>
+<text x="850" y="821" font-size="12" fill="#15212c">tabela_mensagem</text>
+<text x="850" y="838" font-size="12" fill="#15212c">status</text>
+<text x="850" y="855" font-size="12" fill="#15212c">motivo</text>
+<text x="850" y="872" font-size="12" fill="#15212c">decisao</text>
+<text x="850" y="889" font-size="12" fill="#15212c">cclasstrib</text>
+<text x="850" y="906" font-size="12" fill="#15212c">decidido_por</text>
+<text x="850" y="923" font-size="12" fill="#15212c">observacao</text>
+<text x="850" y="940" font-size="12" fill="#15212c">decidido_em</text>
+<text x="850" y="957" font-size="12" fill="#15212c">sugestao_ia_original</text>
+<text x="850" y="974" font-size="12" fill="#15212c">duvida</text>
+<text x="850" y="991" font-size="12" fill="#15212c">receita</text>
+<rect x="440" y="650" width="250" height="191" fill="#dceaf7" stroke="#3d6fa8" stroke-width="1.4"/>
+<text x="450" y="669" font-size="13" font-weight="700" fill="#15212c">ENVIO_ERP</text><line x1="440" y1="678" x2="690" y2="678" stroke="#3d6fa8"/>
+<text x="450" y="693" font-size="12" fill="#15212c" font-weight="600">id (PK)</text>
+<text x="450" y="710" font-size="12" fill="#15212c" font-weight="600">cadastro_id (FK)</text>
+<text x="450" y="727" font-size="12" fill="#15212c">erp</text>
+<text x="450" y="744" font-size="12" fill="#15212c">protocolo</text>
+<text x="450" y="761" font-size="12" fill="#15212c">enviado_em</text>
+<text x="450" y="778" font-size="12" fill="#15212c">atualizados</text>
+<text x="450" y="795" font-size="12" fill="#15212c">sem_mudanca</text>
+<text x="450" y="812" font-size="12" fill="#15212c">erros</text>
+<text x="450" y="829" font-size="12" fill="#15212c">resultados</text>
+<rect x="440" y="490" width="250" height="106" fill="#dceaf7" stroke="#3d6fa8" stroke-width="1.4"/>
+<text x="450" y="509" font-size="13" font-weight="700" fill="#15212c">ERP_SIMULADO_PRODUTO</text><line x1="440" y1="518" x2="690" y2="518" stroke="#3d6fa8"/>
+<text x="450" y="533" font-size="12" fill="#15212c" font-weight="600">empresa_id (FK)</text>
+<text x="450" y="550" font-size="12" fill="#15212c">erp</text>
+<text x="450" y="567" font-size="12" fill="#15212c">codigo</text>
+<text x="450" y="584" font-size="12" fill="#15212c">cclasstrib</text>
+<rect x="440" y="110" width="250" height="208" fill="#dceaf7" stroke="#3d6fa8" stroke-width="1.4"/>
+<text x="450" y="129" font-size="13" font-weight="700" fill="#15212c">INTEGRACAO</text><line x1="440" y1="138" x2="690" y2="138" stroke="#3d6fa8"/>
+<text x="450" y="153" font-size="12" fill="#15212c" font-weight="600">id (PK)</text>
+<text x="450" y="170" font-size="12" fill="#15212c" font-weight="600">escritorio_id (FK)</text>
+<text x="450" y="187" font-size="12" fill="#15212c">nome</text>
+<text x="450" y="204" font-size="12" fill="#15212c">sistema</text>
+<text x="450" y="221" font-size="12" fill="#15212c">credencial</text>
+<text x="450" y="238" font-size="12" fill="#15212c">final_chave</text>
+<text x="450" y="255" font-size="12" fill="#15212c">produtos</text>
+<text x="450" y="272" font-size="12" fill="#15212c">testada_em</text>
+<text x="450" y="289" font-size="12" fill="#15212c">criada_em</text>
+<text x="450" y="306" font-size="12" fill="#15212c">demonstracao</text>
+<rect x="440" y="370" width="250" height="72" fill="#dceaf7" stroke="#3d6fa8" stroke-width="1.4"/>
+<text x="450" y="389" font-size="13" font-weight="700" fill="#15212c">CLIENTE_INTEGRACAO</text><line x1="440" y1="398" x2="690" y2="398" stroke="#3d6fa8"/>
+<text x="450" y="413" font-size="12" fill="#15212c" font-weight="600">empresa_id (FK)</text>
+<text x="450" y="430" font-size="12" fill="#15212c" font-weight="600">integracao_id (FK)</text>
+<rect x="2040" y="110" width="250" height="157" fill="#dceaf7" stroke="#3d6fa8" stroke-width="1.4"/>
+<text x="2050" y="129" font-size="13" font-weight="700" fill="#15212c">CENARIO_ALIQUOTA</text><line x1="2040" y1="138" x2="2290" y2="138" stroke="#3d6fa8"/>
+<text x="2050" y="153" font-size="12" fill="#15212c" font-weight="600">id (PK)</text>
+<text x="2050" y="170" font-size="12" fill="#15212c">ano</text>
+<text x="2050" y="187" font-size="12" fill="#15212c">nome</text>
+<text x="2050" y="204" font-size="12" fill="#15212c">cbs</text>
+<text x="2050" y="221" font-size="12" fill="#15212c">ibs</text>
+<text x="2050" y="238" font-size="12" fill="#15212c">indicativo</text>
+<text x="2050" y="255" font-size="12" fill="#15212c">fonte</text>
+<rect x="1640" y="110" width="250" height="123" fill="#dceaf7" stroke="#3d6fa8" stroke-width="1.4"/>
+<text x="1650" y="129" font-size="13" font-weight="700" fill="#15212c">ENVIO_NOTA</text><line x1="1640" y1="138" x2="1890" y2="138" stroke="#3d6fa8"/>
+<text x="1650" y="153" font-size="12" fill="#15212c" font-weight="600">id (PK)</text>
+<text x="1650" y="170" font-size="12" fill="#15212c" font-weight="600">empresa_id (FK)</text>
+<text x="1650" y="187" font-size="12" fill="#15212c">enviado_em</text>
+<text x="1650" y="204" font-size="12" fill="#15212c">arquivos</text>
+<text x="1650" y="221" font-size="12" fill="#15212c">nao_lidos</text>
+<rect x="1640" y="280" width="250" height="225" fill="#dceaf7" stroke="#3d6fa8" stroke-width="1.4"/>
+<text x="1650" y="299" font-size="13" font-weight="700" fill="#15212c">NOTA_FISCAL</text><line x1="1640" y1="308" x2="1890" y2="308" stroke="#3d6fa8"/>
+<text x="1650" y="323" font-size="12" fill="#15212c" font-weight="600">id (PK)</text>
+<text x="1650" y="340" font-size="12" fill="#15212c" font-weight="600">empresa_id (FK)</text>
+<text x="1650" y="357" font-size="12" fill="#15212c" font-weight="600">envio_id (FK)</text>
+<text x="1650" y="374" font-size="12" fill="#15212c">chave</text>
+<text x="1650" y="391" font-size="12" fill="#15212c">direcao</text>
+<text x="1650" y="408" font-size="12" fill="#15212c">modelo</text>
+<text x="1650" y="425" font-size="12" fill="#15212c">numero</text>
+<text x="1650" y="442" font-size="12" fill="#15212c">competencia</text>
+<text x="1650" y="459" font-size="12" fill="#15212c">data_emissao</text>
+<text x="1650" y="476" font-size="12" fill="#15212c">uf_origem</text>
+<text x="1650" y="493" font-size="12" fill="#15212c">uf_destino</text>
+<rect x="1640" y="550" width="250" height="429" fill="#dceaf7" stroke="#3d6fa8" stroke-width="1.4"/>
+<text x="1650" y="569" font-size="13" font-weight="700" fill="#15212c">ITEM_NOTA</text><line x1="1640" y1="578" x2="1890" y2="578" stroke="#3d6fa8"/>
+<text x="1650" y="593" font-size="12" fill="#15212c" font-weight="600">id (PK)</text>
+<text x="1650" y="610" font-size="12" fill="#15212c" font-weight="600">nota_id (FK)</text>
+<text x="1650" y="627" font-size="12" fill="#15212c" font-weight="600">produto_id (FK)</text>
+<text x="1650" y="644" font-size="12" fill="#15212c">numero</text>
+<text x="1650" y="661" font-size="12" fill="#15212c">codigo</text>
+<text x="1650" y="678" font-size="12" fill="#15212c">descricao</text>
+<text x="1650" y="695" font-size="12" fill="#15212c">ncm</text>
+<text x="1650" y="712" font-size="12" fill="#15212c">cfop</text>
+<text x="1650" y="729" font-size="12" fill="#15212c">gtin</text>
+<text x="1650" y="746" font-size="12" fill="#15212c">unidade</text>
+<text x="1650" y="763" font-size="12" fill="#15212c">quantidade</text>
+<text x="1650" y="780" font-size="12" fill="#15212c">valor</text>
+<text x="1650" y="797" font-size="12" fill="#15212c">icms</text>
+<text x="1650" y="814" font-size="12" fill="#15212c">ipi</text>
+<text x="1650" y="831" font-size="12" fill="#15212c">pis</text>
+<text x="1650" y="848" font-size="12" fill="#15212c">cofins</text>
+<text x="1650" y="865" font-size="12" fill="#15212c">cst_emitido</text>
+<text x="1650" y="882" font-size="12" fill="#15212c">cclasstrib_emitido</text>
+<text x="1650" y="899" font-size="12" fill="#15212c">cclasstrib_aprovado</text>
+<text x="1650" y="916" font-size="12" fill="#15212c">enquadramento_aprovado</text>
+<text x="1650" y="933" font-size="12" fill="#15212c">codigo_aprovado</text>
+<text x="1650" y="950" font-size="12" fill="#15212c">casou_por</text>
+<text x="1650" y="967" font-size="12" fill="#15212c">situacao</text>
+<rect x="2040" y="300" width="250" height="106" fill="#f1f3f5" stroke="#8a96a3" stroke-width="1.4" stroke-dasharray="6 4"/>
+<text x="2050" y="319" font-size="13" font-weight="700" fill="#15212c">SIMULACAO (prevista)</text><line x1="2040" y1="328" x2="2290" y2="328" stroke="#8a96a3"/>
+<text x="2050" y="343" font-size="12" fill="#15212c" font-weight="600">id (PK)</text>
+<text x="2050" y="360" font-size="12" fill="#15212c" font-weight="600">empresa_id (FK)</text>
+<text x="2050" y="377" font-size="12" fill="#15212c" font-weight="600">cenario_id (FK)</text>
+<text x="2050" y="394" font-size="12" fill="#15212c">criada_em</text>
+<rect x="2040" y="460" width="250" height="225" fill="#f1f3f5" stroke="#8a96a3" stroke-width="1.4" stroke-dasharray="6 4"/>
+<text x="2050" y="479" font-size="13" font-weight="700" fill="#15212c">RESULTADO_PRODUTO (prevista)</text><line x1="2040" y1="488" x2="2290" y2="488" stroke="#8a96a3"/>
+<text x="2050" y="503" font-size="12" fill="#15212c" font-weight="600">id (PK)</text>
+<text x="2050" y="520" font-size="12" fill="#15212c" font-weight="600">simulacao_id (FK)</text>
+<text x="2050" y="537" font-size="12" fill="#15212c" font-weight="600">produto_id (FK)</text>
+<text x="2050" y="554" font-size="12" fill="#15212c">preco_medio</text>
+<text x="2050" y="571" font-size="12" fill="#15212c">custo_medio</text>
+<text x="2050" y="588" font-size="12" fill="#15212c">carga_atual_pct</text>
+<text x="2050" y="605" font-size="12" fill="#15212c">carga_nova_pct</text>
+<text x="2050" y="622" font-size="12" fill="#15212c">margem_atual_pct</text>
+<text x="2050" y="639" font-size="12" fill="#15212c">margem_nova_pct</text>
+<text x="2050" y="656" font-size="12" fill="#15212c">preco_sugerido</text>
+<text x="2050" y="673" font-size="12" fill="#15212c">motivo</text>
+<text x="40" y="1076" font-size="12" fill="#444">Azul: tabelas em uso. Cinza tracejado: previstas no roadmap (relatório de margem).</text>
+<text x="40" y="1092" font-size="12" fill="#444">Sem CNPJ, CPF, nome ou endereço: a empresa é um apelido; da nota fica só o que o cálculo usa.</text>
+<text x="40" y="1108" font-size="12" fill="#444">Fonte: copiloto/schema.sql (o diagrama é gerado dele por scripts/diagrama_banco.py).</text>
 </svg>

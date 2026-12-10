@@ -7,17 +7,64 @@
 -- Datas em UTC (datetime('now') do SQLite): na tela, converter para o horário de Brasília (UTC−3).
 --
 -- Em uso desde 30/11: empresa, cadastro, produto, enquadramento, cenario_aliquota.
--- Previstas (roadmap): nota_fiscal, item_nota (conferência mensal e custo/preço), simulacao, resultado_produto.
+-- Desde 10/12: escritorio, usuario, sessao e token_api (login e papéis); envio_nota, nota_fiscal e item_nota
+-- (histórico da conferência mensal das notas emitidas, REQ-109 a REQ-113).
+-- Previstas (roadmap): simulacao, resultado_produto (relatório de margem).
 
 PRAGMA foreign_keys = ON;
 
--- Cliente do escritório de contabilidade.
-CREATE TABLE IF NOT EXISTS empresa (
+-- Escritório de contabilidade que usa o Copiloto (REQ-85, REQ-89). Tudo abaixo pertence a um escritório.
+CREATE TABLE IF NOT EXISTS escritorio (
     id          INTEGER PRIMARY KEY,
-    apelido     TEXT NOT NULL UNIQUE,          -- ex.: "Distribuidora fictícia"; nunca o CNPJ
-    regime      TEXT NOT NULL DEFAULT 'LUCRO_PRESUMIDO' CHECK (regime IN ('LUCRO_PRESUMIDO', 'LUCRO_REAL', 'SIMPLES')),
-    uf          TEXT,
-    criada_em   TEXT NOT NULL DEFAULT (datetime('now'))
+    nome        TEXT NOT NULL UNIQUE,
+    criado_em   TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
+-- Cliente do escritório de contabilidade. O apelido é único dentro do escritório (REQ-89).
+CREATE TABLE IF NOT EXISTS empresa (
+    id            INTEGER PRIMARY KEY,
+    escritorio_id INTEGER NOT NULL REFERENCES escritorio(id),
+    apelido       TEXT NOT NULL,                 -- ex.: "Distribuidora fictícia"; nunca o CNPJ
+    regime        TEXT NOT NULL DEFAULT 'LUCRO_PRESUMIDO' CHECK (regime IN ('LUCRO_PRESUMIDO', 'LUCRO_REAL', 'SIMPLES')),
+    uf            TEXT,
+    criada_em     TEXT NOT NULL DEFAULT (datetime('now')),
+    UNIQUE (escritorio_id, apelido)
+);
+
+-- Quem entra no Copiloto (REQ-85 a REQ-93). ADMIN e CONTADOR são do escritório; CLIENTE é o empresário de uma
+-- empresa do escritório e só vê a própria empresa. Senha só como hash scrypt com sal (copiloto/acesso.py).
+CREATE TABLE IF NOT EXISTS usuario (
+    id            INTEGER PRIMARY KEY,
+    escritorio_id INTEGER NOT NULL REFERENCES escritorio(id),
+    email         TEXT NOT NULL UNIQUE COLLATE NOCASE,
+    nome          TEXT NOT NULL,
+    papel         TEXT NOT NULL CHECK (papel IN ('ADMIN', 'CONTADOR', 'CLIENTE')),
+    empresa_id    INTEGER REFERENCES empresa(id),
+    senha_hash    TEXT NOT NULL,
+    trocar_senha  INTEGER NOT NULL DEFAULT 1,   -- senha provisória: troca obrigatória no primeiro acesso (REQ-91)
+    ativo         INTEGER NOT NULL DEFAULT 1,
+    criado_em     TEXT NOT NULL DEFAULT (datetime('now')),
+    CHECK ((papel = 'CLIENTE') = (empresa_id IS NOT NULL))
+);
+
+-- Sessão do navegador (REQ-86): só o hash do token fica no banco.
+CREATE TABLE IF NOT EXISTS sessao (
+    token_hash  TEXT PRIMARY KEY,
+    usuario_id  INTEGER NOT NULL REFERENCES usuario(id) ON DELETE CASCADE,
+    criada_em   TEXT NOT NULL DEFAULT (datetime('now')),
+    expira_em   TEXT NOT NULL
+);
+
+-- Token pessoal para o conector MCP e outros clientes da API (REQ-93): só o hash e o prefixo ficam no banco.
+CREATE TABLE IF NOT EXISTS token_api (
+    id            INTEGER PRIMARY KEY,
+    usuario_id    INTEGER NOT NULL REFERENCES usuario(id) ON DELETE CASCADE,
+    nome          TEXT NOT NULL,
+    prefixo       TEXT NOT NULL,
+    token_hash    TEXT NOT NULL UNIQUE,
+    criado_em     TEXT NOT NULL DEFAULT (datetime('now')),
+    ultimo_uso_em TEXT,
+    revogado_em   TEXT
 );
 
 -- Cada envio do cadastro (planilha, SPED ou XMLs) e o modo da IA usado.
@@ -27,7 +74,7 @@ CREATE TABLE IF NOT EXISTS cadastro (
     chave         TEXT NOT NULL UNIQUE,         -- identificador usado na API (uuid)
     origem        TEXT NOT NULL CHECK (origem IN ('PLANILHA', 'SPED', 'XML', 'EXEMPLO', 'OMIE')),
     nome_arquivo  TEXT,
-    ia            TEXT NOT NULL CHECK (ia IN ('gemini', 'gravada')),
+    ia            TEXT NOT NULL CHECK (ia IN ('gemini', 'gravada', 'jev')),
     avisos        TEXT NOT NULL DEFAULT '[]',   -- JSON: avisos da leitura e da IA
     automaticos_conferidos_em TEXT,             -- quando o contador confirmou os aprovados pela regra (REQ-40)
     criado_em     TEXT NOT NULL DEFAULT (datetime('now'))
@@ -59,7 +106,7 @@ CREATE TABLE IF NOT EXISTS enquadramento (
     confianca_ia        TEXT,
     justificativa_ia    TEXT,
     alertas_ia          TEXT NOT NULL DEFAULT '[]',
-    origem_ia           TEXT,                   -- INTEGRADA ou SIMULADA
+    origem_ia           TEXT,                   -- JEV, INTEGRADA (Gemini), MANUAL ou SIMULADA
     tabela_situacao     TEXT,                   -- CONFERE, DIVERGE, ATENCAO, INFORMATIVO, NAO_CONFERIDO
     tabela_mensagem     TEXT,
     status              TEXT NOT NULL CHECK (status IN ('AUTOMATICO', 'REVISAR')),
@@ -101,6 +148,7 @@ CREATE TABLE IF NOT EXISTS erp_simulado_produto (
 -- chave da cifra fora do banco; a tela só vê os 4 últimos dígitos da App Key.
 CREATE TABLE IF NOT EXISTS integracao (
     id           INTEGER PRIMARY KEY,
+    escritorio_id INTEGER REFERENCES escritorio(id),   -- REQ-89 (banco antigo: preenchido na migração)
     nome         TEXT NOT NULL,                -- ex.: "Omie da Distribuidora Silva"
     sistema      TEXT NOT NULL CHECK (sistema IN ('OMIE')),
     credencial   TEXT NOT NULL,                -- App Key e App Secret cifrados (Fernet)
@@ -128,24 +176,39 @@ CREATE TABLE IF NOT EXISTS cenario_aliquota (
     fonte       TEXT NOT NULL
 );
 
--- Previstas -------------------------------------------------------------------------------------------------
+-- Envio dos XMLs do mês de um cliente para a conferência mensal (REQ-109). Os arquivos que não deu para ler
+-- ficam aqui, com o motivo; as notas lidas vão para nota_fiscal.
+CREATE TABLE IF NOT EXISTS envio_nota (
+    id          INTEGER PRIMARY KEY,
+    empresa_id  INTEGER NOT NULL REFERENCES empresa(id),
+    enviado_em  TEXT NOT NULL DEFAULT (datetime('now')),
+    arquivos    INTEGER NOT NULL,               -- quantos arquivos vieram no envio
+    nao_lidos   TEXT NOT NULL DEFAULT '[]'      -- JSON: arquivo e motivo de cada XML não lido (REQ-107)
+);
 
--- Nota fiscal de entrada ou saída da empresa (sem CNPJ, nome ou endereço de terceiros).
+-- Nota fiscal emitida pela empresa (sem CNPJ, nome ou endereço de terceiros). A chave de acesso é única dentro da
+-- empresa: a mesma nota enviada de novo substitui a anterior, com os itens (REQ-110).
 CREATE TABLE IF NOT EXISTS nota_fiscal (
     id            INTEGER PRIMARY KEY,
     empresa_id    INTEGER NOT NULL REFERENCES empresa(id),
-    chave         TEXT NOT NULL UNIQUE,         -- chave de acesso de 44 dígitos
+    envio_id      INTEGER REFERENCES envio_nota(id),   -- vazio só em nota de banco anterior a 10/12
+    chave         TEXT NOT NULL,                -- chave de acesso de 44 dígitos
     direcao       TEXT NOT NULL CHECK (direcao IN ('ENTRADA', 'SAIDA')),
+    modelo        TEXT,                         -- 55 = NF-e, 65 = NFC-e
+    numero        TEXT,                         -- nNF
+    competencia   TEXT,                         -- AAAA-MM da emissão, ou "sem data"
     data_emissao  TEXT,
     uf_origem     TEXT,
-    uf_destino    TEXT
+    uf_destino    TEXT,
+    UNIQUE (empresa_id, chave)
 );
 
--- Item da nota. cclasstrib_emitido é o que saiu na nota: a conferência mensal compara com o enquadramento aprovado.
+-- Item da nota, com a conferência como ficou no envio (REQ-109, REQ-113): o cClassTrib emitido, o aprovado na
+-- análise liberada mais recente e a situação. Mudar a decisão depois não muda o que está gravado aqui.
 CREATE TABLE IF NOT EXISTS item_nota (
     id                  INTEGER PRIMARY KEY,
-    nota_id             INTEGER NOT NULL REFERENCES nota_fiscal(id),
-    produto_id          INTEGER REFERENCES produto(id),   -- vazio quando a compra não foi ligada a um produto
+    nota_id             INTEGER NOT NULL REFERENCES nota_fiscal(id) ON DELETE CASCADE,
+    produto_id          INTEGER REFERENCES produto(id),   -- o produto aprovado que casou; vazio = produto novo
     numero              INTEGER NOT NULL,
     codigo              TEXT,
     descricao           TEXT,
@@ -159,9 +222,18 @@ CREATE TABLE IF NOT EXISTS item_nota (
     ipi                 TEXT,
     pis                 TEXT,
     cofins              TEXT,
+    cst_emitido         TEXT,
     cclasstrib_emitido  TEXT,
+    cclasstrib_aprovado TEXT,                   -- vazio = produto sem enquadramento aprovado (produto novo)
+    enquadramento_aprovado TEXT,
+    codigo_aprovado     TEXT,                   -- código do produto aprovado que casou com o item
+    casou_por           TEXT,                   -- codigo, ncm_descricao ou vazio (REQ-102)
+    -- situação do REQ-103 a REQ-105 (uma de conferencia_mensal.SITUACOES)
+    situacao            TEXT CHECK (situacao IN ('OK', 'CCLASSTRIB_DIVERGENTE', 'CCLASSTRIB_AUSENTE', 'CODIGO_INEXISTENTE', 'PRODUTO_SEM_ENQUADRAMENTO')),
     UNIQUE (nota_id, numero)
 );
+
+-- Previstas -------------------------------------------------------------------------------------------------
 
 -- Rodada do relatório de margem num cenário.
 CREATE TABLE IF NOT EXISTS simulacao (
