@@ -7,17 +7,63 @@
 -- Datas em UTC (datetime('now') do SQLite): na tela, converter para o horário de Brasília (UTC−3).
 --
 -- Em uso desde 30/11: empresa, cadastro, produto, enquadramento, cenario_aliquota.
+-- Desde 10/12: escritorio, usuario, sessao e token_api (login e papéis).
 -- Previstas (roadmap): nota_fiscal, item_nota (conferência mensal e custo/preço), simulacao, resultado_produto.
 
 PRAGMA foreign_keys = ON;
 
--- Cliente do escritório de contabilidade.
-CREATE TABLE IF NOT EXISTS empresa (
+-- Escritório de contabilidade que usa o Copiloto (REQ-85, REQ-89). Tudo abaixo pertence a um escritório.
+CREATE TABLE IF NOT EXISTS escritorio (
     id          INTEGER PRIMARY KEY,
-    apelido     TEXT NOT NULL UNIQUE,          -- ex.: "Distribuidora fictícia"; nunca o CNPJ
-    regime      TEXT NOT NULL DEFAULT 'LUCRO_PRESUMIDO' CHECK (regime IN ('LUCRO_PRESUMIDO', 'LUCRO_REAL', 'SIMPLES')),
-    uf          TEXT,
-    criada_em   TEXT NOT NULL DEFAULT (datetime('now'))
+    nome        TEXT NOT NULL UNIQUE,
+    criado_em   TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
+-- Cliente do escritório de contabilidade. O apelido é único dentro do escritório (REQ-89).
+CREATE TABLE IF NOT EXISTS empresa (
+    id            INTEGER PRIMARY KEY,
+    escritorio_id INTEGER NOT NULL REFERENCES escritorio(id),
+    apelido       TEXT NOT NULL,                 -- ex.: "Distribuidora fictícia"; nunca o CNPJ
+    regime        TEXT NOT NULL DEFAULT 'LUCRO_PRESUMIDO' CHECK (regime IN ('LUCRO_PRESUMIDO', 'LUCRO_REAL', 'SIMPLES')),
+    uf            TEXT,
+    criada_em     TEXT NOT NULL DEFAULT (datetime('now')),
+    UNIQUE (escritorio_id, apelido)
+);
+
+-- Quem entra no Copiloto (REQ-85 a REQ-93). ADMIN e CONTADOR são do escritório; CLIENTE é o empresário de uma
+-- empresa do escritório e só vê a própria empresa. Senha só como hash scrypt com sal (copiloto/acesso.py).
+CREATE TABLE IF NOT EXISTS usuario (
+    id            INTEGER PRIMARY KEY,
+    escritorio_id INTEGER NOT NULL REFERENCES escritorio(id),
+    email         TEXT NOT NULL UNIQUE COLLATE NOCASE,
+    nome          TEXT NOT NULL,
+    papel         TEXT NOT NULL CHECK (papel IN ('ADMIN', 'CONTADOR', 'CLIENTE')),
+    empresa_id    INTEGER REFERENCES empresa(id),
+    senha_hash    TEXT NOT NULL,
+    trocar_senha  INTEGER NOT NULL DEFAULT 1,   -- senha provisória: troca obrigatória no primeiro acesso (REQ-91)
+    ativo         INTEGER NOT NULL DEFAULT 1,
+    criado_em     TEXT NOT NULL DEFAULT (datetime('now')),
+    CHECK ((papel = 'CLIENTE') = (empresa_id IS NOT NULL))
+);
+
+-- Sessão do navegador (REQ-86): só o hash do token fica no banco.
+CREATE TABLE IF NOT EXISTS sessao (
+    token_hash  TEXT PRIMARY KEY,
+    usuario_id  INTEGER NOT NULL REFERENCES usuario(id) ON DELETE CASCADE,
+    criada_em   TEXT NOT NULL DEFAULT (datetime('now')),
+    expira_em   TEXT NOT NULL
+);
+
+-- Token pessoal para o conector MCP e outros clientes da API (REQ-93): só o hash e o prefixo ficam no banco.
+CREATE TABLE IF NOT EXISTS token_api (
+    id            INTEGER PRIMARY KEY,
+    usuario_id    INTEGER NOT NULL REFERENCES usuario(id) ON DELETE CASCADE,
+    nome          TEXT NOT NULL,
+    prefixo       TEXT NOT NULL,
+    token_hash    TEXT NOT NULL UNIQUE,
+    criado_em     TEXT NOT NULL DEFAULT (datetime('now')),
+    ultimo_uso_em TEXT,
+    revogado_em   TEXT
 );
 
 -- Cada envio do cadastro (planilha, SPED ou XMLs) e o modo da IA usado.
@@ -101,6 +147,7 @@ CREATE TABLE IF NOT EXISTS erp_simulado_produto (
 -- chave da cifra fora do banco; a tela só vê os 4 últimos dígitos da App Key.
 CREATE TABLE IF NOT EXISTS integracao (
     id           INTEGER PRIMARY KEY,
+    escritorio_id INTEGER REFERENCES escritorio(id),   -- REQ-89 (banco antigo: preenchido na migração)
     nome         TEXT NOT NULL,                -- ex.: "Omie da Distribuidora Silva"
     sistema      TEXT NOT NULL CHECK (sistema IN ('OMIE')),
     credencial   TEXT NOT NULL,                -- App Key e App Secret cifrados (Fernet)

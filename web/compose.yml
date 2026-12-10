@@ -9,6 +9,7 @@ services:
     env_file: ../.env
     environment:
       COPILOTO_DB: /app/banco/copiloto.db
+      COPILOTO_COOKIE_PATH: /copiloto/   # o Caddy publica em /copiloto/ (handle_path tira o prefixo)
     volumes:
       # banco fora do container: /opt/copiloto/banco (dono uid 10001). No rsync, use --exclude banco.
       - ../banco:/app/banco
