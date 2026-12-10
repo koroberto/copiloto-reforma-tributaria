@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- NF-e FICTÍCIA de exemplo: não é documento fiscal válido. Erro plantado: item 1 (creme dental) com cClassTrib 200099, que não existe na tabela oficial. -->
+<nfeProc xmlns="http://www.portalfiscal.inf.br/nfe" versao="4.00">
+  <NFe>
+    <infNFe Id="NFe35261100000000000100550010000001041000001047" versao="4.00">
+      <ide><mod>55</mod><serie>1</serie><nNF>104</nNF><dhEmi>2026-11-18T10:00:00-03:00</dhEmi><tpNF>1</tpNF></ide>
+      <emit><CNPJ>00000000000100</CNPJ><xNome>Distribuidora fictícia (exemplo)</xNome><enderEmit><UF>SP</UF></enderEmit></emit>
+      <dest><CNPJ>00000000000200</CNPJ><xNome>Mercado fictício (exemplo)</xNome><enderDest><UF>SP</UF></enderDest></dest>
+      <det nItem="1">
+        <prod><cProd>1010</cProd><cEAN>SEM GTIN</cEAN><xProd>CREME DENTAL 90G</xProd><NCM>33061000</NCM><CFOP>5102</CFOP><uCom>UN</uCom><qCom>60.0000</qCom><vUnCom>3.49</vUnCom><vProd>209.40</vProd></prod>
+        <imposto><ICMS><ICMS00><vICMS>37.69</vICMS></ICMS00></ICMS><IBSCBS><CST>200</CST><cClassTrib>200099</cClassTrib><gIBSCBS><vBC>209.40</vBC><gIBSUF><pIBSUF>0.10</pIBSUF><gRed><pRedAliq>60.00</pRedAliq><pAliqEfet>0.0400</pAliqEfet></gRed><vIBSUF>0.08</vIBSUF></gIBSUF><gIBSMun><pIBSMun>0.00</pIBSMun><gRed><pRedAliq>60.00</pRedAliq><pAliqEfet>0.0000</pAliqEfet></gRed><vIBSMun>0.00</vIBSMun></gIBSMun><vIBS>0.08</vIBS><gCBS><pCBS>0.90</pCBS><gRed><pRedAliq>60.00</pRedAliq><pAliqEfet>0.3600</pAliqEfet></gRed><vCBS>0.75</vCBS></gCBS></gIBSCBS></IBSCBS></imposto>
+      </det>
+      <det nItem="2">
+        <prod><cProd>1028</cProd><cEAN>SEM GTIN</cEAN><xProd>BISCOITO RECHEADO CHOCOLATE 130G</xProd><NCM>19053100</NCM><CFOP>5102</CFOP><uCom>UN</uCom><qCom>40.0000</qCom><vUnCom>2.79</vUnCom><vProd>111.60</vProd></prod>
+        <imposto><ICMS><ICMS00><vICMS>20.09</vICMS></ICMS00></ICMS><IBSCBS><CST>000</CST><cClassTrib>000001</cClassTrib><gIBSCBS><vBC>111.60</vBC><gIBSUF><pIBSUF>0.10</pIBSUF><vIBSUF>0.11</vIBSUF></gIBSUF><gIBSMun><pIBSMun>0.00</pIBSMun><vIBSMun>0.00</vIBSMun></gIBSMun><vIBS>0.11</vIBS><gCBS><pCBS>0.90</pCBS><vCBS>1.00</vCBS></gCBS></gIBSCBS></IBSCBS></imposto>
+      </det>
+    </infNFe>
+  </NFe>
+</nfeProc>

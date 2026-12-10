@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- NF-e FICTÍCIA de exemplo: não é documento fiscal válido. Tudo certo. -->
+<nfeProc xmlns="http://www.portalfiscal.inf.br/nfe" versao="4.00">
+  <NFe>
+    <infNFe Id="NFe35261100000000000100550010000001011000001010" versao="4.00">
+      <ide><mod>55</mod><serie>1</serie><nNF>101</nNF><dhEmi>2026-11-03T10:00:00-03:00</dhEmi><tpNF>1</tpNF></ide>
+      <emit><CNPJ>00000000000100</CNPJ><xNome>Distribuidora fictícia (exemplo)</xNome><enderEmit><UF>SP</UF></enderEmit></emit>
+      <dest><CNPJ>00000000000200</CNPJ><xNome>Mercado fictício (exemplo)</xNome><enderDest><UF>SP</UF></enderDest></dest>
+      <det nItem="1">
+        <prod><cProd>1001</cProd><cEAN>SEM GTIN</cEAN><xProd>ARROZ BRANCO TIPO 1 5KG</xProd><NCM>10063021</NCM><CFOP>5102</CFOP><uCom>UN</uCom><qCom>20.0000</qCom><vUnCom>24.90</vUnCom><vProd>498.00</vProd></prod>
+        <imposto><ICMS><ICMS00><vICMS>89.64</vICMS></ICMS00></ICMS><IBSCBS><CST>200</CST><cClassTrib>200003</cClassTrib><gIBSCBS><vBC>498.00</vBC><gIBSUF><pIBSUF>0.10</pIBSUF><gRed><pRedAliq>100.00</pRedAliq><pAliqEfet>0.0000</pAliqEfet></gRed><vIBSUF>0.00</vIBSUF></gIBSUF><gIBSMun><pIBSMun>0.00</pIBSMun><gRed><pRedAliq>100.00</pRedAliq><pAliqEfet>0.0000</pAliqEfet></gRed><vIBSMun>0.00</vIBSMun></gIBSMun><vIBS>0.00</vIBS><gCBS><pCBS>0.90</pCBS><gRed><pRedAliq>100.00</pRedAliq><pAliqEfet>0.0000</pAliqEfet></gRed><vCBS>0.00</vCBS></gCBS></gIBSCBS></IBSCBS></imposto>
+      </det>
+      <det nItem="2">
+        <prod><cProd>1006</cProd><cEAN>SEM GTIN</cEAN><xProd>OLEO DE SOJA 900ML</xProd><NCM>15079011</NCM><CFOP>5102</CFOP><uCom>UN</uCom><qCom>30.0000</qCom><vUnCom>7.50</vUnCom><vProd>225.00</vProd></prod>
+        <imposto><ICMS><ICMS00><vICMS>40.50</vICMS></ICMS00></ICMS><IBSCBS><CST>200</CST><cClassTrib>200034</cClassTrib><gIBSCBS><vBC>225.00</vBC><gIBSUF><pIBSUF>0.10</pIBSUF><gRed><pRedAliq>60.00</pRedAliq><pAliqEfet>0.0400</pAliqEfet></gRed><vIBSUF>0.09</vIBSUF></gIBSUF><gIBSMun><pIBSMun>0.00</pIBSMun><gRed><pRedAliq>60.00</pRedAliq><pAliqEfet>0.0000</pAliqEfet></gRed><vIBSMun>0.00</vIBSMun></gIBSMun><vIBS>0.09</vIBS><gCBS><pCBS>0.90</pCBS><gRed><pRedAliq>60.00</pRedAliq><pAliqEfet>0.3600</pAliqEfet></gRed><vCBS>0.81</vCBS></gCBS></gIBSCBS></IBSCBS></imposto>
+      </det>
+      <det nItem="3">
+        <prod><cProd>1024</cProd><cEAN>SEM GTIN</cEAN><xProd>SHAMPOO ANTICASPA 400ML</xProd><NCM>33051000</NCM><CFOP>5102</CFOP><uCom>UN</uCom><qCom>12.0000</qCom><vUnCom>18.90</vUnCom><vProd>226.80</vProd></prod>
+        <imposto><ICMS><ICMS00><vICMS>40.82</vICMS></ICMS00></ICMS><IBSCBS><CST>000</CST><cClassTrib>000001</cClassTrib><gIBSCBS><vBC>226.80</vBC><gIBSUF><pIBSUF>0.10</pIBSUF><vIBSUF>0.23</vIBSUF></gIBSUF><gIBSMun><pIBSMun>0.00</pIBSMun><vIBSMun>0.00</vIBSMun></gIBSMun><vIBS>0.23</vIBS><gCBS><pCBS>0.90</pCBS><vCBS>2.04</vCBS></gCBS></gIBSCBS></IBSCBS></imposto>
+      </det>
+    </infNFe>
+  </NFe>
+</nfeProc>
