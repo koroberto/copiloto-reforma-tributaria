@@ -214,6 +214,17 @@ tr.urgente td { color: var(--danger); font-weight: 600; }
 .opcao .note { grid-column: 2; }
 .tag { display: inline-block; font-size: 0.75rem; font-weight: 600; padding: 1px 8px; border-radius: 99px; background: var(--ok-soft); color: var(--ok); margin-left: 6px; vertical-align: 1px; }
 .painel { display: grid; gap: 10px; padding: 14px; border-radius: 8px; background: var(--bg); }
+/* códigos oficiais da opção escolhida (REQ-77) */
+.codigos { border: 0; padding: 0; margin: 0; display: grid; gap: 8px; min-width: 0; }
+.codigos legend { font-weight: 600; padding: 0; margin-bottom: 2px; }
+.cods .opcao { padding: 8px 12px; }
+.cods .opcao .mono { margin-right: 4px; }
+.tag.aviso { background: var(--warn-soft); color: var(--warn); }
+.tag.neutra { background: var(--accent-soft); color: var(--accent); }
+.cods details > summary { cursor: pointer; color: var(--accent); padding: 4px 0; }
+.cods details[open] > summary { margin-bottom: 8px; }
+.cods details .opcoes { gap: 8px; }
+.outro-cod input[type="text"] { width: 8.5em; padding: 4px 8px; border: 1px solid var(--line); border-radius: 6px; background: var(--surface); }
 textarea { min-height: 70px; resize: vertical; }
 .nav-foco { display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
 details.tec { font-size: 0.9rem; }
@@ -776,7 +787,7 @@ async function rota() {
   else if (h.startsWith("analise-")) {
     const chave = h.slice(8);
     if (!LOTE || LOTE.id !== chave) {
-      try { LOTE = await api("api/lotes/" + encodeURIComponent(chave)); abertos.clear(); FOCO = null; PAINEL = ""; editandoAuto.clear(); }
+      try { LOTE = await api("api/lotes/" + encodeURIComponent(chave)); abertos.clear(); FOCO = null; PAINEL = ""; editandoAuto.clear(); for (const k in OPC) delete OPC[k]; for (const k in SEL) delete SEL[k]; }
       catch (e) { location.hash = "#analises"; return; }
     }
     mostrarRevisao();
@@ -916,7 +927,7 @@ async function enviar(fd, botao, rotulo, mostrarErro = msgEnvio) {
   botao.innerHTML = `<span class="spin" aria-hidden="true"></span>${rotulo}`;
   try {
     LOTE = await api("api/lotes", { method: "POST", body: fd });
-    abertos.clear(); FOCO = null; PAINEL = ""; editandoAuto.clear();
+    abertos.clear(); FOCO = null; PAINEL = ""; editandoAuto.clear(); for (const k in OPC) delete OPC[k]; for (const k in SEL) delete SEL[k];
     location.hash = "#analise-" + LOTE.id;
   } catch (e) { mostrarErro(e.message); }
   finally {
@@ -1377,6 +1388,7 @@ function render() {
   $("baixar").disabled = !L.pronto;
   $("rel-sec").hidden = $("erp-sec").hidden = !L.pronto;
   if (L.pronto) { renderErp(); carregarRelatorio(); } else { $("erp-res").innerHTML = ""; }
+  document.querySelectorAll("[data-painel]").forEach((pn) => atualizarMotivo(+pn.dataset.painel));
 }
 
 function situacao(it) {
@@ -1452,9 +1464,12 @@ function cartaoFoco(it, pos, total) {
     ${detalhes}${nav}</article>`;
 }
 
+const OPC = {};    // códigos oficiais por produto e opção, buscados na primeira vez (REQ-77)
+const SEL = {};    // o que a pessoa marcou no painel, para não perder ao redesenhar: { cat, cod, outro }
+
 function painelOpcoes(it) {
   const prev = previstas(it);
-  const atual = it.decisao || sugeridaAceitavel(it) || "";
+  const atual = (SEL[it.id] && SEL[it.id].cat) || it.decisao || sugeridaAceitavel(it) || "";
   return `<div class="painel" data-painel="${it.id}">
     <p><b>Qual destas vale para “${esc(it.descricao)}”?</b></p>
     <div class="opcoes" role="radiogroup">
@@ -1463,7 +1478,7 @@ function painelOpcoes(it) {
         <span class="note">${esc(EXPLICA[c])}</span></label>`).join("")}
     </div>
     <div id="codbox-${it.id}">${campoCodigo(it, atual)}</div>
-    <label class="f" for="obs-${it.id}">Observação <small>opcional, vai na planilha</small>
+    <label class="f" for="obs-${it.id}">Observação <small id="obs-dica-${it.id}">opcional, vai na planilha</small>
       <input type="text" id="obs-${it.id}" value="${esc(it.observacao)}" placeholder="Ex.: conferido com o fornecedor"></label>
     <div class="actions"><button class="btn primary big" type="button" data-acao="confirmar" data-id="${it.id}">Confirmar esta opção</button>
       <button class="btn link" type="button" data-acao="cancelar" data-id="${it.id}">Cancelar</button></div>
@@ -1479,23 +1494,78 @@ function painelDuvida(it) {
   </div>`;
 }
 
-function opcoesCodigo(it, cat) {
-  if (cat === "PADRAO") return [{ v: "000001", t: "000001 · tributação integral" }];
-  return it.candidatos.filter((c) => c.categoria === cat)
-    .map((c) => ({ v: c.cclasstrib, t: `${c.cclasstrib} · ${c.descricao}${c.depende_da_operacao ? " (só em operação específica)" : ""}` }))
-    .filter((o, i, a) => a.findIndex((x) => x.v === o.v) === i);
+async function carregarOpcoes(id) {
+  if (OPC[id] || !LOTE) return;
+  OPC[id] = "carregando";
+  try { OPC[id] = await api(`api/lotes/${LOTE.id}/itens/${id}/opcoes`); }
+  catch (e) { OPC[id] = { erro: e.message }; }
+  const box = $("codbox-" + id), r = document.querySelector(`input[name="op-${id}"]:checked`);
+  if (box && r) { box.innerHTML = campoCodigo(LOTE.itens.find((i) => i.id === id), r.value); atualizarMotivo(id); }
+}
+
+function cartaoCodigo(it, o, marcado) {
+  const tags = [
+    o.prevista ? '<span class="tag">a tabela prevê para este NCM</span>' : "",
+    o.dica_do_ncm ? '<span class="tag aviso">a lei liga ao produto, não ao NCM: confira</span>' : "",
+    !o.prevista && !o.dica_do_ncm && o.parecida ? '<span class="tag neutra">parecido com a descrição</span>' : "",
+  ].join("");
+  return `<label class="opcao"><input type="radio" name="cc-${it.id}" value="${o.cclasstrib}" data-cc="${it.id}" ${marcado ? "checked" : ""}>
+    <span><b class="mono">${esc(o.cclasstrib)}</b> ${esc(o.descricao)}${tags}</span>
+    <span class="note">${esc(o.artigo)} da LC 214/2025${o.so_na_operacao ? ` · só vale em: ${esc(o.so_na_operacao)}` : ""}</span></label>`;
 }
 
 function campoCodigo(it, cat) {
   if (!cat) return "";
-  const ops = opcoesCodigo(it, cat);
-  if (ops.length === 1) return `<p class="note">Código que vai na nota (cClassTrib): <span class="mono">${esc(ops[0].v)}</span>, preenchido pela tabela oficial.
-      <input type="hidden" id="cod-${it.id}" value="${esc(ops[0].v)}"></p>`;
-  if (ops.length) return `<label class="f" for="cod-${it.id}">Há mais de um código possível na tabela oficial: escolha o que vale
-      <select id="cod-${it.id}">${ops.map((o) => `<option value="${o.v}" ${o.v === it.cclasstrib ? "selected" : ""}>${esc(o.t)}</option>`).join("")}</select></label>`;
-  return `<label class="f" for="cod-${it.id}">Código que vai na nota (cClassTrib, 6 números)
-      <small>A tabela oficial não tem código para esta opção neste produto. Se não souber, deixe para o contador.</small>
-      <input type="text" id="cod-${it.id}" class="mono" inputmode="numeric" maxlength="6" value="${esc(it.cclasstrib)}"></label>`;
+  if (cat === "PADRAO") return `<p class="note">Código que vai na nota (cClassTrib): <span class="mono">000001</span>, tributação integral.
+      <input type="hidden" id="cod-${it.id}" value="000001"></p>`;
+  const opc = OPC[it.id];
+  if (!opc || opc === "carregando") { carregarOpcoes(it.id); return `<p class="note"><span class="spin" aria-hidden="true"></span>Carregando os códigos da tabela oficial…</p>`; }
+  if (opc.erro) return `<p class="field-err">${esc(opc.erro)}</p>`;
+  const lista = opc[cat] || [];
+  const sel = SEL[it.id] && SEL[it.id].cat === cat ? SEL[it.id] : null;
+  const unicaPrevista = lista.filter((o) => o.prevista && !o.so_na_operacao);
+  const marcado = (sel && sel.cod) || (it.decisao === cat && it.cclasstrib) || (unicaPrevista.length === 1 ? unicaPrevista[0].cclasstrib : "");
+  const ehOutro = marcado && !lista.some((o) => o.cclasstrib === marcado);
+  // em destaque: o que a tabela prevê, o que a lei liga ao NCM e o parecido com a descrição (no mínimo 3)
+  let n = lista.filter((o) => o.prevista || o.dica_do_ncm || o.parecida).length;
+  n = Math.max(n, Math.min(3, lista.length));
+  const idxMarcado = lista.findIndex((o) => o.cclasstrib === marcado);
+  if (idxMarcado >= n) n = idxMarcado + 1;
+  const vis = lista.slice(0, n), resto = lista.slice(n);
+  const dica = cat === "REGIME_ESPECIFICO"
+    ? "Escolha o código do regime. Se não souber, deixe para o contador."
+    : lista.some((o) => o.prevista) ? "Os primeiros são os que a tabela oficial prevê para o NCM deste produto."
+    : "A tabela oficial não liga nenhum código desta opção ao NCM deste produto. Os primeiros são os mais parecidos com a descrição; ao escolher um, escreva o motivo em Observação.";
+  return `<fieldset class="codigos"><legend>Código que vai na nota (cClassTrib)</legend>
+    <p class="note">${dica}</p>
+    <div class="opcoes cods" role="radiogroup">
+      ${vis.map((o) => cartaoCodigo(it, o, o.cclasstrib === marcado)).join("")}
+      ${resto.length ? `<details><summary>Ver os outros ${resto.length} códigos desta opção</summary><div class="opcoes">
+        ${resto.map((o) => cartaoCodigo(it, o, o.cclasstrib === marcado)).join("")}</div></details>` : ""}
+      <label class="opcao outro-cod"><input type="radio" name="cc-${it.id}" value="outro" data-cc="${it.id}" ${ehOutro ? "checked" : ""}>
+        <span><b>Outro código</b> <input type="text" id="cc-outro-${it.id}" class="mono" inputmode="numeric" maxlength="6" placeholder="6 números" value="${ehOutro ? esc(marcado) : esc(sel && sel.outro || "")}" aria-label="Outro cClassTrib"></span>
+        <span class="note">O Copiloto confere se o código existe na tabela oficial e se é desta opção.</span></label>
+    </div></fieldset>
+    <p class="msg warn" id="motivo-${it.id}" hidden>Este código não é o que a tabela oficial liga ao NCM deste produto. Escreva em <b>Observação</b> por que ele vale (ex.: “absorvente, art. 147”): o motivo vai para a planilha.</p>`;
+}
+
+function codigoEscolhido(id) {
+  const r = document.querySelector(`input[name="cc-${id}"]:checked`);
+  if (!r) return ($("cod-" + id)?.value || "").trim();
+  return r.value === "outro" ? ($("cc-outro-" + id)?.value || "").trim() : r.value;
+}
+
+// mostra o aviso e marca a Observação como obrigatória quando o código não é o que a tabela prevê para o NCM
+function precisaMotivo(id) {
+  const cat = document.querySelector(`input[name="op-${id}"]:checked`)?.value;
+  if (cat !== "ALIQUOTA_ZERO" && cat !== "REDUCAO_60") return false;
+  const cod = codigoEscolhido(id), lista = (OPC[id] && OPC[id][cat]) || [];
+  return !!cod && !lista.some((o) => o.cclasstrib === cod && o.prevista);
+}
+function atualizarMotivo(id) {
+  const precisa = precisaMotivo(id), aviso = $("motivo-" + id), dica = $("obs-dica-" + id);
+  if (aviso) aviso.hidden = !precisa;
+  if (dica) dica.textContent = precisa ? "obrigatória para este código: o motivo vai para a planilha" : "opcional, vai na planilha";
 }
 
 function linhaAuto(it) {
@@ -1517,7 +1587,7 @@ async function decidir(id, corpo, avancar) {
     const d = await api(`api/lotes/${LOTE.id}/itens/${id}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(corpo) });
     LOTE = d;
     if (d.erro_item) { render(); const e2 = $("err-" + id); if (e2) { e2.textContent = d.erro_item.mensagem; e2.hidden = false; } return; }
-    PAINEL = ""; editandoAuto.delete(id);
+    PAINEL = ""; editandoAuto.delete(id); delete SEL[id];
     if (avancar && filaDe(LOTE).some((i) => i.id === id)) FOCO = proximoPendente(id);
     render();
     if (avancar) $("fila-sec").scrollIntoView({ behavior: "smooth", block: "start" });
@@ -1545,23 +1615,44 @@ document.addEventListener("click", (e) => {
   else if (acao === "outra") { PAINEL = "outra"; render(); document.querySelector(`[data-op="${id}"]`)?.focus(); }
   else if (acao === "duvida") { PAINEL = "duvida"; render(); $("perg-" + id)?.focus(); }
   else if (acao === "alterar-auto") { editandoAuto.add(id); render(); document.querySelector(`[data-op="${id}"]`)?.focus(); }
-  else if (acao === "cancelar") { PAINEL = ""; editandoAuto.delete(id); render(); }
+  else if (acao === "cancelar") { PAINEL = ""; editandoAuto.delete(id); delete SEL[id]; render(); }
   else if (acao === "desfazer") decidir(id, { desfazer: true }, false);
   else if (acao === "tirar-duvida") decidir(id, { duvida: false }, false);
   else if (acao === "confirmar-duvida") decidir(id, { duvida: true, observacao: $("perg-" + id).value }, true);
   else if (acao === "confirmar") {
     const cat = document.querySelector(`input[name="op-${id}"]:checked`)?.value || "";
-    const cod = ($("cod-" + id)?.value || "").trim(), obs = $("obs-" + id).value;
-    if (!cat) { const er = $("err-" + id); er.textContent = "Escolha uma das opções."; er.hidden = false; return; }
+    const cod = codigoEscolhido(id), obs = $("obs-" + id).value;
+    const er = $("err-" + id);
+    if (!cat) { er.textContent = "Escolha uma das opções."; er.hidden = false; return; }
+    if ((cat === "ALIQUOTA_ZERO" || cat === "REDUCAO_60") && !cod) { er.textContent = "Escolha o código que vai na nota, ou deixe para o contador."; er.hidden = false; return; }
+    if (precisaMotivo(id) && !obs.trim()) { er.textContent = "Escreva em Observação por que este código vale para o produto."; er.hidden = false; $("obs-" + id).focus(); return; }
     decidir(id, { decisao: cat, cclasstrib: cod, observacao: obs }, it.status !== "AUTOMATICO");
   }
 });
 
 document.addEventListener("change", (e) => {
+  if (!LOTE) return;
+  const c = e.target.closest("[data-cc]");
+  if (c) {
+    const id = +c.dataset.cc;
+    SEL[id] = { ...(SEL[id] || {}), cat: document.querySelector(`input[name="op-${id}"]:checked`)?.value, cod: c.value === "outro" ? ($("cc-outro-" + id).value || "").trim() : c.value };
+    if (c.value === "outro") $("cc-outro-" + id).focus();
+    atualizarMotivo(id); return;
+  }
   const r = e.target.closest("[data-op]");
-  if (!r || !LOTE) return;
+  if (!r) return;
   const id = +r.dataset.op, it = LOTE.itens.find((i) => i.id === id);
+  SEL[id] = { cat: r.value };
   $("codbox-" + id).innerHTML = campoCodigo({ ...it, cclasstrib: "" }, r.value);
+  atualizarMotivo(id);
+});
+document.addEventListener("input", (e) => {
+  const o = e.target.closest('[id^="cc-outro-"]');
+  if (!o || !LOTE) return;
+  const id = +o.id.slice(9), radio = document.querySelector(`input[name="cc-${id}"][value="outro"]`);
+  if (radio) radio.checked = true;
+  SEL[id] = { ...(SEL[id] || {}), cat: document.querySelector(`input[name="op-${id}"]:checked`)?.value, cod: o.value.trim(), outro: o.value.trim() };
+  atualizarMotivo(id);
 });
 
 document.addEventListener("click", async (e) => {

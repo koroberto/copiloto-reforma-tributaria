@@ -3,9 +3,10 @@
   "commit": "def97056b799da8dd1306f4c9e47c669f4d44b4e",
   "data_commit": "2026-11-25T10:48:34-03:00",
   "migracoes_aplicadas": 73,
-  "vigencia_em": "2026-11-25",
+  "vigencia_em": "2026-12-09",
   "linhas_ncm": 981,
   "linhas_excecao": 75,
+  "linhas_cclasstrib": 104,
   "licenca": "MIT",
   "aviso": "Código e dados sem efeito normativo (Portaria Cotec nº 342/2026). Conferir a LC 214/2025."
 }

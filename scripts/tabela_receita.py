@@ -1,4 +1,5 @@
-"""Extrai da calculadora oficial da Receita a tabela "NCM → tratamento com redução de alíquota".
+"""Extrai da calculadora oficial da Receita a tabela "NCM → tratamento com redução de alíquota" e a tabela
+completa de cClassTrib do IBS e da CBS que valem para NF-e e NFC-e (REQ-77).
 
 Fonte: github.com/ReceitaFederal/calculadora-rtc-regime-regular (licença MIT, Portaria Cotec nº 342/2026).
 O banco da calculadora é gerado pelas migrações SQL do Flyway; aqui elas são aplicadas direto no SQLite,
@@ -7,6 +8,7 @@ em memória, sem precisar de Java.
 Uso:
     git clone --depth 1 https://github.com/ReceitaFederal/calculadora-rtc-regime-regular.git /tmp/rfb
     python scripts/tabela_receita.py /tmp/rfb            # grava dados/receita/*.csv e origem.json
+    # para repetir exatamente a extração do projeto: git -C /tmp/rfb checkout <commit do origem.json>
 """
 
 import csv
@@ -70,6 +72,29 @@ def main(clone: str) -> None:
         w.writerow(["ncma_id", "ncm_prefixo_excluido"])
         w.writerows(excecoes)
 
+    # Tabela completa de cClassTrib: só IBS e CBS (sem o Imposto Seletivo, Livro II da LC 214), vigentes hoje e
+    # aceitos em NF-e ou NFC-e. Serve para sugerir o código quando a tabela por NCM não tem (ex.: absorventes).
+    codigos = con.execute(f"""
+        SELECT ct.CLTR_CD, s.SITR_CD, s.SITR_DESCRICAO, ct.CLTR_DESCRICAO,
+          (SELECT p.PERE_VALOR FROM PERCENTUAL_REDUCAO p WHERE p.PERE_CLTR_ID = ct.CLTR_ID AND p.PERE_TBTO_ID = {CBS}
+             AND {vigente.format(c='p.PERE')}),
+          ct.CLTR_TIPO_ALIQUOTA, f.FDLG_TEXTO_CURTO, ct.CLTR_ANEXO, ct.CLTR_NOMENCLATURA,
+          (SELECT group_concat(d.TPDF_SIGLA, ' ') FROM TIPO_DFE_CLASSIFICACAO x JOIN TIPO_DFE d ON d.TPDF_ID = x.TDCL_TPDF_ID
+             WHERE x.TDCL_CLTR_ID = ct.CLTR_ID AND d.TPDF_SIGLA IN ('NF-e', 'NFC-e') AND {vigente.format(c='x.TDCL')})
+        FROM CLASSIFICACAO_TRIBUTARIA ct
+        JOIN SITUACAO_TRIBUTARIA s ON s.SITR_ID = ct.CLTR_SITR_ID
+        JOIN FUNDAMENTACAO_CLASSIFICACAO fc ON fc.FDCL_CLTR_ID = ct.CLTR_ID AND {vigente.format(c='fc.FDCL')}
+        JOIN FUNDAMENTACAO_LEGAL f ON f.FDLG_ID = fc.FDCL_FDLG_ID
+        WHERE {vigente.format(c='ct.CLTR')} AND f.FDLG_TEXTO NOT LIKE 'LIVRO II%'
+        ORDER BY ct.CLTR_CD""", {"hoje": hoje}).fetchall()
+    codigos = [c for c in codigos if c[9]]
+    with open(DESTINO / "cclasstrib.csv", "w", newline="", encoding="utf-8") as f:
+        w = csv.writer(f)
+        w.writerow(["cclasstrib", "cst", "situacao", "descricao", "reducao_pct", "tipo_aliquota", "artigo", "anexo",
+                    "nomenclatura", "documentos"])
+        w.writerows([(c[0], c[1], c[2], c[3], "" if c[4] is None else c[4], c[5], (c[6] or "").strip(),
+                      c[7] or "", c[8] or "", c[9]) for c in codigos])
+
     commit = subprocess.run(["git", "-C", str(clone), "log", "-1", "--format=%H %cI"],
                             capture_output=True, text=True).stdout.split()
     (DESTINO / "origem.json").write_text(json.dumps({
@@ -80,10 +105,11 @@ def main(clone: str) -> None:
         "vigencia_em": hoje,
         "linhas_ncm": len(linhas),
         "linhas_excecao": len(excecoes),
+        "linhas_cclasstrib": len(codigos),
         "licenca": "MIT",
         "aviso": "Código e dados sem efeito normativo (Portaria Cotec nº 342/2026). Conferir a LC 214/2025.",
     }, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
-    print(f"{len(linhas)} linhas, {len(excecoes)} exceções → {DESTINO}")
+    print(f"{len(linhas)} linhas, {len(excecoes)} exceções, {len(codigos)} cClassTrib → {DESTINO}")
 
 
 if __name__ == "__main__":
