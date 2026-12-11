@@ -132,5 +132,5 @@ def test_REQ98_ferramentas_rodam_no_loop_e_nao_em_outra_thread():
     import inspect
     from web import mcp as conector
     for nome in ("meu_acesso", "listar_clientes", "resumo_cliente", "fila_de_revisao", "opcoes_de_codigo",
-                 "decidir_produto", "relatorio"):
+                 "decidir_produto", "relatorio", "conferencia_mensal"):
         assert inspect.iscoroutinefunction(getattr(conector, nome)), nome
