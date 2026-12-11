@@ -111,6 +111,54 @@ def test_REQ99_outro_escritorio_nao_enxerga_a_analise(mcp):
     assert "erro" in ferramenta(c, token, "resumo_cliente", cliente="Distribuidora A")
 
 
+SO_A_SUA = "Você só consulta a sua empresa"
+NAO_ENCONTRADO = "Cliente não encontrado neste escritório. Use 'listar_clientes'."
+
+
+def test_REQ99_resumo_recusa_ao_cliente_o_apelido_de_outra_empresa(mcp):
+    """Bug do resumo_cliente: o apelido de outra empresa, deste escritório, de outro ou inexistente, recebe a mesma
+    recusa, sem dados de empresa nenhuma e sem indicar 'listar_clientes' (BUG-01 a BUG-04)."""
+    api, c, _, contador = mcp
+    analise_exemplo(contador, "Outra empresa A")
+    analise_exemplo(entrar(api, "contador@b.test"), "Empresa do B")
+    token = token_de(api, "cliente@a.test")["token"]
+    for apelido in ("Outra empresa A", "Empresa do B", "Empresa que não existe", "Distribuidora"):
+        resposta = ferramenta(c, token, "resumo_cliente", cliente=apelido)
+        assert set(resposta) == {"erro"}, (apelido, resposta)
+        assert SO_A_SUA in resposta["erro"], apelido
+        assert "listar_clientes" not in resposta["erro"] and "Distribuidora A" not in resposta["erro"], apelido
+    erros = {ferramenta(c, token, "resumo_cliente", cliente=a)["erro"]
+             for a in ("Outra empresa A", "Empresa do B", "Empresa que não existe")}
+    assert len(erros) == 1                                  # a mesma frase, exista ou não a empresa
+
+
+def test_REQ99_resumo_reconhece_o_apelido_da_propria_empresa(mcp):
+    """Sem apelido, ou com o da própria empresa sem diferença de acento, maiúsculas e espaços nas pontas, o CLIENTE
+    recebe a situação da empresa dele (BUG-05, BUG-06)."""
+    api, c, _, contador = mcp
+    analise_exemplo(contador, "Outra empresa A")
+    token = token_de(api, "cliente@a.test")["token"]
+    for apelido in ("", "Distribuidora A", " distribuidora a ", "DISTRIBUIDORA Á"):
+        resumo = ferramenta(c, token, "resumo_cliente", cliente=apelido)
+        assert (resumo["cliente"], resumo["pendentes"], resumo["analises"]) == ("Distribuidora A", 7, 1), apelido
+
+
+def test_REQ98_resumo_do_contador_segue_com_a_busca_exata(mcp):
+    """O contador continua com a busca exata do apelido (só os espaços das pontas saem) e a mesma mensagem de cliente
+    não encontrado, que indica 'listar_clientes', também para cliente de outro escritório (BUG-07)."""
+    api, c, _, contador = mcp
+    analise_exemplo(contador, "Outra empresa A")
+    token = token_de(api, "contador@a.test")["token"]
+    for apelido, esperado in (("Distribuidora A", "Distribuidora A"), (" Distribuidora A ", "Distribuidora A"),
+                              ("Outra empresa A", "Outra empresa A")):
+        assert ferramenta(c, token, "resumo_cliente", cliente=apelido)["cliente"] == esperado, apelido
+    for apelido in ("", "distribuidora a", "DISTRIBUIDORA Á", "Empresa que não existe"):
+        resposta = ferramenta(c, token, "resumo_cliente", cliente=apelido)
+        assert set(resposta) == {"erro"} and resposta["erro"].endswith(NAO_ENCONTRADO), apelido
+    token_b = token_de(api, "contador@b.test")["token"]
+    assert ferramenta(c, token_b, "resumo_cliente", cliente="Distribuidora A")["erro"].endswith(NAO_ENCONTRADO)
+
+
 def test_REQ98_decisao_recusada_pelo_mcp_fica_igual_na_tela_e_no_banco(mcp):
     api, c, lid, contador = mcp
     token = token_de(api, "contador@a.test")["token"]
