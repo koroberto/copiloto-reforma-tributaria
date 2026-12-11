@@ -280,7 +280,7 @@ def produtos_novos_csv(con: sqlite3.Connection, empresa_id: int, competencia: st
 
 # ---------------------------------------------------------------- consulta do assistente de IA (REQ-117, REQ-118)
 
-FORMATO_COMPETENCIA = re.compile(r"\d{4}-(0[1-9]|1[0-2])")
+FORMATO_COMPETENCIA = re.compile(r"[0-9]{4}-(0[1-9]|1[0-2])")   # [0-9]: \d aceitaria dígitos Unicode
 # O mesmo aviso do portal (REQ-115): quem analisa os produtos novos é o escritório.
 AVISO_PRODUTOS_NOVOS = ("Estes produtos foram vendidos no mês, mas ainda não têm código aprovado. O escritório de "
                         "contabilidade vai analisá-los e decidir o código de cada um; depois disso, eles passam a "
@@ -288,12 +288,16 @@ AVISO_PRODUTOS_NOVOS = ("Estes produtos foram vendidos no mês, mas ainda não t
 
 
 class CompetenciaInvalida(ValueError):
-    """A competência pedida não está no formato AAAA-MM (REQ-118). A mensagem lista as competências gravadas."""
+    """A competência pedida não está no formato AAAA-MM (REQ-118). A mensagem lista as competências gravadas e,
+    se houver, avisa das notas sem data de emissão."""
 
-    def __init__(self, competencias: list[str]):
+    def __init__(self, competencias: list[str], sem_data: int = 0):
         gravadas = ", ".join(competencias) if competencias else "nenhuma ainda"
-        super().__init__(f"Informe a competência no formato AAAA-MM (ano e mês, como 2026-11). "
-                         f"Competências gravadas: {gravadas}.")
+        mensagem = (f"Informe a competência no formato AAAA-MM (ano e mês, como 2026-11). "
+                    f"Competências gravadas: {gravadas}.")
+        if sem_data:
+            mensagem += " " + _aviso_sem_data(sem_data)["aviso"]
+        super().__init__(mensagem)
 
 
 def _aviso_sem_data(quantidade: int) -> dict:
@@ -319,7 +323,7 @@ def consulta_do_assistente(con: sqlite3.Connection, empresa_id: int, competencia
     sem_data = sum(b["notas"] for b in blocos if b["competencia"] == SEM_DATA)
     pedida = (competencia or "").strip()
     if pedida and not FORMATO_COMPETENCIA.fullmatch(pedida):
-        raise CompetenciaInvalida(competencias)
+        raise CompetenciaInvalida(competencias, sem_data)
     pedida = pedida or (competencias[0] if competencias else "")
     if pedida in competencias:
         detalhe = detalhe_competencia(con, empresa_id, pedida)

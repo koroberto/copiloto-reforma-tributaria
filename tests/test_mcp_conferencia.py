@@ -28,12 +28,12 @@ SO_A_SUA = "Você só consulta a sua empresa"
 TABELAS = ("produto", "cadastro", "enquadramento", "nota_fiscal", "item_nota", "envio_nota")
 
 
-def nota_sem_data() -> tuple[str, bytes]:
+def nota_sem_data(prefixo: bytes = b'Id="NFe352601', nome: str = "nfe-102-sem-data.xml") -> tuple[str, bytes]:
     """A NF-e 102 sem a data de emissão, com outra chave de acesso (não substitui a 102 de novembro)."""
     xml = (NOTAS / "nfe-102.xml").read_bytes()
     data, chave = b"<dhEmi>2026-11-07T10:00:00-03:00</dhEmi>", b'Id="NFe352611'
     assert data in xml and chave in xml
-    return "nfe-102-sem-data.xml", xml.replace(data, b"").replace(chave, b'Id="NFe352601')
+    return nome, xml.replace(data, b"").replace(chave, prefixo)
 
 
 def token(api, email):
@@ -192,11 +192,12 @@ def test_REQ118_empresa_sem_notas_diz_que_ainda_nao_ha_notas(mcp):
 
 def test_REQ118_competencia_fora_do_formato_diz_o_formato_e_lista_as_gravadas(mcp):
     enviar_o_mes(mcp, nota_sem_data())
-    for comp in ("novembro", "sem data", "2026-13", "2026-1", "11/2026"):
+    for comp in ("novembro", "sem data", "2026-13", "2026-1", "11/2026", "２０２６-11"):
         r = conferencia(mcp, "contador", cliente="Distribuidora A", competencia=comp)
         assert set(r) == {"erro"}, comp
-        assert "AAAA-MM" in r["erro"] and "2026-11, 2026-10" in r["erro"], comp
-        assert "sem data" not in r["erro"], comp
+        assert "AAAA-MM" in r["erro"], comp
+        assert "Competências gravadas: 2026-11, 2026-10." in r["erro"], comp     # a lista não traz "sem data"
+        assert "1 nota sem data de emissão" in r["erro"], comp
 
 
 def test_REQ118_formato_errado_sem_notas_gravadas(mcp):
@@ -226,6 +227,20 @@ def test_REQ118_so_notas_sem_data_nao_diz_que_nao_ha_notas(mcp):
     assert r["competencias"] == [] and "competência com data" in r["mensagem"]
     assert "não há notas enviadas" not in r["mensagem"].lower()
     assert r["notas_sem_data"]["quantidade"] == 1 and "escritório" in r["notas_sem_data"]["aviso"]
+
+
+def test_REQ118_formato_errado_so_com_notas_sem_data_avisa_delas(mcp):
+    outra_empresa(mcp, nota_sem_data())
+    erro = conferencia(mcp, "contador", cliente="Outra empresa A", competencia="novembro")["erro"]
+    assert "AAAA-MM" in erro and "1 nota sem data de emissão" in erro
+
+
+def test_REQ118_aviso_no_plural_com_duas_notas_sem_data(mcp):
+    outra_empresa(mcp, nota_sem_data(), nota_sem_data(b'Id="NFe352602', "nfe-102-sem-data-2.xml"))
+    r = conferencia(mcp, "contador", cliente="Outra empresa A")
+    assert r["notas_sem_data"]["quantidade"] == 2
+    aviso = r["notas_sem_data"]["aviso"]
+    assert "2 notas sem data de emissão" in aviso and "conferi-las" in aviso
 
 
 # ---------------------------------------------------------------- INV-2
