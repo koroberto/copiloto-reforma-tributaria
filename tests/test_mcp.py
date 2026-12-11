@@ -126,7 +126,7 @@ def test_REQ99_resumo_recusa_ao_cliente_o_apelido_de_outra_empresa(mcp):
         resposta = ferramenta(c, token, "resumo_cliente", cliente=apelido)
         assert set(resposta) == {"erro"}, (apelido, resposta)
         assert SO_A_SUA in resposta["erro"], apelido
-        assert "listar_clientes" not in resposta["erro"] and "Distribuidora A" not in resposta["erro"], apelido
+        assert all(x not in resposta["erro"] for x in ("listar_clientes", "Distribuidora A", apelido)), apelido
     erros = {ferramenta(c, token, "resumo_cliente", cliente=a)["erro"]
              for a in ("Outra empresa A", "Empresa do B", "Empresa que não existe")}
     assert len(erros) == 1                                  # a mesma frase, exista ou não a empresa

@@ -74,8 +74,8 @@ def _empresa_pedida(cliente: str) -> tuple[int, str]:
         if pedido and banco._normalizar(pedido) != banco._normalizar((u.empresa or "").strip()):
             raise ToolError(SO_A_SUA_EMPRESA)
         return u.empresa_id, u.empresa or ""
-    linha = _api().con_banco().execute("SELECT id, apelido FROM empresa WHERE escritorio_id = ? AND apelido = ?",
-                                       (u.escritorio_id, pedido)).fetchone()
+    linha = _api().no_banco(lambda con: con.execute(       # banco fora: o mesmo texto de um apelido inexistente
+        "SELECT id, apelido FROM empresa WHERE escritorio_id = ? AND apelido = ?", (u.escritorio_id, pedido)).fetchone())
     if not linha:
         raise ToolError(CLIENTE_NAO_ENCONTRADO)
     return linha[0], linha[1]
@@ -129,15 +129,7 @@ async def resumo_cliente(cliente: str = "") -> dict:
     """Situação do cliente: análises, a última (data, produtos, aprovados pela regra, decididos e pendentes).
     cliente: apelido do cliente (o escritório informa; para o cliente, é sempre a própria empresa)."""
     api, u = _api(), _eu()
-    if u.cliente:
-        empresa_id, apelido = u.empresa_id, u.empresa
-    else:
-        linha = api.no_banco(lambda con: con.execute(
-            "SELECT id, apelido FROM empresa WHERE escritorio_id = ? AND apelido = ?",
-            (u.escritorio_id, cliente.strip())).fetchone())
-        if not linha:
-            raise ToolError("Cliente não encontrado neste escritório. Use 'listar_clientes'.")
-        empresa_id, apelido = linha
+    empresa_id, apelido = _empresa_pedida(cliente)
     analises = api.no_banco(lambda con: banco.listar_analises(con, empresa_id, escritorio_id=u.escritorio_id)) or []
     ultima = analises[0] if analises else None
     return {"cliente": apelido, "analises": len(analises), "ultima": ultima,
