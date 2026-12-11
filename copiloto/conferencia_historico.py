@@ -14,6 +14,7 @@ from __future__ import annotations
 import csv
 import io
 import json
+import re
 import sqlite3
 
 from copiloto.banco import para_brasilia
@@ -275,3 +276,71 @@ def produtos_novos_csv(con: sqlite3.Connection, empresa_id: int, competencia: st
     for p in detalhe["produtos_novos"]:
         w.writerow([p["codigo"], p["descricao"], p["ncm"]])
     return saida.getvalue().encode("utf-8-sig")
+
+
+# ---------------------------------------------------------------- consulta do assistente de IA (REQ-117, REQ-118)
+
+FORMATO_COMPETENCIA = re.compile(r"\d{4}-(0[1-9]|1[0-2])")
+# O mesmo aviso do portal (REQ-115): quem analisa os produtos novos é o escritório.
+AVISO_PRODUTOS_NOVOS = ("Estes produtos foram vendidos no mês, mas ainda não têm código aprovado. O escritório de "
+                        "contabilidade vai analisá-los e decidir o código de cada um; depois disso, eles passam a "
+                        "ser conferidos.")
+
+
+class CompetenciaInvalida(ValueError):
+    """A competência pedida não está no formato AAAA-MM (REQ-118). A mensagem lista as competências gravadas."""
+
+    def __init__(self, competencias: list[str]):
+        gravadas = ", ".join(competencias) if competencias else "nenhuma ainda"
+        super().__init__(f"Informe a competência no formato AAAA-MM (ano e mês, como 2026-11). "
+                         f"Competências gravadas: {gravadas}.")
+
+
+def _aviso_sem_data(quantidade: int) -> dict:
+    if quantidade == 1:
+        aviso = "Há 1 nota sem data de emissão. O escritório de contabilidade precisa conferi-la."
+    else:
+        aviso = f"Há {quantidade} notas sem data de emissão. O escritório de contabilidade precisa conferi-las."
+    return {"quantidade": quantidade, "aviso": aviso}
+
+
+def consulta_do_assistente(con: sqlite3.Connection, empresa_id: int, competencia: str = "",
+                           cliente: bool = False) -> dict:
+    """A conferência de uma competência para o assistente de IA (conector MCP), com os dados da tela e do portal.
+
+    Sem competência, abre a mais recente. A competência "sem data" não é listada nem aberta; as notas sem data de
+    emissão viram o aviso `notas_sem_data`. Competência sem notas, ou empresa sem notas, devolve só a mensagem e a
+    lista de competências, sem contagens nem pendências (REQ-118). cliente=True (o dono do token é CLIENTE) põe o
+    aviso de que o escritório vai analisar os produtos novos. Levanta CompetenciaInvalida fora do formato AAAA-MM.
+    Só lê o banco.
+    """
+    blocos = listar_competencias(con, empresa_id)
+    competencias = [b["competencia"] for b in blocos if b["competencia"] != SEM_DATA]
+    sem_data = sum(b["notas"] for b in blocos if b["competencia"] == SEM_DATA)
+    pedida = (competencia or "").strip()
+    if pedida and not FORMATO_COMPETENCIA.fullmatch(pedida):
+        raise CompetenciaInvalida(competencias)
+    pedida = pedida or (competencias[0] if competencias else "")
+    if pedida in competencias:
+        detalhe = detalhe_competencia(con, empresa_id, pedida)
+        resumo = detalhe["resumo"]
+        resposta = {
+            "competencia": pedida, "notas": resumo["notas"], "itens": resumo["itens"],
+            "contagens": resumo["contagens"], "tudo_certo": resumo["tudo_certo"],
+            "itens_fora_do_ok": [{k: i[k] for k in ("nota", "item", "codigo", "descricao", "ncm", "situacao",
+                                                    "situacao_em_palavras", "o_que_fazer", "cclasstrib_emitido",
+                                                    "cclasstrib_aprovado")} for i in detalhe["itens"]],
+            "produtos_novos": [{k: p[k] for k in ("codigo", "descricao", "ncm", "notas")}
+                               for p in detalhe["produtos_novos"]],
+            "nao_lidos": detalhe["nao_lidos"], "competencias": competencias}
+        if cliente and resposta["produtos_novos"]:
+            resposta["aviso_produtos_novos"] = AVISO_PRODUTOS_NOVOS
+    elif not blocos:
+        resposta = {"mensagem": "Ainda não há notas enviadas desta empresa.", "competencias": []}
+    elif not pedida:
+        resposta = {"mensagem": "Ainda não há competência com data de emissão para mostrar.", "competencias": []}
+    else:
+        resposta = {"mensagem": f"Não há notas enviadas na competência {pedida}.", "competencias": competencias}
+    if sem_data:
+        resposta["notas_sem_data"] = _aviso_sem_data(sem_data)
+    return resposta

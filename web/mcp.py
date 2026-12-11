@@ -20,6 +20,7 @@ from mcp.server.transport_security import TransportSecuritySettings
 from starlette.responses import JSONResponse
 
 from copiloto import acesso, banco
+from copiloto import conferencia_historico
 from copiloto import relatorio as calculo_relatorio
 from copiloto import lote as lt
 from copiloto.enquadramento import NOMES, formatar_ncm
@@ -33,7 +34,8 @@ servidor = MCPServer(
         "Ferramentas do Copiloto da Reforma Tributária (IBS e CBS, LC 214/2025). O Copiloto enquadra os produtos "
         "do cadastro de cada cliente do escritório: a IA sugere, a tabela oficial da Receita confere e o contador "
         "decide. Use 'meu_acesso' para saber quem você é. O contador vê os clientes, a fila de revisão e decide "
-        "produtos; o cliente só consulta a própria empresa. Nunca invente código cClassTrib: use 'opcoes_de_codigo'."),
+        "produtos; o cliente só consulta a própria empresa. Nunca invente código cClassTrib: use 'opcoes_de_codigo'. "
+        "Para saber como saíram as notas emitidas de um mês, use 'conferencia_mensal'."),
 )
 
 
@@ -52,6 +54,31 @@ def _eu() -> acesso.Usuario:
 def _so_escritorio(u: acesso.Usuario) -> None:
     if u.cliente:
         raise ToolError("Seu acesso é de consulta: só o escritório pode fazer isto.")
+
+
+CLIENTE_NAO_ENCONTRADO = "Cliente não encontrado neste escritório. Use 'listar_clientes'."
+SO_A_SUA_EMPRESA = "Você só consulta a sua empresa. Chame de novo sem informar o cliente."
+
+
+def _empresa_pedida(cliente: str) -> tuple[int, str]:
+    """(id, apelido) da empresa que o dono do token pode consultar (INV-1, REQ-99).
+
+    CLIENTE: sempre a própria empresa; o apelido informado só vale se for o dela, sem diferença de acento, de
+    maiúsculas e de espaços nas pontas. Qualquer outro recebe a mesma frase, exista ou não a empresa, e sem indicar
+    'listar_clientes'. Escritório: o apelido exato (após tirar os espaços das pontas), só no escritório do token;
+    cliente de outro escritório recebe o mesmo texto de um apelido inexistente.
+    """
+    u = _eu()
+    pedido = (cliente or "").strip()
+    if u.cliente:
+        if pedido and banco._normalizar(pedido) != banco._normalizar((u.empresa or "").strip()):
+            raise ToolError(SO_A_SUA_EMPRESA)
+        return u.empresa_id, u.empresa or ""
+    linha = _api().con_banco().execute("SELECT id, apelido FROM empresa WHERE escritorio_id = ? AND apelido = ?",
+                                       (u.escritorio_id, pedido)).fetchone()
+    if not linha:
+        raise ToolError(CLIENTE_NAO_ENCONTRADO)
+    return linha[0], linha[1]
 
 
 def _lote(analise: str) -> tuple[str, dict]:
@@ -176,6 +203,22 @@ async def relatorio(analise: str = "") -> dict:
                              "total": r["total"], "grupos": [{k: g[k] for k in ("nome", "quantidade", "economia",
                                                                                  "economia_2033")} for g in r["grupos"]]})
 
+
+@servidor.tool()
+async def conferencia_mensal(cliente: str = "", competencia: str = "") -> dict:
+    """Como saíram as notas emitidas (NF-e e NFC-e) de um mês, conferidas contra o enquadramento aprovado: número de
+    notas e de itens, contagem de cada situação, cada item fora do OK (nota, produto, situação em palavras e o que
+    fazer), os produtos novos (código, descrição e NCM), os arquivos não lidos e as competências gravadas. Só lê:
+    enviar as notas é na tela ou no portal.
+    cliente: apelido do cliente (o escritório informa; para o cliente, é sempre a própria empresa).
+    competencia: AAAA-MM, como 2026-11; vazia abre a mais recente."""
+    empresa_id, apelido = _empresa_pedida(cliente)
+    try:
+        consulta = conferencia_historico.consulta_do_assistente(_api().con_banco(), empresa_id, competencia,
+                                                                cliente=_eu().cliente)
+    except conferencia_historico.CompetenciaInvalida as e:
+        raise ToolError(str(e)) from None
+    return {"cliente": apelido, **consulta}
 
 
 # As ferramentas são async: rodam no mesmo loop das rotas da API, sem disputar o banco e o cache LOTES em outra
